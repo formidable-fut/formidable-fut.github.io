@@ -26,7 +26,6 @@ const SIL = '<svg viewBox="0 0 100 110" aria-hidden="true"><circle cx="50" cy="3
 
 let D = null, P = [], byClub = {}, FAM = [], CK = [];
 const app = document.getElementById("app");
-{ const g=(location.search.match(/[?&]noche=([2-4])/)||[])[1]; if(g) document.documentElement.classList.add("n"+g); }
 (()=>{ const d=Object.getOwnPropertyDescriptor(Element.prototype,"innerHTML"); if(!d||!d.set) return;
   Object.defineProperty(app,"innerHTML",{configurable:true,get(){return d.get.call(this);},set(v){ const y=window.scrollY; d.set.call(this,v); if(y) window.scrollTo(0,y); if(typeof onlOnRender==="function") try{ onlOnRender(); }catch(e){} }}); })();
 
@@ -1457,7 +1456,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "30.11-zm";
+const APP_V = "30.11-zn";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
