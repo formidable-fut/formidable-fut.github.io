@@ -782,6 +782,7 @@ const MOTES = [
  ["El Tiburón","p",["Carles Puyol"]],["Raumdeuter","p",["Thomas Müller"]],["El Pelé Blanco","p",["Zico"]],["The Welsh Wizard","p",["Ryan Giggs"]],["Pedrito","p",["Pedro Rodríguez"]],["Piquenbauer","p",["Gerard Piqué"]],["O Monstro","p",["Thiago Silva"]],["El Diamante de Bosnia","p",["Edin Džeko"]],["Kaiser Franck","p",["Franck Ribéry"]],["El Búlgaro","p",["Hristo Stoichkov"]],["El Rey Arturo","p",["Arturo Vidal"]],["Ginger Prince","p",["Paul Scholes"]],["El Titán","p",["Martín Palermo"]],["Schweini","p",["Bastian Schweinsteiger"]],["Valdanito","p",["Hernán Crespo"]],["King Kahn","p",["Oliver Kahn"]],["Van the Man","p",["Ruud van Nistelrooy"]],["Trezegol","p",["David Trezeguet"]],["Prinz Poldi","p",["Lukas Podolski"]],["Le Sulk","p",["Nicolas Anelka"]],["The Great Dane","p",["Peter Schmeichel"]],["Cachavacha","p",["Diego Forlán"]],["Pupi","p",["Javier Zanetti"]],["Cuchu","p",["Esteban Cambiasso"]],["El Moro","p",["Fernando Morientes"]],["Sonny","p",["Son Heung-min"]],["Bobo","p",["Christian Vieri"]],["King George","p",["George Weah"]],
  ["Scarface","p",["Franck Ribéry"]],["9️⃣ Hermanito 🔥⚔️","p",["Karim Benzema"]],["El Gato","p",["Karim Benzema"]],["Monsieur","p",["Karim Benzema"]],["El Ángel de Madrid","p",["Raúl González"]],["El Eterno Capitán","p",["Raúl González"]],["Il Capitano","p",["Paolo Maldini"]],["El Hijo de Dios","p",["Kaká"]],["Il Bambino d'Oro","p",["Kaká"]],["The Prince","p",["Kevin De Bruyne"]],["KDB","p",["Kevin De Bruyne"]],["Judas","p",["Luís Figo"]],["Iceman","p",["Toni Kroos"]],["El Profesor","p",["Xabi Alonso"]],["El Pulpo","p",["Sergio Busquets"]],["Big Al","p",["Alan Shearer"]],
  ["La Tortuga","p",["Kylian Mbappé"]],["Kyky","p",["Kylian Mbappé"]],["O Príncipe","p",["Neymar"]],
+ ["El Pajarito","p",["Federico Valverde"]],["El Halcón","p",["Federico Valverde"]],
  ["Colchoneros","c",["atm"]],["Merengues","c",["rma"]],["Culés","c",["fcb"]],["Red Devils","c",["mun"]],["Citizens","c",["mci"]],
  ["Gunners","c",["ars"]],["Reds","c",["liv"]],["Blues","c",["che"]],["Spurs","c",["tot"]],["Toffees","c",["eve"]],
  ["Magpies","c",["new"]],["Hammers","c",["whu"]],["Foxes","c",["lei"]],["Villans","c",["avl"]],["Rossoneri","c",["mil"]],
@@ -1455,7 +1456,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "30.11-zf";
+const APP_V = "30.11-zg";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
