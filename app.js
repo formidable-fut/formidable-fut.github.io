@@ -30,18 +30,19 @@ const app = document.getElementById("app");
   Object.defineProperty(app,"innerHTML",{configurable:true,get(){return d.get.call(this);},set(v){ const y=window.scrollY; d.set.call(this,v); if(y) window.scrollTo(0,y); if(typeof onlOnRender==="function") try{ onlOnRender(); }catch(e){} }}); })();
 
 const GAMES = [
-  {id:"compatriota", c:"#d7362f", s:"Mismo país, mismos clubes", ci:"#ffffff", t:"Compatriota", d:"Un jugador y dos de sus clubes. Di otro de su país que pasara por los dos.", ic:"flag"},
-  {id:"trayectoria", c:"#8a5a2b", s:"Adivina por su carrera", ci:"#ffffff", t:"Trayectoria", d:"Sus clubes, en orden. ¿Quién es? Cada fallo descubre los años de un club.", ic:"path"},
-  {id:"companeros", c:"#2f7d6d", s:"Compañero de los dos", ci:"#ffffff", t:"Compañeros", d:"Dos jugadores. Di uno que haya jugado con ambos en el mismo club y a la vez.", ic:"mates"},
   {id:"conexion", c:"#2f5fc4", s:"Un jugador, dos clubes", ci:"#ffffff", t:"Conexión", d:"Dos clubes. Di cualquier jugador que haya jugado en ambos.", ic:"link"},
-  {id:"reto-1000", c:"#e08a00", s:"Suma goles: de 1000 a 4000", ci:"#ffffff", t:"Reto 1000", d:"Coloca 12 jugadores en sus casillas: liga, Champions, selección… De 1000 a 4000 goles.", ic:"ball"},
-  {id:"exacto", c:"#1f8f55", s:"Llega al número justo", ci:"#ffffff", t:"Goles exactos", d:"Llega al número justo con el menor número de jugadores.", ic:"target"},
+  {id:"compatriota", c:"#d7362f", s:"Mismo país, mismos clubes", ci:"#ffffff", t:"Compatriota", d:"Un jugador y dos de sus clubes. Di otro de su país que pasara por los dos.", ic:"flag"},
+  {id:"cuadricula", c:"#e5671a", s:"Clubes × países", ci:"#ffffff", t:"Cuadrícula 3x3", d:"Cruza clubes y países: un jugador por casilla.", ic:"grid"},
+  {id:"companeros", c:"#2f7d6d", s:"Compañero de los dos", ci:"#ffffff", t:"Compañeros", d:"Dos jugadores. Di uno que haya jugado con ambos en el mismo club y a la vez.", ic:"mates"},
+  {id:"trayectoria", c:"#8a5a2b", s:"Adivina por su carrera", ci:"#ffffff", t:"Trayectoria", d:"Sus clubes, en orden. ¿Quién es? Cada fallo descubre los años de un club.", ic:"path"},
+  {id:"oculto", c:"#3d4a66", s:"Destapa su nombre", ci:"#ffffff", t:"Jugador oculto", d:"Su nombre se destapa con cada fallo.", ic:"px"},
   {id:"pistas", c:"#7a45c0", s:"Su carrera, pista a pista", ci:"#ffffff", t:"Adivina por pistas", d:"Su carrera, pista a pista. Seis intentos.", ic:"q"},
+  {id:"colores", c:"#1688c9", s:"Adivina el equipo", ci:"#ffffff", t:"Colores", d:"Uno o dos colores: di un equipo que se identifique con ellos.", ic:"col"},
   {id:"impostor", c:"#c93b86", s:"Uno no encaja", ci:"#ffffff", t:"Impostor", d:"Seis jugadores, uno no encaja con los demás.", ic:"odd"},
   {id:"comparador", c:"#0d8f86", s:"Atributo a atributo", ci:"#ffffff", t:"Comparador", d:"Cada intento revela lo que comparte con el jugador secreto.", ic:"cmp"},
-  {id:"oculto", c:"#3d4a66", s:"Destapa su nombre", ci:"#ffffff", t:"Jugador oculto", d:"Su nombre se destapa con cada fallo.", ic:"px"},
-  {id:"cuadricula", c:"#e5671a", s:"Clubes × países", ci:"#ffffff", t:"Cuadrícula 3x3", d:"Cruza clubes y países: un jugador por casilla.", ic:"grid"},
-  {id:"colores", c:"#1688c9", s:"Adivina el equipo", ci:"#ffffff", t:"Colores", d:"Uno o dos colores: di un equipo que se identifique con ellos.", ic:"col"}
+  {id:"exacto", c:"#1f8f55", s:"Llega al número justo", ci:"#ffffff", t:"Goles exactos", d:"Llega al número justo con el menor número de jugadores.", ic:"target"},
+  {id:"reto-1000", c:"#e08a00", s:"Suma goles: de 1000 a 4000", ci:"#ffffff", t:"Reto 1000", d:"Coloca 12 jugadores en sus casillas: liga, Champions, selección… De 1000 a 4000 goles.", ic:"ball"},
+  {id:"qdm", c:"#6b3fa0", s:"Puja y demuéstralo", ci:"#ffffff", t:"¿Quién da más?", d:"Un tema y 30 segundos. ¿Cuántos eres capaz de decir? Apuesta y demuéstralo.", ic:"bid"}
 ];
 const ICONS = {
   flag:'<circle cx="18" cy="17" r="7"/><path d="M5 41c1.5-8 6.5-12 13-12s11.5 4 13 12"/><path d="M33 8v20"/><path class="a" d="M33 9h10l-3 4 3 4H33z"/>',
@@ -55,6 +56,7 @@ const ICONS = {
   grid:'<rect x="8" y="8" width="32" height="32" rx="2"/><path d="M18.7 8v32M29.3 8v32M8 18.7h32M8 29.3h32"/><path class="a" d="M18.7 18.7h10.6v10.6H18.7z"/>',
   path:'<circle cx="9" cy="38" r="4"/><circle class="a" cx="39" cy="10" r="4"/><path d="M13 36c8-3 6-12 13-14s8-7 10-9" stroke-dasharray="3 4"/>',
   mates:'<circle cx="12" cy="15" r="5"/><circle cx="36" cy="15" r="5"/><circle class="a" cx="24" cy="29" r="5"/><path d="M4 41c1-5 4-8 8-8M44 41c-1-5-4-8-8-8M15 44c1.5-5 5-7.5 9-7.5s7.5 2.5 9 7.5"/>',
+  bid:'<path d="M24 40V12M14 22l10-10 10 10"/><path class="a" d="M10 41h28"/>',
   col:'<circle cx="18" cy="24" r="11"/><circle class="a" cx="30" cy="24" r="11"/>'
 };
 
@@ -148,7 +150,7 @@ function kitSVG(id, cls){
     <text x="100" y="78" text-anchor="middle" class="kname" fill="${k.n}" ${k.name.length>8?`textLength="96" lengthAdjust="spacingAndGlyphs"`:""}>${k.name}</text>
     <text x="100" y="${nsize>60?160:148}" text-anchor="middle" class="knum" font-size="${nsize}" fill="${k.n}">${numStr}</text></svg>`;
 }
-const CARD_KIT = {"trayectoria": ["#8a5a2b", "#fff", "3 fallos"], "companeros": ["#2f7d6d", "#fff", "3 intentos"], "conexion3": ["#13306b", "#fff", "3 equipos"], "compatriota": ["#c8322b", "#fff", "3 intentos"], "conexion": ["#13306b", "#fff", "3 intentos"], "reto-1000": ["#0e8c80", "#fff", "12 casillas"], "exacto": ["#0d6206", "#fff", "Cifra exacta"], "pistas": ["#e0457b", "#fff", "6 pistas"], "impostor": ["#141414", "#fff", "1 de 6"], "comparador": ["#2e83cf", "#fff", "Atributos"], "oculto": ["#4b2a7b", "#fff", "Letra a letra"], "cuadricula": ["#e8661c", "#fff", "9 casillas"], "colores": ["#7a1630", "#fff", "3 intentos"]};
+const CARD_KIT = {"qdm": ["#5a2f8f", "#fff", "30 s"], "trayectoria": ["#8a5a2b", "#fff", "3 fallos"], "companeros": ["#2f7d6d", "#fff", "3 intentos"], "conexion3": ["#13306b", "#fff", "3 equipos"], "compatriota": ["#c8322b", "#fff", "3 intentos"], "conexion": ["#13306b", "#fff", "3 intentos"], "reto-1000": ["#0e8c80", "#fff", "12 casillas"], "exacto": ["#0d6206", "#fff", "Cifra exacta"], "pistas": ["#e0457b", "#fff", "6 pistas"], "impostor": ["#141414", "#fff", "1 de 6"], "comparador": ["#2e83cf", "#fff", "Atributos"], "oculto": ["#4b2a7b", "#fff", "Letra a letra"], "cuadricula": ["#e8661c", "#fff", "9 casillas"], "colores": ["#7a1630", "#fff", "3 intentos"]};
 const SUN='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="10" r="3.6"/><path d="M10 1.5v2.2M10 16.3v2.2M1.5 10h2.2M16.3 10h2.2M4 4l1.6 1.6M14.4 14.4 16 16M4 16l1.6-1.6M14.4 5.6 16 4"/></svg>';
 const MOON='<svg viewBox="0 0 20 20" fill="currentColor"><path d="M16.5 12.6A7 7 0 0 1 7.4 3.5a7 7 0 1 0 9.1 9.1z"/></svg>';
 const theme = () => document.documentElement.dataset.theme;
@@ -323,6 +325,139 @@ function companeros(){
     render();
   };
   st=gen(); render();
+}
+
+/* ---------- ¿Quién da más? ---------- */
+const QDM_S = window.FFUT_QDM || 30;
+const DEMO = {ESP:"españoles",ARG:"argentinos",BRA:"brasileños",FRA:"franceses",ITA:"italianos",GER:"alemanes",ENG:"ingleses",POR:"portugueses",NED:"neerlandeses",BEL:"belgas",URU:"uruguayos",CRO:"croatas",COL:"colombianos",MEX:"mexicanos",SEN:"senegaleses",CIV:"marfileños",CMR:"cameruneses",NGA:"nigerianos",GHA:"ghaneses",MAR:"marroquíes",ALG:"argelinos",EGY:"egipcios",CHI:"chilenos",SWE:"suecos",DEN:"daneses",NOR:"noruegos",POL:"polacos",SRB:"serbios",SUI:"suizos",AUT:"austriacos",TUR:"turcos",USA:"estadounidenses",JPN:"japoneses",KOR:"surcoreanos",WAL:"galeses",SCO:"escoceses",CZE:"checos",UKR:"ucranianos",RUS:"rusos",ECU:"ecuatorianos"};
+const NAT_EX = {URS:["Unión Soviética",""],TCH:["Checoslovaquia",""],GRE:["Grecia","🇬🇷"],PAR:["Paraguay","🇵🇾"],PER:["Perú","🇵🇪"],BOL:["Bolivia","🇧🇴"],ZAM:["Zambia","🇿🇲"],TUN:["Túnez","🇹🇳"],SUD:["Sudán","🇸🇩"],ETH:["Etiopía","🇪🇹"],CGO:["Congo","🇨🇬"],RSA:["Sudáfrica","🇿🇦"],IRL:["Irlanda","🇮🇪"],NIR:["Irlanda del Norte",""],ISL:["Islandia","🇮🇸"],ROU:["Rumanía","🇷🇴"],QAT:["Catar","🇶🇦"],KSA:["Arabia Saudí","🇸🇦"],IRN:["Irán","🇮🇷"],AUS:["Australia","🇦🇺"],PAN:["Panamá","🇵🇦"],JAM:["Jamaica","🇯🇲"],VEN:["Venezuela","🇻🇪"],CHN:["China","🇨🇳"],FIN:["Finlandia","🇫🇮"],ISR:["Israel","🇮🇱"],IRQ:["Irak","🇮🇶"],HON:["Honduras","🇭🇳"],MLI:["Malí","🇲🇱"],BFA:["Burkina Faso","🇧🇫"]};
+const QX_CLUBS = ["Steaua Bucarest","Estrella Roja"];
+const BALLON = ["Stanley Matthews","Alfredo Di Stéfano","Raymond Kopa","Luis Suárez Miramontes","Omar Sívori","Josef Masopust","Lev Yashin","Denis Law","Eusébio","Bobby Charlton","Flórián Albert","George Best","Gianni Rivera","Gerd Müller","Johan Cruyff","Franz Beckenbauer","Oleg Blokhin","Allan Simonsen","Kevin Keegan","Karl-Heinz Rummenigge","Paolo Rossi","Michel Platini","Igor Belanov","Ruud Gullit","Marco van Basten","Jean-Pierre Papin","Roberto Baggio","Hristo Stoichkov","George Weah","Matthias Sammer","Ronaldo Nazário","Zinedine Zidane","Rivaldo","Luís Figo","Michael Owen","Pavel Nedvěd","Andriy Shevchenko","Ronaldinho","Fabio Cannavaro","Kaká","Cristiano Ronaldo","Lionel Messi","Luka Modrić","Karim Benzema","Rodri","Ousmane Dembélé"];
+const QL = {
+  wc:{t:"Selecciones campeonas del Mundo", ty:"n", l:["BRA","GER","ITA","ARG","FRA","URU","ENG","ESP"]},
+  euro:{t:"Selecciones campeonas de la Eurocopa", ty:"n", l:["GER","ESP","ITA","FRA","URS","TCH","NED","DEN","GRE","POR"]},
+  ca:{t:"Selecciones campeonas de la Copa América", ty:"n", l:["URU","ARG","BRA","PAR","PER","COL","CHI","BOL"]},
+  afr:{t:"Selecciones campeonas de la Copa África", ty:"n", l:["EGY","CMR","GHA","NGA","CIV","ALG","SEN","COD","ZAM","TUN","MAR","SUD","ETH","CGO","RSA"]},
+  fin:{t:"Selecciones que han jugado una final del Mundial", ty:"n", l:["BRA","GER","ITA","ARG","FRA","URU","ENG","ESP","NED","HUN","TCH","SWE","CRO"]},
+  big:{t:"Selecciones campeonas del Mundial, la Euro o la Copa América", ty:"n", l:["BRA","GER","ITA","ARG","FRA","URU","ENG","ESP","URS","TCH","NED","DEN","GRE","POR","PAR","PER","COL","CHI","BOL"]},
+  ucl:{t:"Clubes campeones de Europa (Copa de Europa / Champions)", ty:"c", l:["rma","mil","bay","liv","fcb","aja","int","mun","juv","ben","che","nfo","por","clt","ham","Steaua Bucarest","om","bvb","fey","avl","psv","Estrella Roja","mci","psg"]},
+  liga:{t:"Clubes que han ganado LaLiga", ty:"c", l:["rma","fcb","atm","ath","val","rso","sev","dep","bet"]},
+  prem:{t:"Clubes que han ganado la Premier League", ty:"c", l:["mun","bla","ars","che","mci","lei","liv"]},
+  bdo:{t:"Jugadores que han ganado el Balón de Oro", ty:"p", l:BALLON}
+};
+const qn = s => norm(s);
+const FEM = new Set(["fio","juv","laz","rom","sam","rso","ata"]);
+const clubDe = k => (FEM.has(k)?"la ":"el ")+clubN(k);
+let QU = null;  // universos de búsqueda por tipo (se construyen al cargar)
+const qdmUniverse = () => {
+  if(QU) return QU;
+  const pl = P.map((p,i)=>({v:"p:"+i, k:p._k, label:p.n, side:flagOf(p)}));
+  const have = new Set(P.flatMap(p=>p._k));
+  BALLON.forEach(n=>{ if(!have.has(qn(n))) pl.push({v:"x:"+n, k:[qn(n)], label:n, side:""}); });
+  const nats = {}; Object.entries(D.nats).forEach(([c,o])=>nats[c]=[o.n,o.f]); Object.entries(NAT_EX).forEach(([c,o])=>{ if(!nats[c]) nats[c]=o; });
+  const na = Object.entries(nats).map(([c,o])=>({v:"n:"+c, k:[qn(o[0]), c.toLowerCase()], label:o[0], side:o[1]?`<span class="flag">${o[1]}</span>`:""}));
+  const lits = new Set(QX_CLUBS); P.forEach(p=>(p.tr||[]).forEach(s=>{ if(!D.clubs[s[0]]) lits.add(s[0]); }));
+  const cl = [...CK.map(k=>({v:"c:"+k, k:[qn(clubN(k)),...(CLUB_AL[k]||[]).map(qn)], label:clubN(k), side:esc(ligaN(D.clubs[k].l))})), ...[...lits].map(n=>({v:"c:"+n, k:[qn(n)], label:n, side:""}))];
+  return QU = {p:pl, n:na, c:cl};
+};
+const qLabel = v => { const U=qdmUniverse(); for(const t of ["p","n","c"]){ const x=U[v[0]]&&U[v[0]].find(e=>e.v===v); if(x) return x.label; } return v.slice(2); };
+/* tema determinista a partir de un rng (online: misma semilla => mismo tema en todos) */
+function qdmTopic(rng){
+  const pick = a => a[Math.floor(rng()*a.length)];
+  const U = qdmUniverse();
+  const fromList = id => { const L=QL[id]; const set=new Set(L.l.map(x=>L.ty==="p"?qn(x):x));
+    const ok = L.ty==="p" ? v => { if(v.startsWith("x:")) return set.has(qn(v.slice(2))); const p=P[+v.slice(2)]; return !!p && p._k.some(k=>set.has(k)); } : v => set.has(v.slice(2));
+    return {t:L.t, ty:L.ty, ok, ans:U[L.ty].filter(e=>ok(e.v)).map(e=>e.v), full:true}; };
+  const pT = (t, f) => { const ok=v=>{ if(!v.startsWith("p:")) return false; const p=P[+v.slice(2)]; return !!p&&f(p); }; return {t, ty:"p", ok, ans:U.p.filter(e=>ok(e.v)).map(e=>e.v), full:false}; };
+  const big = CK.filter(k=>byClub[k] && byClub[k].size>=12).sort();
+  const gens = [
+    [3, ()=>{ for(let n=0;n<60;n++){ const k=pick(big), cnt={}; byClub[k].forEach(i=>{ const c=P[i].nat; if(DEMO[c]) cnt[c]=(cnt[c]||0)+1; }); const ns=Object.keys(cnt).sort().filter(c=>cnt[c]>=4); if(!ns.length) continue; const c=pick(ns);
+        const T=pT(`${DEMO[c][0].toUpperCase()+DEMO[c].slice(1)} que hayan jugado en ${clubDe(k)}`, p=>p.nat===c&&p.c.includes(k)); return T; } }],
+    [3, ()=>{ for(let n=0;n<80;n++){ const a=pick(big), b=pick(big); if(a===b) continue; const both=[...byClub[a]].filter(i=>byClub[b].has(i)); if(both.length<4) continue;
+        return pT(`Jugadores que hayan jugado en ${clubDe(a)} y en ${clubDe(b)}`, p=>p.c.includes(a)&&p.c.includes(b)); } }],
+    [2, ()=>{ const ls=["ESP","ENG","ITA","GER","FRA"]; for(let n=0;n<60;n++){ const l=pick(ls), cnt={}; P.forEach(p=>{ if(DEMO[p.nat]&&p.nat!==l&&p.c.some(c=>D.clubs[c].l===l)) cnt[p.nat]=(cnt[p.nat]||0)+1; }); const ns=Object.keys(cnt).sort().filter(c=>cnt[c]>=6); if(!ns.length) continue; const c=pick(ns);
+        return pT(`${DEMO[c][0].toUpperCase()+DEMO[c].slice(1)} que hayan jugado en la ${ligaN(l)}`, p=>p.nat===c&&p.c.some(x=>D.clubs[x].l===l)); } }],
+    [1, ()=>{ const g=pick([400,500]); return pT(`Jugadores con ${g} goles o más en su carrera`, p=>p.g>=g); }],
+    [1, ()=>pT("Jugadores con 40 goles o más con su selección", p=>(p.nt||0)>=40)],
+    [1, ()=>pT("Jugadores con 40 goles o más en Champions", p=>(p.ucl||0)>=40)],
+    [2, ()=>{ const ps=P.map((p,i)=>i).filter(i=>P[i].tr&&new Set(P[i].tr.map(s=>s[0])).size>=6); const i=pick(ps), set=new Set(P[i].tr.map(s=>s[0]));
+        const ok=v=>v.startsWith("c:")&&set.has(v.slice(2)); return {t:`Clubes en los que ha jugado ${P[i].n}`, ty:"c", ok, ans:U.c.filter(e=>ok(e.v)).map(e=>e.v), full:true}; }],
+    [1, ()=>fromList("wc")],[1, ()=>fromList("euro")],[1, ()=>fromList("ca")],[1, ()=>fromList("afr")],[1, ()=>fromList("fin")],[1, ()=>fromList("big")],
+    [1, ()=>fromList("ucl")],[1, ()=>fromList("liga")],[1, ()=>fromList("prem")],[2, ()=>fromList("bdo")]
+  ];
+  const tot=gens.reduce((s,g)=>s+g[0],0);
+  for(let n=0;n<40;n++){ let x=rng()*tot, g=gens[0]; for(const G of gens){ if((x-=G[0])<0){ g=G; break; } } const T=g[1](); if(T&&T.ans.length>=4) return T; }
+  return fromList("wc");
+}
+const qdmSearch = (el, T, onPick, used, ph) => makeSearch(el, qdmUniverse()[T.ty].filter(e=>!(used&&used.has(e.v))), onPick, ph || (T.ty==="p"?"Escribe un jugador…":T.ty==="n"?"Escribe una selección…":"Escribe un club…"));
+const qdmClock = (el, end, onEnd) => { clearInterval(window.QDMT); const tick=()=>{ const left=Math.max(0,end-Date.now()); const e=document.getElementById(el); if(!e){ clearInterval(window.QDMT); return; } e.querySelector("b").textContent=Math.ceil(left/1000); e.querySelector("i").style.width=(left/(QDM_S*10))+"%"; e.classList.toggle("hurry", left<10000); if(left<=0){ clearInterval(window.QDMT); onEnd&&onEnd(); } }; tick(); window.QDMT=setInterval(tick,200); };
+const qdmTopicBox = T => `<div class="board qtop"><p class="qk">El tema</p><h2 class="qt">${esc(T.t)}</h2></div>`;
+const qdmFound = (list, n) => `<div class="qfound"><p class="qc"><b>${list.length}</b>${n?` / ${n}`:""}</p><ul class="qf">${list.map(v=>`<li>${esc(qLabel(v))}</li>`).join("")}</ul></div>`;
+const QCLK = id => `<div class="qclk" id="${id}"><b>${QDM_S}</b><span><i></i></span></div>`;
+
+function qdm(){
+  const local = partyOn() && PARTY.playing && PARTY.order[PARTY.r]==="qdm";
+  return local ? qdmLocal() : qdmSolo();
+}
+function qdmSolo(){
+  const id="qdm"; let st;
+  const gen = () => { const T=qdmTopic(Math.random); return {T, n:Math.min(5,T.ans.length), phase:"pick", found:[], miss:null}; };
+  const render = () => {
+    const T=st.T, max=T.ans.length;
+    app.innerHTML = top("¿Quién da más?", streakPill(id)) + qdmTopicBox(T) + (st.phase==="pick" ? `
+      <p class="rule">¿Cuántos eres capaz de decir en <b>${QDM_S} segundos</b>?</p>
+      <div class="qbid"><button class="btn ghost" id="mn">−</button><b id="qn">${st.n}</b><button class="btn ghost" id="pl">+</button></div>
+      <div class="row" style="margin-top:14px"><button class="btn" id="go">Empezar</button><button class="btn ghost" id="skip">Otro tema</button></div>` : `
+      ${st.phase==="go"?QCLK("qclk"):""}
+      <p class="rule">Objetivo: <b>${st.n}</b>${T.full?"":". Solo cuentan los que estén en nuestra base."}</p>
+      <div id="res"></div>${st.phase==="go"?`<div id="srch"></div>${st.miss?`<p class="qmiss">✕ ${esc(st.miss)} no cuenta</p>`:""}`:""}${qdmFound(st.found, st.n)}
+      ${st.phase==="done"?`<div class="row" style="margin-top:14px"><button class="btn" id="next">Siguiente</button></div>`:""}`);
+    bindBack();
+    on("mn",()=>{ st.n=Math.max(1,st.n-1); document.getElementById("qn").textContent=st.n; });
+    on("pl",()=>{ st.n=Math.min(max,st.n+1); document.getElementById("qn").textContent=st.n; });
+    on("skip",()=>{ st=gen(); render(); });
+    on("go",()=>{ st.phase="go"; st.end=Date.now()+QDM_S*1000; render(); });
+    on("next",()=>{ st=gen(); render(); });
+    if(st.phase==="go"){ qdmClock("qclk", st.end, ()=>finish(false)); const q=qdmSearch(document.getElementById("srch"), T, pick, new Set(st.found)); q.focus(); }
+    if(st.phase==="done"){ const rest=T.ans.filter(v=>!st.found.includes(v)); document.getElementById("res").innerHTML=resBox(st.win, st.win?"¡Conseguido!":"No llegaste", st.win?"":(rest.length?`Valían, por ejemplo: ${rest.slice(0,40).sort(()=>Math.random()-.5).slice(0,5).map(v=>esc(qLabel(v))).join(", ")}.`:"")); }
+  };
+  const finish = win => { if(st.phase!=="go") return; clearInterval(window.QDMT); st.phase="done"; st.win=win; bumpStreak(id,win); render(); };
+  const pick = v => { if(st.T.ok(v)){ st.found.push(v); st.miss=null; if(st.found.length>=st.n) return finish(true); } else st.miss=qLabel(v); render(); };
+  GAME = {id, timeout(){}};
+  st=gen(); render();
+}
+function qdmLocal(){
+  const T=qdmTopic(Math.random), pls=PARTY.players, first=Math.floor(Math.random()*pls.length);
+  const st={phase:"bid", who:first, n:"", checked:[]};
+  const render = () => {
+    app.innerHTML = top("¿Quién da más?", `Ronda <em>${PARTY.r+1}</em>/${PARTY.rounds}`) + qdmTopicBox(T) + (st.phase==="bid" ? `
+      <p class="rule">Empieza <b>${esc(pls[first].n)}</b> diciendo cuántos sabría decir en ${QDM_S} s. Los demás suben la apuesta o gritan <b>¡Mientes!</b></p>
+      <h3 class="ph">¿Quién tiene que demostrarlo?</h3><div class="gpick qwho">${pls.map((p,i)=>`<button data-w="${i}" class="${st.who===i?"on":""}">${esc(p.n)}</button>`).join("")}</div>
+      <h3 class="ph">¿Cuántos?</h3><input class="qnum" id="qn" type="number" inputmode="numeric" min="1" max="99" placeholder="0" value="${esc(st.n)}">
+      <div class="row" style="margin-top:14px"><button class="btn" id="go" ${+st.n>0?"":"disabled"}>Empezar</button></div>` : `
+      <p class="rule"><b>${esc(pls[st.who].n)}</b> tiene que decir <b>${st.n}</b>${st.phase==="go"?` en ${QDM_S} segundos`:""}. Contadlo en alto; aquí podéis comprobar los dudosos.</p>
+      ${st.phase==="go"?QCLK("qclk"):`<div class="qend">⏱ Tiempo</div>`}
+      <div id="srch"></div>${T.full?"":`<p class="cap">Si no aparece, no está en nuestra base: decidid vosotros.</p>`}
+      <ul class="tries qchk">${st.checked.slice().reverse().map(c=>`<li class="${c.ok?"ok":""}">${esc(qLabel(c.v))} <small>${c.ok?"Cuenta":"No cuenta"}</small></li>`).join("")}</ul>`);
+    bindBack();
+    app.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{ st.who=+b.dataset.w; app.querySelectorAll("[data-w]").forEach(x=>x.classList.toggle("on", x===b)); });
+    const qi=document.getElementById("qn"); if(qi) qi.oninput=()=>{ st.n=qi.value.replace(/\D/g,"").slice(0,2); document.getElementById("go").disabled=!(+st.n>0); };
+    on("go",()=>{ st.n=+st.n; st.phase="go"; st.end=Date.now()+QDM_S*1000; render(); });
+    if(st.phase!=="bid") qdmSearch(document.getElementById("srch"), T, v=>{ st.checked.push({v, ok:T.ok(v)}); render(); }, null, "Comprobar…");
+    if(st.phase==="go") qdmClock("qclk", st.end, ()=>{ st.phase="end"; render(); ask(); });
+  };
+  const ask = () => {
+    const p=pls[st.who], last=PARTY.r===PARTY.rounds-1, nxt=last?"Ver clasificación":"Siguiente ronda";
+    const done = (w, txt) => { PARTY.playing=false; award(w); showSheet(w.length?"ok":"bad", `<span class="sh-ic">${w.length?"✓":"✕"}</span><div class="sh-tx"><b>${txt}</b></div><button class="btn" id="shgo">${nxt}</button>`); document.getElementById("shgo").onclick=nextRound; armNext(); };
+    const d=showSheet("ok", `<span class="sh-ic">?</span><div class="sh-tx"><b>¿Lo has conseguido, ${esc(p.n)}?</b><small>${st.n} en ${QDM_S} s</small></div><div class="who"><button data-y="1">Sí</button><button data-y="0">No</button></div>`);
+    d.querySelector("[data-y='1']").onclick=()=>done([st.who], `Punto para ${esc(p.n)}`);
+    d.querySelector("[data-y='0']").onclick=()=>{ const o=pls.map((x,i)=>i).filter(i=>i!==st.who);
+      if(o.length===1) return done(o, `Punto para ${esc(pls[o[0]].n)}`);
+      const e=showSheet("bad", `<span class="sh-ic">✕</span><div class="sh-tx"><b>¿Quién dijo «¡Mientes!»?</b></div><div class="who">${o.map(i=>`<button data-w="${i}">${esc(pls[i].n)}</button>`).join("")}</div>`);
+      e.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>done([+b.dataset.w], `Punto para ${esc(pls[+b.dataset.w].n)}`)); };
+  };
+  GAME={id:"qdm", timeout(){}};
+  render();
 }
 
 /* ---------- 3: reto 1000 ---------- */
@@ -737,13 +872,13 @@ function colores(){
 /* ---------- multijugador local ----------
    · "A gritar": todos ven la misma pantalla, quien lo sabe lo grita y lo escribe; si el juego lo da por bueno, se elige quién se lleva el punto.
    · "Duelo por turnos" (Goles exactos): todas las partidas a la vez, una junto a otra, y turnos alternos. Gana quien clave el 0 en menos jugadores. */
-const SHOUT = ["compatriota","conexion","conexion3","trayectoria","companeros","pistas","oculto","colores","comparador","impostor"];
+const SHOUT = ["conexion","conexion3","compatriota","companeros","trayectoria","oculto","pistas","colores","impostor","comparador"];
 const DUEL = ["exacto"];
 let PARTY = store.get("party", null);
 if(PARTY && !PARTY.v2) PARTY = null;
 const saveParty = () => store.set("party", PARTY);
 const partyOn = () => PARTY && PARTY.active;
-const LRETO = ["reto-1000","reto-2000","reto-3000","reto-4000"];
+const LRETO = ["reto-1000","reto-2000","reto-3000","reto-4000"], BIDG = ["qdm"];
 const SHOUT_G = () => SHOUT.map(id=>{ const c=GAMES.find(x=>x.id==="conexion"); return id==="conexion"?{...c,t:"Conexión · 2 equipos"}:id==="conexion3"?{...c,id,t:"Conexión · 3 equipos"}:GAMES.find(x=>x.id===id); }).filter(Boolean);
 const partyGame = id => { if(id==="conexion3") return {...GAMES.find(x=>x.id==="conexion"), id, kit:id, t:"Conexión · 3 equipos"}; if(LRETO.includes(id)){ const g=GAMES.find(x=>x.id==="reto-1000"); const t=LEVELS_1000[LRETO.indexOf(id)].t; return {...g, id, kit:"reto-1000", t:"Reto "+t, s:"Por turnos · gana quien lo supere con más goles"}; } const g=GAMES.find(x=>x.id===id); return g?{...g, kit:id}:null; };
 const curGame = () => partyGame(PARTY.order[PARTY.r]);
@@ -792,6 +927,8 @@ function partySetup(){
       <div class="seg">${[3,5,10].map(r=>`<button data-r="${r}" class="${r===rounds?"on":""}">${r}</button>`).join("")}</div>
       <h3 class="ph">A gritar <small>quien lo sepa lo grita y lo escribe</small></h3>
       <div class="gpick">${SHOUT_G().map(chip).join("")}</div>
+      <h3 class="ph">¿Quién da más? <small>pujad, gritad «¡Mientes!» y a demostrarlo en 30 s</small></h3>
+      <div class="gpick">${GAMES.filter(g=>BIDG.includes(g.id)).map(chip).join("")}</div>
       <h3 class="ph">Duelo por turnos <small>todos a la vez, en pantalla dividida</small></h3>
       <div class="gpick">${GAMES.filter(g=>DUEL.includes(g.id)).map(chip).join("")}${LRETO.map(id=>{ const g=partyGame(id); return `<button data-g="${id}" class="${games.has(id)?"on":""}" style="--cb:${CARD_KIT["reto-1000"][0]};--cf:${CARD_KIT["reto-1000"][1]}">${esc(g.t)}</button>`; }).join("")}</div>
       <div class="row" style="margin-top:18px"><button class="btn" id="go" ${games.size?"":"disabled"}>Empezar partida</button></div>
@@ -821,9 +958,9 @@ function partyTurn(){
   const g=curGame(), [cb,cf]=CARD_KIT[g.kit], isReto=LRETO.includes(g.id), duel=DUEL.includes(g.id)||isReto;
   app.innerHTML = top("Multijugador", `Ronda <em>${PARTY.r+1}</em>/${PARTY.rounds}`) + `
     <div class="turn" style="--cb:${cb};--cf:${cf}">
-      <p class="t-k">Ronda ${PARTY.r+1} · ${duel?"Duelo por turnos":"A gritar"}</p>
+      <p class="t-k">Ronda ${PARTY.r+1} · ${g.id==="qdm"?"Subasta":duel?"Duelo por turnos":"A gritar"}</p>
       <div class="t-g big"><svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[g.ic]}</svg><div><b>${esc(g.t)}</b><small>${esc(g.s)}</small></div></div>
-      <p class="t-r">${isReto?"Cada uno tiene sus propios jugadores y casillas. Por turnos, colocad un jugador cada vez. Gana quien supere el objetivo; si lo superan varios, el que más goles sume.":duel?"Mismo número para todos. Por turnos, cada uno dice un jugador y se restan sus goles. Gana quien clave el 0 con menos jugadores.":"Mirad todos la pantalla. Quien lo sepa, que lo grite y lo escriba. Si es correcto, elegís quién se lleva el punto."}</p>
+      <p class="t-r">${g.id==="qdm"?"Sale un tema. Empieza uno diciendo cuántos sabría decir en 30 segundos; los demás suben la apuesta o gritan «¡Mientes!». Quien quede con la puja tiene que demostrarlo.":isReto?"Cada uno tiene sus propios jugadores y casillas. Por turnos, colocad un jugador cada vez. Gana quien supere el objetivo; si lo superan varios, el que más goles sume.":duel?"Mismo número para todos. Por turnos, cada uno dice un jugador y se restan sus goles. Gana quien clave el 0 con menos jugadores.":"Mirad todos la pantalla. Quien lo sepa, que lo grite y lo escriba. Si es correcto, elegís quién se lleva el punto."}</p>
       <button class="btn t-go" id="go">¡Vamos!</button>
     </div>
     <ol class="mini-rank">${PARTY.players.map(p=>`<li><span>${esc(p.n)}</span><b>${p.s}</b></li>`).join("")}</ol>
@@ -949,7 +1086,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "30.11-a";
+const APP_V = "30.11-b";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
@@ -982,6 +1119,7 @@ const RETO_OG = ["reto-1000","reto-2000","reto-3000","reto-4000"], CUAD_OG = ["c
 const OG = (()=>{ const m={};
   SHOUT.forEach(id=>m[id]={route:id, kind:ATT.includes(id)?"att":"race", t:id==="conexion3"?"Conexión (3 equipos)":(GAMES.find(g=>g.id===id)||{}).t, kit:id});
   m.exacto={route:"online-duelo", kind:"duel", t:"Goles exactos", kit:"exacto"};
+  m.qdm={route:"online-qdm", kind:"bid", t:"¿Quién da más?", kit:"qdm"};
   RETO_OG.forEach((id,lv)=>m[id]={route:"reto-1000", kind:"reto", lv, t:"Reto "+LEVELS_1000[lv].t, chip:String(LEVELS_1000[lv].t), kit:"reto-1000"});
   m["cuad-vs"]={route:"cuadricula", kind:"cvs", t:"Cuadrícula VS", chip:"VS", kit:"cuadricula"};
   m["cuad-coop"]={route:"online-coop", kind:"coop", t:"Cuadrícula Coop", chip:"Coop", kit:"cuadricula"};
@@ -1044,6 +1182,7 @@ function onlHostRecv(conn, m){
   const i=conn._pidx; if(i==null) return;
   if(m.t==="win"||m.t==="out") return onlRaceEvent(i, m.t, m.r, cleanAns(m.a));
   if(m.t==="pick") return onlDuelPick(i, m.r, m.i);
+  if(m.t==="qbid"||m.t==="qliar"||m.t==="qpk"||m.t==="qgive") return onlQdmEvent(i, m);
   if(m.t==="try") return onlAttemptEvent(i, m.r, m.n, !!m.ok, cleanAns(m.a));
   if(m.t==="prog") return onlProgEvent(i, m.r, m.d);
   if(m.t==="csel") return onlCoopSel(i, m.r, m.k);
@@ -1070,6 +1209,13 @@ function onlNextRound(r){
     onlBroadcast({t:"round", r, rounds:ONL.cfg.rounds, game, seed, players:onlPublic()});
     onlBroadcast({t:"coop", c:onlCoopPub()});
     return;
+  }
+  if(M.kind==="bid"){
+    const T=qdmTopic(mulberry(seed)); clearTimeout(ONL.qdm&&ONL.qdm.to);
+    const act=ONL.players.map((p,i)=>i).filter(onlActive); const t0=act[Math.floor(Math.random()*act.length)];
+    ONL.qdm={r, seed, T, max:T.ans.length, phase:"bid", turn:t0, bids:[], out:[], bidder:null, caller:null, need:0, found:[], miss:null};
+    onlBroadcast({t:"round", r, rounds:ONL.cfg.rounds, game, seed, players:onlPublic()});
+    return qBroadcast();
   }
   if(DUEL.includes(game)){
     const rng=mulberry(seed), sc=P.map((p,i)=>i).filter(i=>P[i].g>0); let tgt;
@@ -1111,6 +1257,7 @@ function onlProgEvent(i, r, d){
 function onlCheckRaceEnd(){
   const R=ONL&&ONL.round; if(!R||R.over||DUEL.includes(R.game)) return;
   if(R.kind==="coop"||R.kind==="coopvs") return onlCoopCheck();
+  if(R.kind==="bid") return onlQdmCheck();
   if(R.kind==="reto"||R.kind==="cvs"){
     const done=ONL.players.every((p,i)=>!onlActive(i)||R.out.has(i)||(R.prog[i]&&R.prog[i].done)); if(!done) return;
     R.over=true; let w=[], note="";
@@ -1201,6 +1348,74 @@ function onlDuelFinish(forced){
   if(forced&&!w.length){ const m=Math.min(...d.left); if(m<d.tgt) w=d.left.map((x,j)=>x===m?j:-1).filter(j=>j>=0); }
   d.win=w; onlAward(w); onlBroadcast({t:"duel", d}); onlBroadcast({t:"end", r:d.r, win:w, players:onlPublic(), duel:true});
 }
+/* ---- ¿Quién da más? online: pujas por turnos, «¡Mientes!» y 30 s para demostrarlo ---- */
+const qPub = () => { const q=ONL.qdm; return {r:q.r, seed:q.seed, phase:q.phase, turn:q.turn, bids:q.bids, out:q.out, bidder:q.bidder, caller:q.caller, need:q.need, found:q.found, miss:q.miss, left:q.phase==="prove"?Math.max(0,q.end-Date.now()):0}; };
+const qNext = from => { const q=ONL.qdm, n=ONL.players.length; for(let k=1;k<=n;k++){ const j=(from+k)%n; if(onlActive(j)&&!q.out.includes(j)) return j; } return -1; };
+function qBroadcast(){ onlBroadcast({t:"qdm", q:qPub()}); }
+function qProve(caller){
+  const q=ONL.qdm, last=q.bids[q.bids.length-1]; if(!last) return;
+  q.phase="prove"; q.bidder=last.i; q.caller=caller; q.need=last.n; q.found=[]; q.miss=null; q.end=Date.now()+QDM_S*1000;
+  clearTimeout(q.to); q.to=setTimeout(()=>qFinish(false), QDM_S*1000+900); qBroadcast();
+}
+function qFinish(ok){
+  const q=ONL.qdm, R=ONL.round; if(!q||q.phase==="over"||!R||R.over) return;
+  clearTimeout(q.to); q.phase="over"; R.over=true;
+  const w = ok ? [q.bidder] : (q.caller!=null&&ONL.players[q.caller] ? [q.caller] : []);
+  const b=ONL.players[q.bidder]; onlAward(w); qBroadcast();
+  onlBroadcast({t:"end", r:q.r, win:w, note: b?`${b.n} ${ok?"dijo":"se quedó en"} ${q.found.length} de ${q.need}`:"", players:onlPublic(), duel:true});
+}
+function onlQdmEvent(i, m){
+  const q=ONL.qdm; if(!q||q.phase==="over"||m.r!==q.r||!onlActive(i)) return;
+  const last=q.bids[q.bids.length-1];
+  if(m.t==="qbid"){ if(q.phase!=="bid"||q.turn!==i||!Number.isInteger(m.n)) return; const lo=last?last.n+1:1; if(m.n<lo||m.n>q.max) return;
+    q.bids.push({i, n:m.n}); const nx=qNext(i); if(nx===i||nx<0) return qProve(null); q.turn=nx; return qBroadcast(); }
+  if(m.t==="qliar"){ if(q.phase!=="bid"||!last||last.i===i) return; return qProve(i); }
+  if(m.t==="qpk"){ if(q.phase!=="prove"||q.bidder!==i||typeof m.v!=="string"||m.v.length>64||q.found.includes(m.v)) return;
+    if(Date.now()>q.end+600) return;
+    if(q.T.ok(m.v)){ q.found.push(m.v); q.miss=null; if(q.found.length>=q.need) return qFinish(true); } else q.miss=m.v;
+    return qBroadcast(); }
+  if(m.t==="qgive"){ if(q.phase==="prove"&&q.bidder===i) return qFinish(false);
+    if(q.phase==="bid"&&!q.out.includes(i)){ q.out.push(i); return onlQdmCheck(); } }
+}
+function onlQdmCheck(){
+  const q=ONL.qdm; if(!q||q.phase==="over") return;
+  if(q.phase==="prove"){ if(!onlActive(q.bidder)) qFinish(false); return; }
+  const alive=ONL.players.map((p,j)=>j).filter(j=>onlActive(j)&&!q.out.includes(j)), last=q.bids[q.bids.length-1];
+  if(!alive.length || (alive.length===1 && (!last || last.i===alive[0]))){ if(last) return qProve(null); const R=ONL.round; R.over=true; q.phase="over"; onlAward([]); qBroadcast(); return onlBroadcast({t:"end", r:q.r, win:[], players:onlPublic(), duel:true}); }
+  if(!alive.includes(q.turn)) q.turn=qNext(q.turn);
+  qBroadcast();
+}
+function onlineQdm(){
+  if(!ONL||ONL.kind!=="bid"){ location.hash=ONL?"online-sala":"online"; return; }
+  const q=ONL.qdmState, T=ONL.qdmTopic; if(!q||!T){ app.innerHTML=top("¿Quién da más?","")+`<p class="wait">Preparando…</p>`; return; }
+  const me=ONL.me, N=i=>esc((ONL.players[i]||{n:"?"}).n), last=q.bids[q.bids.length-1], over=q.phase==="over";
+  const qi=document.getElementById("q"), keep=qi?{v:qi.value, f:document.activeElement===qi}:null;
+  const lo=last?last.n+1:1, myTurn=q.phase==="bid"&&q.turn===me&&!q.out.includes(me), canLie=q.phase==="bid"&&last&&last.i!==me&&!q.out.includes(me);
+  app.innerHTML = top("¿Quién da más?", `Ronda <em>${ONL.r+1}</em>/${ONL.rounds}`) + qdmTopicBox(T) + `
+    <ol class="qbids">${q.bids.map((b,k)=>`<li class="${k===q.bids.length-1?"top":""}"><span>${N(b.i)}</span><b>${b.n}</b></li>`).join("")||`<li class="none">Nadie ha pujado aún</li>`}</ol>
+    ${q.phase==="bid"?`
+      ${myTurn?`<p class="rule">Te toca. ¿Cuántos sabrías decir en ${QDM_S} s?${T.full?"":" Solo cuentan los de nuestra base."}</p>
+        <div class="qbid"><button class="btn ghost" id="mn">−</button><b id="qn">${Math.min(lo,ONL.qN&&ONL.qN>=lo?ONL.qN:lo, q.max||lo)}</b><button class="btn ghost" id="pl">+</button></div>
+        <div class="row" style="margin-top:10px">${lo<=q.max?`<button class="btn" id="bid">Pujar</button>`:""}${canLie?`<button class="btn liar" id="liar">¡Mientes!</button>`:""}</div>`
+      :`<p class="dturn">Turno de <b>${N(q.turn)}</b>${q.out.includes(me)?" · te has retirado":""}</p>${canLie?`<div class="row"><button class="btn liar" id="liar">¡Mientes!</button></div>`:""}`}`
+    : `<p class="rule">${q.caller!=null?`${N(q.caller)} dice que miente. `:""}<b>${q.bidder===me?"Tú tienes":N(q.bidder)+" tiene"}</b> que decir <b>${q.need}</b> en ${QDM_S} s.</p>
+      ${over?"":QCLK("qclk")}
+      ${q.bidder===me&&!over?`<div id="srch"></div>${q.miss?`<p class="qmiss">✕ ${esc(qLabel(q.miss))} no cuenta</p>`:""}`:(q.miss&&!over?`<p class="qmiss">✕ ${esc(qLabel(q.miss))} no cuenta</p>`:"")}
+      ${qdmFound(q.found, q.need)}`}`;
+  document.getElementById("back").onclick=()=>{ if(confirm("¿Salir de la sala?")) onlLeave(); };
+  const send=m=>{ m.r=q.r; if(ONL.role==="host") onlQdmEvent(0,m); else onlSend(ONL.conn,m); };
+  const nEl=document.getElementById("qn"); let n=nEl?+nEl.textContent:0;
+  on("mn",()=>{ n=Math.max(lo,n-1); ONL.qN=n; nEl.textContent=n; });
+  on("pl",()=>{ n=Math.min(q.max,n+1); ONL.qN=n; nEl.textContent=n; });
+  on("bid",()=>{ document.getElementById("bid").disabled=true; send({t:"qbid", n}); });
+  on("liar",()=>{ document.getElementById("liar").disabled=true; send({t:"qliar"}); });
+  if(q.phase==="prove"&&!over){
+    if(ONL.qEndKey!==q.r+":"+q.bidder){ ONL.qEndKey=q.r+":"+q.bidder; ONL.qEnd=Date.now()+q.left; }
+    qdmClock("qclk", ONL.qEnd, null);
+    if(q.bidder===me){ const s=qdmSearch(document.getElementById("srch"), T, v=>send({t:"qpk", v}), new Set(q.found)); if(keep){ s.value=keep.v; if(keep.v) s.dispatchEvent(new Event("input")); } s.focus(); }
+  } else clearInterval(window.QDMT);
+  if(over) onlBarOff(); else onlBarOn(false);
+}
 /* ---- invitado ---- */
 async function onlJoin(name, code){ try{ await onlJoin2(name, code); }catch(e){ onlLeave("Error al unirse: "+(e&&e.message||e)); } }
 async function onlJoin2(name, code){
@@ -1246,10 +1461,12 @@ function onlHandle(m, local){
       const M=OG[m.game]; ONL.gave=[]; onlGaveBadge(); clearInterval(ONL.nxT); ONL.r=m.r; ONL.rounds=m.rounds; ONL.og=m.game; ONL.kind=M.kind; ONL.game=M.route; ONL.retoLv=M.lv; ONL.myDone=false; ONL.prog={}; ONL.mySel=null; ONL.over=false; sheetOff();
       if(ONL.retired){ ONL.playing=false; if(location.hash==="#online-sala") onlineLobby(); break; }
       ONL.playing=true;
-      if(M.kind==="duel"){ location.hash="online-duelo"; if(location.hash==="#online-duelo") route(); }
+      if(M.kind==="bid"){ ONL.qdmTopic=qdmTopic(mulberry(m.seed>>>0)); ONL.qdmState=null; ONL.qN=0; if(location.hash==="#online-qdm") route(); else location.hash="online-qdm"; }
+      else if(M.kind==="duel"){ location.hash="online-duelo"; if(location.hash==="#online-duelo") route(); }
       else if(M.kind==="coop"||M.kind==="coopvs"){ ONL.coopGrid=cuadGenSeeded(m.seed>>>0); ONL.coopState=null; if(location.hash==="#online-coop") route(); else location.hash="online-coop"; }
       else { ONL_SEED=(M.kind==="reto"? (m.seed+Math.imul((ONL.me||0)+1,2654435761)) : m.seed)>>>0; if(location.hash.slice(1)===M.route) route(); else location.hash=M.route; }
       break; }
+    case "qdm": if(m.q&&m.q.r===ONL.r&&Array.isArray(m.q.bids)){ ONL.qdmState=m.q; if(location.hash==="#online-qdm") onlineQdm(); } break;
     case "duel": if(m.d&&Array.isArray(m.d.left)){ ONL.duelState=m.d; if(location.hash==="#online-duelo") onlineDuel(); } break;
     case "end": {
       if(m.r!==ONL.r) return; ONL.playing=false; ONL.over=true; onlBarOff();
@@ -1379,6 +1596,7 @@ function onlTimeout(){
 function onlGiveUp(){
   if(!ONL) return;
   onlFlag(false);
+  if(location.hash==="#online-qdm"){ const q=ONL.qdmState; if(!q||q.phase==="over") return; if(ONL.role==="host") onlQdmEvent(0,{t:"qgive", r:q.r}); else onlSend(ONL.conn,{t:"qgive", r:q.r}); return; }
   if(location.hash==="#online-duelo"){ const d=ONL.duelState; if(!d||d.over) return; if(ONL.role==="host") onlDuelSurrender(0, d.r); else onlSend(ONL.conn,{t:"surr", r:d.r}); onlBarOff(); return; }
   if(!ONL.playing) return;
   if(location.hash==="#online-coop"){ ONL.playing=false; onlBarOff(); if(ONL.role==="host") onlRaceEvent(0,"out",ONL.r); else onlSend(ONL.conn,{t:"out", r:ONL.r}); showSheet("bad", `<span class="sh-ic">✕</span><div class="sh-tx"><b>Te has rendido</b><small>Esperando a los demás…</small></div>`); return; }
@@ -1438,6 +1656,7 @@ function onlineLobby(){
     <ol class="mini-rank">${ONL.players.map((p,i)=>`<li class="${i===ONL.me?"me":""} ${p.on&&!p.ret?"":"off"}"><span>${esc(p.n)}${i===0?" ★":""}${p.ret?" (retirado)":""}</span><b>${p.on?"●":"○"}</b></li>`).join("")}</ol>
     ${host?`<h3 class="ph">Rondas</h3><div class="seg">${[3,5,10].map(r=>`<button data-r="${r}" class="${r===cfg.rounds?"on":""}">${r}</button>`).join("")}</div>`:`<p class="rule">Rondas: <b>${cfg.rounds}</b></p>`}
     <h3 class="ph">A ver quién es más rápido</h3><div class="gpick">${SHOUT_G().map(chip).join("")}</div>
+    <h3 class="ph">¿Quién da más? <small>pujas por turnos · «¡Mientes!» · 30 s para escribirlos</small></h3><div class="gpick">${GAMES.filter(g=>BIDG.includes(g.id)).map(chip).join("")}</div>
     <h3 class="ph">Duelo <small>todos a la vez · gana quien clave el 0 en menos intentos</small></h3><div class="gpick">${GAMES.filter(g=>DUEL.includes(g.id)).map(chip).join("")}</div>
     <h3 class="ph">Reto de goles <small>jugadores al azar para cada uno · gana quien lo supere con más goles</small></h3><div class="gpick">${RETO_OG.map(ochip).join("")}</div>
     <h3 class="ph">Cuadrícula <small>VS: cada uno la suya · Coop: juntos · Coop VS: juntos, puntúa quien más rellene</small></h3><div class="gpick">${CUAD_OG.map(ochip).join("")}</div>
@@ -1489,7 +1708,7 @@ function onlineEnd(){
   on("again",()=>{ ONL.started=false; ONL.r=-1; ONL.round=null; ONL.duel=null; ONL.players.forEach(p=>{p.s=0;p.h=[];}); onlBroadcast({t:"lobby", players:onlPublic(), cfg:ONL.cfg}); location.hash="online-sala"; });
 }
 
-const ROUTES = {"online-coop":onlineCoop, online:onlineHome, "online-sala":onlineLobby, "online-duelo":onlineDuel, "online-fin":onlineEnd, fiesta:partySetup, "fiesta-turno":partyTurn, "fiesta-duelo":partyDuel, "fiesta-reto":partyReto, "fiesta-fin":partyEnd, compatriota:()=>pairGame("compatriota"), conexion:()=>pairGame("conexion"), conexion3:()=>pairGame("conexion3"), trayectoria, companeros, "reto-1000":reto, exacto, pistas, impostor, comparador, oculto, cuadricula, colores};
+const ROUTES = {"online-qdm":onlineQdm, qdm, "online-coop":onlineCoop, online:onlineHome, "online-sala":onlineLobby, "online-duelo":onlineDuel, "online-fin":onlineEnd, fiesta:partySetup, "fiesta-turno":partyTurn, "fiesta-duelo":partyDuel, "fiesta-reto":partyReto, "fiesta-fin":partyEnd, compatriota:()=>pairGame("compatriota"), conexion:()=>pairGame("conexion"), conexion3:()=>pairGame("conexion3"), trayectoria, companeros, "reto-1000":reto, exacto, pistas, impostor, comparador, oculto, cuadricula, colores};
 const route = () => { const h=location.hash.slice(1); GAME={}; const inP=(partyOn()&&PARTY.playing&&h===PARTY.order[PARTY.r]) || (ONL&&ONL.game===h&&(ONL.playing||ONL.over)); if(!inP) sheetOff(); document.body.classList.toggle("inparty", !!inP); const inO=!!(ONL&&((h===ONL.game&&(ONL.playing||ONL.over))||h==="online-duelo"||h==="online-coop")); document.body.classList.toggle("inonl", inO); if(!inO&&typeof onlBarOff==="function") onlBarOff(); if(typeof onlGaveBadge==="function") setTimeout(onlGaveBadge,0); window.scrollTo(0,0); app.className = ROUTES[h] ? "wrap game" : "wrap home"; const g=GAMES.find(x=>x.id===h);  app.dataset.game = h||"home"; if(g&&typeof CARD_KIT!=="undefined"){app.style.setProperty("--cb",CARD_KIT[h][0]);app.style.setProperty("--cf",CARD_KIT[h][1]);} app.style.setProperty("--gc", g?g.c:"#3e63dd"); app.style.setProperty("--gcd", g?g.ci:"#46a302"); if(ONL_SEED!=null && ONL && h===ONL.game){ const orig=Math.random; Math.random=mulberry(ONL_SEED); ONL_SEED=null; try{ ROUTES[h](); } finally { Math.random=orig; } } else (ROUTES[h]||home)(); requestAnimationFrame(fitAll); };
 
 fetch("data.json",{cache:"no-cache"}).then(r=>r.json()).then(d=>{
