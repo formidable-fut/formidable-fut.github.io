@@ -695,10 +695,10 @@ body.inonl #give{display:none!important}
 .qbids li.none{opacity:.6}
 .btn.liar{background:#d0202f!important;color:#fff!important}
 
-.qstart{margin:14px 0 6px;padding:14px 16px;border-radius:18px;background:#6b3fa0;color:#fff;text-align:center}
-.qstart small{display:block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.8}
-.qstart b{display:block;font-family:var(--hf);font-weight:400;text-transform:uppercase;font-size:44px;line-height:1.05;margin-top:2px;word-break:break-word}
-.qstart.me{background:#2f9a5a}
+.qstart{display:flex;align-items:baseline;justify-content:center;gap:10px;margin:12px 0 4px;padding:10px 14px;border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--line,rgba(0,0,0,.12))}
+.qstart small{font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.65}
+.qstart b{font-family:var(--hf);font-weight:400;text-transform:uppercase;font-size:28px;line-height:1;color:#6b3fa0;word-break:break-word}
+.qstart.me b{color:#2f9a5a}
 
 .qask{margin-top:16px;padding:14px;border-radius:16px;background:var(--card);text-align:center;box-shadow:inset 0 0 0 2px #6b3fa0}
 .qask b{display:block;font-size:18px}.qask small{display:block;opacity:.7;margin:4px 0 10px}
