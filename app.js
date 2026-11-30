@@ -772,6 +772,12 @@ const MOTES = [
  ["Pablito","p",["Paolo Rossi"]],["King Eric","p",["Eric Cantona"]],["O Baixinho","p",["Romário"]],["Dinho","p",["Ronaldinho"]],["Cañoncito Pum","p",["Ferenc Puskás"]],
  ["El Rey León","p",["Gabriel Batistuta"]],["El Cruyff de los Balcanes","p",["Luka Modrić"]],["Donatello","p",["Kylian Mbappé"]],["Bobby","p",["Roberto Firmino"]],["El Príncipe de las Bateas","p",["Iago Aspas"]],
  ["El Hombre Bala","p",["Roberto Carlos"]],["Stevie G","p",["Steven Gerrard"]],["La Alegría del Pueblo","p",["Garrincha"]],["El Pájaro","p",["Fernando Redondo","Claudio Caniggia"]],["Bam Bam","p",["Iván Zamorano"]],
+ ["El Santo","p",["Iker Casillas"]],["El Topo","p",["Iker Casillas"]],["Ter Statuen","p",["Marc-André ter Stegen"]],["Pelopo","p",["Xavi Hernández"]],["El Cerebro","p",["Andrés Iniesta"]],
+ ["Bart Simpson","p",["Iker Muniain"]],["Tarzán de Camas","p",["Sergio Ramos"]],["Sergio Rambo","p",["Sergio Ramos"]],["Ringhio","p",["Gennaro Gattuso"]],["La Momia","p",["Jaap Stam"]],
+ ["Karate Kid","p",["Steve McManaman"]],["El Gladiador","p",["Roberto Carlos"]],["Barrilete Cósmico","p",["Diego Maradona"]],["Mosquito","p",["Ousmane Dembélé"]],["El Androide","p",["Erling Haaland"]],
+ ["El Comandante","p",["Cristiano Ronaldo"]],["The Gold Pearl","p",["Henrik Larsson"]],
+ ["La Xavineta","c",["fcb"]],["Blaugranas","c",["fcb"]],["Vikingos","c",["rma"]],["El Pupas","c",["atm"]],["Los Indios","c",["atm"]],["FC Hollywood","c",["bay"]],["Palanganas","c",["sev"]],["Gobbi","c",["juv"]],
+ ["La Scaloneta","n",["ARG"]],
  ["Colchoneros","c",["atm"]],["Merengues","c",["rma"]],["Culés","c",["fcb"]],["Red Devils","c",["mun"]],["Citizens","c",["mci"]],
  ["Gunners","c",["ars"]],["Reds","c",["liv"]],["Blues","c",["che"]],["Spurs","c",["tot"]],["Toffees","c",["eve"]],
  ["Magpies","c",["new"]],["Hammers","c",["whu"]],["Foxes","c",["lei"]],["Villans","c",["avl"]],["Rossoneri","c",["mil"]],
@@ -1445,7 +1451,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "30.11-y";
+const APP_V = "30.11-z";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
