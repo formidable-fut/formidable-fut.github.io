@@ -757,3 +757,5 @@ body.inonl #give{display:none!important}
 .btn.start:active{transform:scale(.97)}
 .btn.start:disabled{background:var(--soft,#ddd)!important;color:var(--mute,#888)!important;box-shadow:none!important;animation:none;opacity:1}
 @keyframes startp{0%,100%{box-shadow:0 10px 22px -10px rgba(31,157,79,.8),inset 0 -3px 0 rgba(0,0,0,.18)}50%{box-shadow:0 12px 30px -8px rgba(31,157,79,1),inset 0 -3px 0 rgba(0,0,0,.18)}}
+
+body.typing .wrap{padding-bottom:75vh}

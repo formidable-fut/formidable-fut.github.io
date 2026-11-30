@@ -103,6 +103,10 @@ let LAST_PICK = "";
 function makeSearch(el, items, onPick, placeholder, minLen=2, unique=false){
   el.innerHTML = `<div class="search"><input id="q" type="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${placeholder}" aria-label="${placeholder}"><ul class="sugs" id="sugs"></ul></div>`;
   const q=el.querySelector("#q"), ul=el.querySelector("#sugs");
+  /* con el teclado abierto, sube el buscador arriba del todo para que las sugerencias queden a la vista */
+  const lift = () => { document.body.classList.add("typing"); clearTimeout(window.LIFTT); window.LIFTT=setTimeout(()=>{ if(document.activeElement!==q) return; const r=q.getBoundingClientRect(), want=64; if(Math.abs(r.top-want)>6) window.scrollTo({top:Math.max(0, window.scrollY+r.top-want)}); }, 60); };
+  q.addEventListener("focus", lift);
+  q.addEventListener("blur", () => setTimeout(()=>{ if(!document.activeElement||document.activeElement.id!=="q") document.body.classList.remove("typing"); }, 250));
   q.addEventListener("input", () => {
     const t=norm(q.value); if(t.length<minLen){ul.innerHTML="";return;}
     const hits=[];
@@ -110,6 +114,7 @@ function makeSearch(el, items, onPick, placeholder, minLen=2, unique=false){
     if(unique && hits.length>1){ const ex=hits.filter(h=>h.k.some(k=>k===t)); if(ex.length===1) hits.splice(0,hits.length,ex[0]); else { ul.innerHTML=`<li class="none">Sigue escribiendo… (${hits.length} coinciden)</li>`; return; } }
     ul.innerHTML = hits.length ? hits.map(h=>`<li><button data-v="${esc(h.v)}">${esc(h.label)}<span>${h.side||""}</span></button></li>`).join("")
       : `<li class="none">No está en la base (aún).</li>`;
+    lift();
   });
   ul.addEventListener("click", e => { const b=e.target.closest("button"); if(!b) return; const it=items.find(x=>String(x.v)===b.dataset.v); LAST_PICK=it?it.label:""; q.value=""; ul.innerHTML=""; onPick(b.dataset.v); });
   return q;
@@ -388,9 +393,9 @@ function qdmTopic(rng){
   const pT = (t, f) => { const ok=v=>{ if(!v.startsWith("p:")) return false; const p=P[+v.slice(2)]; return !!p&&f(p); }; return {t, ty:"p", ok, ans:U.p.filter(e=>ok(e.v)).map(e=>e.v), full:false}; };
   const big = CK.filter(k=>byClub[k] && byClub[k].size>=12).sort();
   const gens = [
-    [3, ()=>{ for(let n=0;n<60;n++){ const k=pick(big), cnt={}; byClub[k].forEach(i=>{ const c=P[i].nat; if(DEMO[c]) cnt[c]=(cnt[c]||0)+1; }); const ns=Object.keys(cnt).sort().filter(c=>cnt[c]>=4); if(!ns.length) continue; const c=pick(ns);
+    [3, ()=>{ for(let n=0;n<60;n++){ const k=wpick(big, c=>POP_C.has(c)?4:.4, rng), cnt={}; byClub[k].forEach(i=>{ const c=P[i].nat; if(DEMO[c]) cnt[c]=(cnt[c]||0)+1; }); const ns=Object.keys(cnt).sort().filter(c=>cnt[c]>=4); if(!ns.length) continue; const c=pick(ns);
         const T=pT(`${DEMO[c][0].toUpperCase()+DEMO[c].slice(1)} que hayan jugado en ${clubDe(k)}`, p=>p.nat===c&&p.c.includes(k)); return T; } }],
-    [3, ()=>{ for(let n=0;n<80;n++){ const a=pick(big), b=pick(big); if(a===b) continue; const both=[...byClub[a]].filter(i=>byClub[b].has(i)); if(both.length<4) continue;
+    [3, ()=>{ for(let n=0;n<80;n++){ const a=wpick(big, c=>POP_C.has(c)?4:.4, rng), b=wpick(big, c=>POP_C.has(c)?4:.4, rng); if(a===b) continue; const both=[...byClub[a]].filter(i=>byClub[b].has(i)); if(both.length<4) continue;
         return pT(`Jugadores que hayan jugado en ${clubDe(a)} y en ${clubDe(b)}`, p=>p.c.includes(a)&&p.c.includes(b)); } }],
     [2, ()=>{ const ls=["ESP","ENG","ITA","GER","FRA"]; for(let n=0;n<60;n++){ const l=pick(ls), cnt={}; P.forEach(p=>{ if(DEMO[p.nat]&&p.nat!==l&&p.c.some(c=>D.clubs[c].l===l)) cnt[p.nat]=(cnt[p.nat]||0)+1; }); const ns=Object.keys(cnt).sort().filter(c=>cnt[c]>=6); if(!ns.length) continue; const c=pick(ns);
         return pT(`${DEMO[c][0].toUpperCase()+DEMO[c].slice(1)} que hayan jugado en la ${ligaN(l)}`, p=>p.nat===c&&p.c.some(x=>D.clubs[x].l===l)); } }],
@@ -590,6 +595,9 @@ function chTopic(d){
   const pool = d.k==="let" ? U.filter(e=>e.v.startsWith("p:")) : U;
   return {t, ok, ans:pool.filter(e=>ok(e.v)).map(e=>e.v), mines:new Set(d.mines||[]), nm:(d.mines||[]).length};
 }
+const POP_C = new Set(["rma","fcb","atm","mun","mci","liv","ars","che","tot","bay","bvb","juv","int","mil","psg","rom","nap","ben","por","aja","sev","val","new","lev"]);
+const POP_N = new Set(["ESP","ARG","BRA","FRA","ITA","GER","ENG","POR","NED","BEL","URU","CRO"]);
+const wpick = (arr, w, rng) => { const ws=arr.map(w), tot=ws.reduce((a,b)=>a+b,0); let x=rng()*tot; for(let i=0;i<arr.length;i++){ if((x-=ws[i])<0) return arr[i]; } return arr[arr.length-1]; };
 const CH_LET = () => "ABCDEFGHIJKLMNOPRSTVWZ".split("").filter(l=>chTopic({k:"let",l}).ans.length>=15);
 function chDesc(kind, rng){
   const pick=a=>a[Math.floor(rng()*a.length)];
@@ -597,7 +605,7 @@ function chDesc(kind, rng){
   if(kind==="pingpong"){ const sq=CH_SQ.filter(s=>chTopic({k:"sq",c:s[0],y:s[1]}).ans.length>=8).map(s=>({k:"sq",c:s[0],y:s[1]})); const st=Object.keys(CH_ST).map(id=>({k:"st",id})); return pick(rng()<.65?sq:st); }
   // mina: tema sencillo + minas ocultas
   const opts=[...CH_LET().map(l=>({k:"let",l})), ...Object.keys(D.nats).filter(n=>P.filter(p=>p.nat===n).length>=12).map(n=>({k:"nat",n})), ...CK.filter(c=>byClub[c]&&byClub[c].size>=14).map(c=>({k:"club",c}))];
-  const d=pick(opts), T=chTopic(d), k=2+Math.floor(rng()*3), sh=T.ans.slice();
+  const d=wpick(opts, o=>o.k==="let"?1.2:o.k==="nat"?(POP_N.has(o.n)?3:.35):(POP_C.has(o.c)?2.5:.25), rng), T=chTopic(d), k=2+Math.floor(rng()*3), sh=T.ans.slice();
   for(let j=sh.length-1;j>0;j--){ const x=Math.floor(rng()*(j+1)); [sh[j],sh[x]]=[sh[x],sh[j]]; }
   d.mines=sh.slice(0,Math.min(k, Math.max(1,sh.length-6))); return d;
 }
@@ -1428,7 +1436,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "30.11-q";
+const APP_V = "30.11-r";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
