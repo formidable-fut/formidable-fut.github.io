@@ -735,3 +735,6 @@ body.inonl #give{display:none!important}
 .mmr{text-align:center;font-family:var(--hf);font-size:30px;text-transform:uppercase;margin:10px 0 0}
 .mmr.ok{color:#2f9a5a}.mmr.ko{color:#d0202f}
 [data-theme="dark"] .mmc .mv{color:#7cc4dc}
+
+.qt.mote{font-size:34px}
+.mans{margin:8px 0 0;font-weight:800;font-size:18px;color:var(--cf,#fff)}

@@ -40,6 +40,7 @@ const GAMES = [
   {id:"colores", c:"#1688c9", s:"Adivina el equipo", ci:"#ffffff", t:"Colores", d:"Uno o dos colores: di un equipo que se identifique con ellos.", ic:"col"},
   {id:"impostor", c:"#c93b86", s:"Uno no encaja", ci:"#ffffff", t:"Impostor", d:"Seis jugadores, uno no encaja con los demás.", ic:"odd"},
   {id:"comparador", c:"#0d8f86", s:"Atributo a atributo", ci:"#ffffff", t:"Comparador", d:"Cada intento revela lo que comparte con el jugador secreto.", ic:"cmp"},
+  {id:"mote", c:"#8c2f8c", s:"¿Quién es «El Bicho»?", ci:"#ffffff", t:"El mote", d:"Sale un apodo de un futbolista, un equipo o una selección. ¿De quién es?", ic:"quote"},
   {id:"mm", c:"#1f6f8b", s:"¿Más o menos?", ci:"#ffffff", t:"Mayor o menor", d:"Dos jugadores y una estadística. ¿El segundo tiene más o menos que el primero?", ic:"updown"},
   {id:"top5", c:"#b8325f", s:"Los cinco mejores", ci:"#ffffff", t:"Top 5", d:"Un ranking: goleadores, títulos, Champions… Di los cinco primeros.", ic:"top"},
   {id:"letra", c:"#7a5c00", s:"Empiezan por…", ci:"#ffffff", t:"Letra", d:"Sale una letra: di jugadores que empiecen por ella (nombre o apellido por el que se le conoce).", ic:"abc"},
@@ -67,6 +68,7 @@ const ICONS = {
   abc:'<path d="M8 38l8-26 8 26M11 29h10"/><path class="a" d="M30 12h6a6 6 0 010 12h-6zM30 24h7a7 7 0 010 14h-7z"/>',
   pp:'<circle cx="16" cy="18" r="9"/><path d="M22 25l8 8"/><circle class="a" cx="36" cy="14" r="4"/>',
   mine:'<circle cx="24" cy="27" r="12"/><path d="M24 15v-5M32 19l4-4M16 19l-4-4"/><circle class="a" cx="37" cy="9" r="3"/>',
+  quote:'<path d="M10 30c0-8 4-13 10-14M26 30c0-8 4-13 10-14"/><path class="a" d="M10 30h8v8h-8zM26 30h8v8h-8z"/>',
   col:'<circle cx="18" cy="24" r="11"/><circle class="a" cx="30" cy="24" r="11"/>'
 };
 
@@ -160,7 +162,7 @@ function kitSVG(id, cls){
     <text x="100" y="78" text-anchor="middle" class="kname" fill="${k.n}" ${k.name.length>8?`textLength="96" lengthAdjust="spacingAndGlyphs"`:""}>${k.name}</text>
     <text x="100" y="${nsize>60?160:148}" text-anchor="middle" class="knum" font-size="${nsize}" fill="${k.n}">${numStr}</text></svg>`;
 }
-const CARD_KIT = {"mm": ["#155a72", "#fff", "Racha"], "letra": ["#6b5100", "#fff", "Por turnos"], "pingpong": ["#176b40", "#fff", "Por turnos"], "mina": ["#2b2b2b", "#fff", "Por turnos"], "top5": ["#a3284f", "#fff", "3 fallos"], "qdm": ["#5a2f8f", "#fff", "30 s"], "trayectoria": ["#8a5a2b", "#fff", "3 fallos"], "companeros": ["#2f7d6d", "#fff", "3 intentos"], "conexion3": ["#13306b", "#fff", "3 equipos"], "compatriota": ["#c8322b", "#fff", "3 intentos"], "conexion": ["#13306b", "#fff", "3 intentos"], "reto-1000": ["#0e8c80", "#fff", "12 casillas"], "exacto": ["#0d6206", "#fff", "Cifra exacta"], "pistas": ["#e0457b", "#fff", "6 pistas"], "impostor": ["#141414", "#fff", "1 de 6"], "comparador": ["#2e83cf", "#fff", "Atributos"], "oculto": ["#4b2a7b", "#fff", "Letra a letra"], "cuadricula": ["#e8661c", "#fff", "9 casillas"], "colores": ["#7a1630", "#fff", "3 intentos"]};
+const CARD_KIT = {"mote": ["#7a2479", "#fff", "3 intentos"], "mm": ["#155a72", "#fff", "Racha"], "letra": ["#6b5100", "#fff", "Por turnos"], "pingpong": ["#176b40", "#fff", "Por turnos"], "mina": ["#2b2b2b", "#fff", "Por turnos"], "top5": ["#a3284f", "#fff", "3 fallos"], "qdm": ["#5a2f8f", "#fff", "30 s"], "trayectoria": ["#8a5a2b", "#fff", "3 fallos"], "companeros": ["#2f7d6d", "#fff", "3 intentos"], "conexion3": ["#13306b", "#fff", "3 equipos"], "compatriota": ["#c8322b", "#fff", "3 intentos"], "conexion": ["#13306b", "#fff", "3 intentos"], "reto-1000": ["#0e8c80", "#fff", "12 casillas"], "exacto": ["#0d6206", "#fff", "Cifra exacta"], "pistas": ["#e0457b", "#fff", "6 pistas"], "impostor": ["#141414", "#fff", "1 de 6"], "comparador": ["#2e83cf", "#fff", "Atributos"], "oculto": ["#4b2a7b", "#fff", "Letra a letra"], "cuadricula": ["#e8661c", "#fff", "9 casillas"], "colores": ["#7a1630", "#fff", "3 intentos"]};
 const SUN='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="10" r="3.6"/><path d="M10 1.5v2.2M10 16.3v2.2M1.5 10h2.2M16.3 10h2.2M4 4l1.6 1.6M14.4 14.4 16 16M4 16l1.6-1.6M14.4 5.6 16 4"/></svg>';
 const MOON='<svg viewBox="0 0 20 20" fill="currentColor"><path d="M16.5 12.6A7 7 0 0 1 7.4 3.5a7 7 0 1 0 9.1 9.1z"/></svg>';
 const theme = () => document.documentElement.dataset.theme;
@@ -367,7 +369,7 @@ const qdmUniverse = () => {
   if(QU) return QU;
   const pl = P.map((p,i)=>({v:"p:"+i, k:p._k, label:p.n, side:flagOf(p)}));
   const have = new Set(P.flatMap(p=>p._k));
-  [...new Set([...BALLON, ...T5_PEOPLE, ...CH_PEOPLE])].forEach(n=>{ if(!have.has(qn(n))) { have.add(qn(n)); pl.push({v:"x:"+n, k:[qn(n)], label:n, side:""}); } });
+  [...new Set([...BALLON, ...T5_PEOPLE, ...CH_PEOPLE, ...MOTE_PEOPLE])].forEach(n=>{ if(!have.has(qn(n))) { have.add(qn(n)); pl.push({v:"x:"+n, k:[qn(n)], label:n, side:""}); } });
   const nats = {}; Object.entries(D.nats).forEach(([c,o])=>nats[c]=[o.n,o.f]); Object.entries(NAT_EX).forEach(([c,o])=>{ if(!nats[c]) nats[c]=o; });
   const na = Object.entries(nats).map(([c,o])=>({v:"n:"+c, k:[qn(o[0]), c.toLowerCase()], label:o[0], side:o[1]?`<span class="flag">${o[1]}</span>`:""}));
   const lits = new Set(QX_CLUBS); P.forEach(p=>(p.tr||[]).forEach(s=>{ if(!D.clubs[s[0]]) lits.add(s[0]); }));
@@ -721,6 +723,64 @@ function mm(){
     }, 1300);
   };
   start(); render();
+}
+/* ---------- El mote ---------- */
+const MOTES = [
+ ["El Bicho","p",["Cristiano Ronaldo"]],["La Pulga","p",["Lionel Messi"]],["El Fenómeno","p",["Ronaldo Nazário"]],["La Pantera Negra","p",["Eusébio"]],["La Araña","p",["Julián Álvarez"]],
+ ["El Búfalo","p",["Asier Villalibre"]],["El Niño","p",["Fernando Torres"]],["El Guaje","p",["David Villa"]],["El Pipita","p",["Gonzalo Higuaín"]],["El Kun","p",["Sergio Agüero"]],
+ ["El Apache","p",["Carlos Tevez"]],["El Matador","p",["Edinson Cavani"]],["El Pistolero","p",["Luis Suárez"]],["El Príncipe","p",["Enzo Francescoli","Diego Milito"]],["El Fideo","p",["Ángel Di María"]],
+ ["El Jefecito","p",["Javier Mascherano"]],["El Cholo","p",["Diego Simeone"]],["El Pibe de Oro","p",["Diego Maradona"]],["Batigol","p",["Gabriel Batistuta"]],["La Brujita","p",["Juan Sebastián Verón"]],
+ ["El Burrito","p",["Ariel Ortega"]],["El Mago","p",["David Silva"]],["El Káiser","p",["Franz Beckenbauer"]],["Der Bomber","p",["Gerd Müller"]],["Il Divin Codino","p",["Roberto Baggio"]],
+ ["Er Pupone","p",["Francesco Totti"]],["Pinturicchio","p",["Alessandro Del Piero"]],["Superpippo","p",["Filippo Inzaghi"]],["L'Imperatore","p",["Adriano"]],["Ibracadabra","p",["Zlatan Ibrahimović"]],
+ ["King Kenny","p",["Kenny Dalglish"]],["El Niño Maravilla","p",["Alexis Sánchez"]],["El Tigre","p",["Radamel Falcao"]],["Chicharito","p",["Javier Hernández"]],["La Saeta Rubia","p",["Alfredo Di Stéfano"]],
+ ["El Buitre","p",["Emilio Butragueño"]],["O Rei","p",["Pelé"]],["San Iker","p",["Iker Casillas"]],["Tarzán","p",["Carles Puyol"]],["Zizou","p",["Zinedine Zidane"]],
+ ["Titi","p",["Thierry Henry"]],["El Faraón","p",["Mohamed Salah"]],["El Arquitecto","p",["Andrea Pirlo"]],["Gigi","p",["Gianluigi Buffon"]],["El Tulipán Negro","p",["Ruud Gullit"]],
+ ["El Cisne de Utrecht","p",["Marco van Basten"]],["El Flaco","p",["Johan Cruyff"]],["El Holandés No Volador","p",["Dennis Bergkamp"]],["Wazza","p",["Wayne Rooney"]],["Super Frank","p",["Frank Lampard"]],
+ ["Becks","p",["David Beckham"]],["Hugol","p",["Hugo Sánchez"]],["Don Andrés","p",["Andrés Iniesta"]],["Lewy","p",["Robert Lewandowski"]],["El Principito","p",["Antoine Griezmann"]],
+ ["La Furia Checa","p",["Pavel Nedvěd"]],["Sheva","p",["Andriy Shevchenko"]],["El Maradona de los Cárpatos","p",["Gheorghe Hagi"]],["El Káiser de Michoacán","p",["Rafael Márquez"]],["El Cuau","p",["Cuauhtémoc Blanco"]],
+ ["Pablito","p",["Paolo Rossi"]],["King Eric","p",["Eric Cantona"]],["O Baixinho","p",["Romário"]],["Dinho","p",["Ronaldinho"]],["Cañoncito Pum","p",["Ferenc Puskás"]],
+ ["El Rey León","p",["Gabriel Batistuta"]],["El Cruyff de los Balcanes","p",["Luka Modrić"]],["Donatello","p",["Kylian Mbappé"]],["Bobby","p",["Roberto Firmino"]],["El Príncipe de las Bateas","p",["Iago Aspas"]],
+ ["El Hombre Bala","p",["Roberto Carlos"]],["Stevie G","p",["Steven Gerrard"]],["La Alegría del Pueblo","p",["Garrincha"]],["El Pájaro","p",["Fernando Redondo","Claudio Caniggia"]],["Bam Bam","p",["Iván Zamorano"]],
+ ["Colchoneros","c",["atm"]],["Merengues","c",["rma"]],["Culés","c",["fcb"]],["Red Devils","c",["mun"]],["Citizens","c",["mci"]],
+ ["Gunners","c",["ars"]],["Reds","c",["liv"]],["Blues","c",["che"]],["Spurs","c",["tot"]],["Toffees","c",["eve"]],
+ ["Magpies","c",["new"]],["Hammers","c",["whu"]],["Foxes","c",["lei"]],["Villans","c",["avl"]],["Rossoneri","c",["mil"]],
+ ["Nerazzurri","c",["int"]],["La Vecchia Signora","c",["juv"]],["Giallorossi","c",["rom"]],["Biancocelesti","c",["laz"]],["La Viola","c",["fio"]],
+ ["Partenopei","c",["nap"]],["Los Leones","c",["ath"]],["Txuri-urdin","c",["rso"]],["Los Che","c",["val"]],["El Submarino Amarillo","c",["vil"]],
+ ["Periquitos","c",["esp"]],["Verdiblancos","c",["bet"]],["Pucela","c",["vll"]],["Los Bávaros","c",["bay"]],["Die Schwarzgelben","c",["bvb"]],
+ ["Les Phocéens","c",["om"]],["Les Gones","c",["oly"]],["Les Canaris","c",["nan"]],["Los Dragones","c",["por"]],["Os Encarnados","c",["ben"]],
+ ["Os Leões","c",["scp"]],["Xeneizes","c",["boc"]],["Millonarios","c",["riv"]],["The Bhoys","c",["clt"]],["Die Königsblauen","c",["s04"]],
+ ["Die Werkself","c",["b04"]],["Die Fohlen","c",["bmg"]],["Cimbom","c",["gal"]],["Los Canarios Amarillos","c",["fen"]],
+ ["La Roja","n",["ESP","CHI"]],["La Albiceleste","n",["ARG"]],["La Canarinha","n",["BRA"]],["Les Bleus","n",["FRA"]],["Gli Azzurri","n",["ITA"]],
+ ["La Oranje","n",["NED"]],["Die Mannschaft","n",["GER"]],["Three Lions","n",["ENG"]],["Los Diablos Rojos","n",["BEL"]],["La Celeste","n",["URU"]],
+ ["El Tri","n",["MEX"]],["Leones Indomables","n",["CMR"]],["Los Elefantes","n",["CIV"]],["Los Faraones","n",["EGY"]],["Leones de la Teranga","n",["SEN"]],
+ ["Super Eagles","n",["NGA"]],["Vatreni","n",["CRO"]],["Samurai Blue","n",["JPN"]],["Leones del Atlas","n",["MAR"]],["La Tricolor","n",["COL"]]
+];
+const MOTE_PEOPLE = [...new Set(MOTES.filter(m=>m[1]==="p").flatMap(m=>m[2]))];
+const moteOk = (m, v) => { if(m[1]==="p"){ const set=new Set(m[2].map(qn)); if(v.startsWith("x:")) return set.has(qn(v.slice(2))); const p=P[+v.slice(2)]; return !!p && p._k.some(k=>set.has(k)); } return m[2].includes(v.slice(2)); };
+const moteAns = m => m[2].map(x=>m[1]==="p"?x:qLabel((m[1]==="n"?"n:":"c:")+x)).join(" / ");
+function mote(){
+  const id="mote", lim=()=>partyNoLimit(id)?999:3; let st;
+  const gen = () => ({m:MOTES[Math.floor(Math.random()*MOTES.length)], tries:[], done:false});
+  const Q = {p:"¿Qué jugador es?", c:"¿Qué equipo es?", n:"¿Qué selección es?"};
+  const render = () => {
+    const m=st.m;
+    app.innerHTML = top("El mote", streakPill(id)) + `
+      <div class="board qtop"><p class="qk">${Q[m[1]]}</p><h2 class="qt mote">«${esc(m[0])}»</h2>${st.done?`<p class="mans">${esc(moteAns(m))}</p>`:""}</div>
+      <p class="rule">${lim()>3?"Sin límite de intentos.":"Tres intentos."}</p>
+      <div id="res"></div><div id="srch"></div>
+      <ul class="tries">${st.tries.map(t=>t.v==null?`<li class="to">${TO_TXT}</li>`:`<li class="${t.ok?"ok":""}">${esc(qLabel(t.v))}</li>`).join("")}</ul>
+      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn ghost" id="give">Me rindo</button>`}</div>`;
+    bindBack();
+    if(st.done) document.getElementById("res").innerHTML=resBox(st.win, st.win?"¡Correcto!":"Era "+esc(moteAns(m)), "");
+    else qdmSearch(document.getElementById("srch"), {ty:m[1]}, pick, new Set(st.tries.map(t=>t.v)));
+    on("next",()=>{ st=gen(); render(); });
+    on("give",()=>{ st.done=true; st.win=false; bumpStreak(id,false); render(); });
+    GAME={id, timeout(){ if(st.done) return; st.tries.push({v:null, ok:false}); if(st.tries.length>=lim()){ st.done=true; st.win=false; bumpStreak(id,false); } render(); }, reveal(){ if(!st.done){ st.done=true; st.win=false; render(); } }};
+  };
+  const pick = v => { const ok=moteOk(st.m, v); st.tries.push({v, ok});
+    if(ok){ st.done=true; st.win=true; bumpStreak(id,true); } else if(st.tries.length>=lim()){ st.done=true; st.win=false; bumpStreak(id,false); }
+    render(); };
+  st=gen(); render();
 }
 /* ---------- 3: reto 1000 ---------- */
 const SLOTS = [
@@ -1134,7 +1194,7 @@ function colores(){
 /* ---------- multijugador local ----------
    · "A gritar": todos ven la misma pantalla, quien lo sabe lo grita y lo escribe; si el juego lo da por bueno, se elige quién se lleva el punto.
    · "Duelo por turnos" (Goles exactos): todas las partidas a la vez, una junto a otra, y turnos alternos. Gana quien clave el 0 en menos jugadores. */
-const SHOUT = ["conexion","conexion3","compatriota","companeros","trayectoria","oculto","pistas","colores","impostor","comparador","top5"];
+const SHOUT = ["conexion","conexion3","compatriota","companeros","trayectoria","oculto","pistas","colores","impostor","comparador","top5","mote"];
 const DUEL = ["exacto"];
 let PARTY = store.get("party", null);
 if(PARTY && !PARTY.v2) PARTY = null;
@@ -1350,7 +1410,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "30.11-k";
+const APP_V = "30.11-l";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
@@ -2043,7 +2103,7 @@ function onlineEnd(){
   on("again",()=>{ ONL.started=false; ONL.r=-1; ONL.round=null; ONL.duel=null; ONL.players.forEach(p=>{p.s=0;p.h=[];}); onlBroadcast({t:"lobby", players:onlPublic(), cfg:ONL.cfg}); location.hash="online-sala"; });
 }
 
-const ROUTES = {"online-chain":onlineChain, pingpong:()=>chainGame("pingpong"), letra:()=>chainGame("letra"), mina:()=>chainGame("mina"), mm, "online-qdm":onlineQdm, qdm, top5, "online-coop":onlineCoop, online:onlineHome, "online-sala":onlineLobby, "online-duelo":onlineDuel, "online-fin":onlineEnd, fiesta:partySetup, "fiesta-turno":partyTurn, "fiesta-duelo":partyDuel, "fiesta-reto":partyReto, "fiesta-fin":partyEnd, compatriota:()=>pairGame("compatriota"), conexion:()=>pairGame("conexion"), conexion3:()=>pairGame("conexion3"), trayectoria, companeros, "reto-1000":reto, exacto, pistas, impostor, comparador, oculto, cuadricula, colores};
+const ROUTES = {mote, "online-chain":onlineChain, pingpong:()=>chainGame("pingpong"), letra:()=>chainGame("letra"), mina:()=>chainGame("mina"), mm, "online-qdm":onlineQdm, qdm, top5, "online-coop":onlineCoop, online:onlineHome, "online-sala":onlineLobby, "online-duelo":onlineDuel, "online-fin":onlineEnd, fiesta:partySetup, "fiesta-turno":partyTurn, "fiesta-duelo":partyDuel, "fiesta-reto":partyReto, "fiesta-fin":partyEnd, compatriota:()=>pairGame("compatriota"), conexion:()=>pairGame("conexion"), conexion3:()=>pairGame("conexion3"), trayectoria, companeros, "reto-1000":reto, exacto, pistas, impostor, comparador, oculto, cuadricula, colores};
 const route = () => { const h=location.hash.slice(1); GAME={}; const inP=(partyOn()&&PARTY.playing&&h===PARTY.order[PARTY.r]) || (ONL&&ONL.game===h&&(ONL.playing||ONL.over)); if(!inP) sheetOff(); document.body.classList.toggle("inparty", !!inP); const inO=!!(ONL&&((h===ONL.game&&(ONL.playing||ONL.over))||h==="online-duelo"||h==="online-coop")); document.body.classList.toggle("inonl", inO); if(!inO&&typeof onlBarOff==="function") onlBarOff(); if(typeof onlGaveBadge==="function") setTimeout(onlGaveBadge,0); window.scrollTo(0,0); app.className = ROUTES[h] ? "wrap game" : "wrap home"; const g=GAMES.find(x=>x.id===h);  app.dataset.game = h||"home"; if(g&&typeof CARD_KIT!=="undefined"){app.style.setProperty("--cb",CARD_KIT[h][0]);app.style.setProperty("--cf",CARD_KIT[h][1]);} app.style.setProperty("--gc", g?g.c:"#3e63dd"); app.style.setProperty("--gcd", g?g.ci:"#46a302"); if(ONL_SEED!=null && ONL && h===ONL.game){ const orig=Math.random; Math.random=mulberry(ONL_SEED); ONL_SEED=null; try{ ROUTES[h](); } finally { Math.random=orig; } } else (ROUTES[h]||home)(); requestAnimationFrame(fitAll); };
 
 fetch("data.json",{cache:"no-cache"}).then(r=>r.json()).then(d=>{
