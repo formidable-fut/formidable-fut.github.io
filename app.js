@@ -942,6 +942,13 @@ function exacto(){
   st=gen(); render();
 }
 
+/* ---------- datos derivados de las trayectorias ---------- */
+const trOf = p => p.tr||[];
+const isActive = p => { const t=trOf(p); return !!t.length && t[t.length-1][2]==null; };
+const nClubs = p => new Set(trOf(p).map(s=>s[0])).size;
+const cameBack = p => { const t=trOf(p).map(s=>s[0]); return t.some((c,i)=>t.indexOf(c)<i-1 || (t.indexOf(c)<i && t[i-1]!==c)); };
+const debutY = p => { const t=trOf(p); return t.length?t[0][1]:null; };
+const lastY = p => { const t=trOf(p); return !t.length?null:t[t.length-1][2]; };
 /* ---------- motor común para adivinar un jugador secreto ---------- */
 function guessGame(cfg){
   let st;
@@ -976,18 +983,26 @@ function pistas(){
   guessGame({ id:"pistas", title:"Por pistas", max:6,
     rule:"Cada fallo desbloquea una pista nueva. Tienes 6 intentos.",
     pickTarget: () => famous(2),
-    init: () => ({order:null}),
+    init: () => ({list:null}),
     clues: st => {
-      const p=P[st.ti]; if(!st.order) st.order=shuffle(p.c);
-      const o=st.order, ls=leaguesOf(p).map(ligaN);
-      const list=[
-        `Jugó en ${esc(clubN(o[0]))}`,
-        `${p.g} goles en su carrera`,
-        o[1]?`También jugó en ${esc(clubN(o[1]))}`:`${p.pj} partidos oficiales`,
-        `${POS[p.pos]}, nacido en ${p.b}`,
-        `Ha jugado en: ${ls.map(esc).join(", ")}${o.length>2?` · ${o.length} clubes en total`:""}`,
-        `Nacionalidad: ${natTxt(p.nat)}`
-      ];
+      const p=P[st.ti];
+      if(!st.list){
+        const t=trOf(p), stints=shuffle(t.filter(s=>D.clubs[s[0]])), ls=leaguesOf(p).map(ligaN);
+        const yrs = s => s[1]===s[2]?`en ${s[1]}`:s[2]==null?`desde ${s[1]}`:`de ${s[1]} a ${s[2]}`;
+        /* pistas de la más vaga a la más clara; varias versiones para que no se repitan siempre igual */
+        const vague = shuffle([
+          `${p.g} goles en su carrera`,
+          `${p.t} títulos en su carrera`,
+          p.nt?`${p.nt} goles con su selección`:`${p.pj} partidos oficiales`,
+          t.length?(isActive(p)?`Sigue en activo`:`Retirado en ${lastY(p)}`):`${p.pj} partidos oficiales`,
+          t.length?`Debutó como profesional en ${debutY(p)}`:`Nacido en ${p.b}`,
+          nClubs(p)>=2?`Pasó por ${nClubs(p)} clubes${cameBack(p)?", y volvió a uno de ellos":""}`:`Un solo club en su carrera`
+        ]).slice(0,2);
+        const club1 = stints[0]?`Jugó en ${esc(clubN(stints[0][0]))} ${yrs(stints[0])}`:`Jugó en ${esc(clubN(p.c[0]))}`;
+        const club2 = stints[1]?`También jugó en ${esc(clubN(stints[1][0]))} ${yrs(stints[1])}`:(p.c[1]?`También jugó en ${esc(clubN(p.c[1]))}`:`${POS[p.pos]}, nacido en ${p.b}`);
+        st.list=[vague[0], club1, vague[1], `${POS[p.pos]}, nacido en ${p.b}`, club2, `Nacionalidad: ${natTxt(p.nat)} · ha jugado en ${ls.map(esc).join(", ")||"ligas fuera del top 5"}`];
+      }
+      const list=st.list;
       const shown = st.done ? list.length : Math.min(list.length, fails(st)+1);
       return `<ul class="clues cl6">${list.map((c,k)=>k<shown?`<li class="${k===shown-1&&!st.done?"new":""}"><i>${k+1}</i><span>${c}</span></li>`:`<li class="hid"><i>${k+1}</i><span>Se desbloquea si fallas</span></li>`).join("")}</ul>`;
     }
@@ -1005,7 +1020,18 @@ function impostor(){
     {w:1, mk:()=>({label:"Todos tienen 100 o más asistencias", t:p=>p.a!=null&&p.a>=100, out:p=>p.a!=null&&p.a<50, v:p=>p.a==null?"sin dato":`${p.a} asist.`})},
     {w:1, mk:()=>({label:"Todos tienen 20 o más títulos", t:p=>p.t>=20, out:p=>p.t<=8, v:p=>`${p.t} títulos`})},
     {w:1, mk:()=>({label:"Todos tienen 6 o más tarjetas rojas", t:p=>p.r>=6, out:p=>p.r<=1, v:p=>`${p.r} rojas`})},
-    {w:1, mk:()=>({label:"Todos superan los 800 partidos", t:p=>p.pj>=800, out:p=>p.pj<500, v:p=>`${p.pj} partidos`})}
+    {w:1, mk:()=>({label:"Todos superan los 800 partidos", t:p=>p.pj>=800, out:p=>p.pj<500, v:p=>`${p.pj} partidos`})},
+    {w:1, mk:()=>({label:"Todos siguen en activo", t:p=>trOf(p).length&&isActive(p), out:p=>trOf(p).length&&!isActive(p), v:p=>isActive(p)?"En activo":`Retirado en ${lastY(p)}`})},
+    {w:1, mk:()=>({label:"Todos se han retirado ya", t:p=>trOf(p).length&&!isActive(p), out:p=>isActive(p), v:p=>isActive(p)?"Sigue en activo":`Retirado en ${lastY(p)}`})},
+    {w:1, mk:()=>({label:"Todos han pasado por 6 o más clubes", t:p=>nClubs(p)>=6, out:p=>trOf(p).length&&nClubs(p)<=3, v:p=>`${nClubs(p)} clubes`})},
+    {w:1, mk:()=>({label:"Todos volvieron a un club en el que ya habían jugado", t:p=>cameBack(p), out:p=>trOf(p).length>=3&&!cameBack(p), v:p=>cameBack(p)?"Volvió":"Nunca volvió"})},
+    {w:1, mk:()=>({label:"Todos tienen 40 o más goles con su selección", t:p=>(p.nt||0)>=40, out:p=>(p.nt||0)<15, v:p=>`${p.nt||0} con su selección`})},
+    {w:1, mk:()=>({label:"Todos tienen 30 o más goles en Champions", t:p=>(p.ucl||0)>=30, out:p=>(p.ucl||0)<8, v:p=>`${p.ucl||0} en Champions`})},
+    {w:2, mk:()=>{ /* compañeros de una misma temporada; el impostor también pasó por el club, pero en otra época */
+      for(let n=0;n<40;n++){ const sq=rnd(CH_SQ), c=sq[0], y=sq[1]; const inn=P.filter(p=>chInSeason(p,c,y)).length, outs=P.filter(p=>p.c.includes(c)&&!chInSeason(p,c,y)&&!trOf(p).some(s=>s[0]===c&&s[1]<=y+1&&(s[2]==null||s[2]>=y-2))).length; if(inn<5||outs<1) continue;
+        return {label:`Todos jugaron en ${clubDe(c)} ${chSeason(y)}`, t:p=>chInSeason(p,c,y), out:p=>p.c.includes(c)&&!trOf(p).some(s=>s[0]===c&&s[1]<=y+1&&(s[2]==null||s[2]>=y-2)),
+          v:p=>{ const st=trOf(p).filter(s=>s[0]===c).map(s=>s[1]===s[2]?s[1]:`${s[1]}–${s[2]==null?"hoy":s[2]}`); return st.length?`${esc(clubN(c))} ${st.join(", ")}`:"—"; }}; }
+      return {label:"Todos superan los 800 partidos", t:p=>p.pj>=800, out:p=>p.pj<500, v:p=>`${p.pj} partidos`}; }}
   ];
   const KINDS = [
     {w:4, mk:()=>{ const k=rnd(Object.keys(byClub).filter(k=>byClub[k].size>=8 && TOP5.includes(D.clubs[k].l)));
@@ -1141,13 +1167,25 @@ function cuadKit(){
   const bigNats = Object.keys(D.nats).filter(n=>P.filter(p=>p.nat===n).length>=15);
   const mkClub = k => ({key:"c:"+k, t:p=>p.c.includes(k), h:`<span class="kitc" style="${kitStyle(k)}">${esc(clubN(k))}</span>`, txt:clubN(k)});
   const mkNat = n => ({key:"n:"+n, t:p=>p.nat===n, h:`<span class="fl flag">${D.nats[n].f}</span><span>${esc(D.nats[n].n)}</span>`, txt:D.nats[n].n});
+  const STATS = [
+    {key:"s:g300", ic:"⚽", txt:"300+ goles", t:p=>p.g>=300},
+    {key:"s:t20", ic:"🏆", txt:"20+ títulos", t:p=>p.t>=20},
+    {key:"s:nt30", ic:"🎯", txt:"30+ goles con su selección", t:p=>(p.nt||0)>=30},
+    {key:"s:act", ic:"🟢", txt:"En activo", t:p=>trOf(p).length&&isActive(p)},
+    {key:"s:ret", ic:"🏁", txt:"Retirado", t:p=>trOf(p).length&&!isActive(p)},
+    {key:"s:6cl", ic:"🧳", txt:"6+ clubes", t:p=>nClubs(p)>=6},
+    {key:"s:back", ic:"🔁", txt:"Volvió a un club", t:p=>cameBack(p)},
+    {key:"s:def", ic:"🛡️", txt:"Defensa", t:p=>p.pos==="DEF"},
+    {key:"s:del", ic:"🥅", txt:"Delantero", t:p=>p.pos==="DEL"}
+  ].map(x=>({...x, h:`<span class="fl">${x.ic}</span><span>${esc(x.txt)}</span>`}));
   const answers = (r,c) => P.map((p,i)=>i).filter(i=>r.t(P[i])&&c.t(P[i]));
   const gen = () => {
     for(let t=0;t<3000;t++){
       const cols = shuffle(bigClubs).slice(0,3).map(mkClub);
       const nNat = Math.floor(Math.random()*3); /* 0-2 filas de nacionalidad */
-      const rowClubs = shuffle(bigClubs.filter(k=>!cols.some(c=>c.key==="c:"+k))).slice(0,3-nNat).map(mkClub);
-      const rows = shuffle([...rowClubs, ...shuffle(bigNats).slice(0,nNat).map(mkNat)]);
+      const nStat = nNat<2 && Math.random()<.45 ? 1 : 0; /* a veces, una fila de dato (goles, títulos, en activo…) */
+      const rowClubs = shuffle(bigClubs.filter(k=>!cols.some(c=>c.key==="c:"+k))).slice(0,3-nNat-nStat).map(mkClub);
+      const rows = shuffle([...rowClubs, ...shuffle(bigNats).slice(0,nNat).map(mkNat), ...shuffle(STATS).slice(0,nStat)]);
       const ans = rows.map(r=>cols.map(c=>answers(r,c)));
       if(ans.every(row=>row.every(a=>a.length>=2))) return {rows, cols, ans, cell:Array(9).fill(null), left:9, sel:null, done:false};
     }
@@ -1459,7 +1497,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "30.11-zr";
+const APP_V = "30.11-zs";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
