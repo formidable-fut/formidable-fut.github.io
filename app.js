@@ -33,7 +33,7 @@ const GAMES = [
   {id:"conexion", c:"#2f5fc4", s:"Un jugador, dos clubes", ci:"#ffffff", t:"Conexión", d:"Dos clubes. Di cualquier jugador que haya jugado en ambos.", ic:"link"},
   {id:"compatriota", c:"#d7362f", s:"Mismo país, mismos clubes", ci:"#ffffff", t:"Compatriota", d:"Un jugador y dos de sus clubes. Di otro de su país que pasara por los dos.", ic:"flag"},
   {id:"cuadricula", c:"#e5671a", s:"Clubes × países", ci:"#ffffff", t:"Cuadrícula 3x3", d:"Cruza clubes y países: un jugador por casilla.", ic:"grid"},
-  {id:"companeros", c:"#2f7d6d", s:"Compañero de los dos", ci:"#ffffff", t:"Compañeros", d:"Dos jugadores. Di uno que haya jugado con ambos en el mismo club y a la vez.", ic:"mates"},
+  {id:"companeros", c:"#2f7d6d", s:"Compañero de los dos", ci:"#ffffff", t:"Compañeros", d:"Dos jugadores. Di uno que haya jugado con ambos a la vez, en un club o en la selección.", ic:"mates"},
   {id:"trayectoria", c:"#8a5a2b", s:"Adivina por su carrera", ci:"#ffffff", t:"Trayectoria", d:"Sus clubes, en orden. ¿Quién es? Cada fallo descubre los años de un club.", ic:"path"},
   {id:"oculto", c:"#3d4a66", s:"Destapa su nombre", ci:"#ffffff", t:"Jugador oculto", d:"Su nombre se destapa con cada fallo.", ic:"px"},
   {id:"pistas", c:"#7a45c0", s:"Su carrera, pista a pista", ci:"#ffffff", t:"Adivina por pistas", d:"Su carrera, pista a pista. Seis intentos.", ic:"q"},
@@ -248,11 +248,15 @@ function pairGame(mode){
 }
 
 /* ---------- trayectorias: utilidades ---------- */
-const trClub = c => D.clubs[c] ? clubN(c) : c;
+const trClub = c => c.startsWith("sel:") ? "la selección de "+((D.nats[c.slice(4)]||{}).n||c.slice(4)) : D.clubs[c] ? clubN(c) : c;
 const trYears = s => s[1]===s[2] ? String(s[1]) : `${s[1]}–${s[2]==null?"hoy":s[2]}`;
 const TRP = () => P.map((p,i)=>i).filter(i=>P[i].tr&&P[i].tr.length);
 const overlap = (x,y) => { const xe=x[2]==null?2026:x[2], ye=y[2]==null?2026:y[2]; const lo=Math.max(x[1],y[1]), hi=Math.min(xe,ye); return lo<hi || (lo===hi && (x[1]===xe || y[1]===ye)); };
-const teamMates = (i,j) => { if(i===j) return null; for(const a of P[i].tr) for(const b of P[j].tr) if(a[0]===b[0] && overlap(a,b)) return a[0]; return null; };
+/* selección: misma nacionalidad y etapas internacionales que se solapen (aprox.: de los 20 a los 33 años o hasta que se retiró) */
+const lastYr = p => { const e=p.tr[p.tr.length-1][2]; return e==null?2026:e; };
+const selWin = p => [p.b+20, Math.min(p.b+33, lastYr(p))];
+const selMates = (p,q) => { if(p.nat!==q.nat) return false; const a=selWin(p), b=selWin(q); return Math.min(a[1],b[1]) - Math.max(a[0],b[0]) >= 2; };
+const teamMates = (i,j) => { if(i===j) return null; for(const a of P[i].tr) for(const b of P[j].tr) if(a[0]===b[0] && overlap(a,b)) return a[0]; if(selMates(P[i],P[j])) return "sel:"+P[i].nat; return null; };
 const trSearch = (el, onPick, used) => makeSearch(el, TRP().map(i=>({v:String(i),k:P[i]._k,label:P[i].n,side:flagOf(P[i])})).filter(x=>!(used&&used.has(+x.v))), v=>onPick(+v), "Escribe un jugador…");
 
 /* ---------- Trayectoria: adivina el jugador por su carrera ---------- */
@@ -296,7 +300,7 @@ function companeros(){
     const pool=TRP();
     for(let t=0;t<3000;t++){
       const c=rnd(pool), mates=pool.filter(j=>teamMates(c,j)); if(mates.length<2) continue;
-      const [a,b]=shuffle(mates); if(teamMates(a,b)) continue;
+      const [a,b]=shuffle(mates); if(teamMates(a,b)) continue; if(P[a].nat===P[b].nat && Math.random()<.75) continue;
       const ans=pool.filter(j=>j!==a&&j!==b&&teamMates(j,a)&&teamMates(j,b));
       if(ans.length) return {a, b, ans:new Set(ans), tries:[], done:false};
     }
@@ -304,7 +308,7 @@ function companeros(){
   const card = i => `<div class="mate">${photo(P[i])}<div class="mn">${esc(P[i].n)}</div><div class="nat">${natTxt(P[i].nat)}</div></div>`;
   const render = () => {
     app.innerHTML = top("Compañeros", streakPill(id)) + `
-      <p class="rule">Di un jugador que haya coincidido con <b>los dos</b> en algún club (a la vez, no en épocas distintas). ${lim()>3?"Sin límite de intentos.":"Tres intentos."}</p>
+      <p class="rule">Di un jugador que haya coincidido con <b>los dos</b> en algún club o en su selección (a la vez, no en épocas distintas). ${lim()>3?"Sin límite de intentos.":"Tres intentos."}</p>
       <div class="board"><div class="mates">${card(st.a)}<span class="amp">+</span>${card(st.b)}</div></div>
       <div id="res"></div><div id="srch"></div>${triesList(st.tries,true,0,st.done)}
       <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn ghost" id="give">Me rindo</button>`}</div>`;
@@ -1086,7 +1090,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "30.11-b";
+const APP_V = "30.11-c";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
