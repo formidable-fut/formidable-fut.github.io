@@ -443,20 +443,21 @@ function qdmLocal(){
       <p class="rule">${esc(pls[(st.who+1)%pls.length].n)} le ha dicho «¡Mientes!». <b>${esc(pls[st.who].n)}</b> tiene que decir <b>${st.n}</b>${st.phase==="go"?` en ${QDM_S} segundos`:""}. Contadlo en alto; aquí podéis comprobar los dudosos.</p>
       ${st.phase==="go"?QCLK("qclk"):`<div class="qend">⏱ Tiempo</div>`}
       <div id="srch"></div>${T.full?"":`<p class="cap">Si no aparece, no está en nuestra base: decidid vosotros.</p>`}
-      <ul class="tries qchk">${st.checked.slice().reverse().map(c=>`<li class="${c.ok?"ok":""}">${esc(qLabel(c.v))} <small>${c.ok?"Cuenta":"No cuenta"}</small></li>`).join("")}</ul>`);
+      <ul class="tries qchk">${st.checked.slice().reverse().map(c=>`<li class="${c.ok?"ok":""}">${esc(qLabel(c.v))} <small>${c.ok?"Cuenta":"No cuenta"}</small></li>`).join("")}</ul>
+      ${st.phase==="end"?`<div class="qask"><b>¿Lo ha conseguido ${esc(pls[st.who].n)}?</b><small>${st.n} en ${QDM_S} s · podéis seguir comprobando arriba</small><div class="row"><button class="btn" id="qy">Sí</button><button class="btn liar" id="qno">No</button></div></div>`:""}`);
     bindBack();
     app.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{ st.who=+b.dataset.w; app.querySelectorAll("[data-w]").forEach(x=>x.classList.toggle("on", x===b)); });
     const qi=document.getElementById("qn"); if(qi) qi.oninput=()=>{ st.n=qi.value.replace(/\D/g,"").slice(0,2); document.getElementById("go").disabled=!(+st.n>0); };
     on("go",()=>{ st.n=+st.n; st.phase="go"; st.end=Date.now()+QDM_S*1000; render(); });
     if(st.phase!=="bid") qdmSearch(document.getElementById("srch"), T, v=>{ st.checked.push({v, ok:T.ok(v)}); render(); }, null, "Fact Checker");
-    if(st.phase==="go") qdmClock("qclk", st.end, ()=>{ st.phase="end"; render(); ask(); });
+    if(st.phase==="go") qdmClock("qclk", st.end, ()=>{ st.phase="end"; render(); });
+    if(st.phase==="end"){ on("qy",()=>ask(true)); on("qno",()=>ask(false)); }
   };
-  const ask = () => {
+  const ask = yes => {
     const p=pls[st.who], last=PARTY.r===PARTY.rounds-1, nxt=last?"Ver clasificación":"Siguiente ronda";
     const done = (w, txt) => { PARTY.playing=false; award(w); showSheet(w.length?"ok":"bad", `<span class="sh-ic">${w.length?"✓":"✕"}</span><div class="sh-tx"><b>${txt}</b></div><button class="btn" id="shgo">${nxt}</button>`); document.getElementById("shgo").onclick=nextRound; armNext(); };
-    const d=showSheet("ok", `<span class="sh-ic">?</span><div class="sh-tx"><b>¿Lo has conseguido, ${esc(p.n)}?</b><small>${st.n} en ${QDM_S} s</small></div><div class="who"><button data-y="1">Sí</button><button data-y="0">No</button></div>`);
-    d.querySelector("[data-y='1']").onclick=()=>done([st.who], `Punto para ${esc(p.n)}`);
-    d.querySelector("[data-y='0']").onclick=()=>{ const c=(st.who+1)%pls.length; done([c], `Punto para ${esc(pls[c].n)}`); };
+    if(st.phase==="over") return; st.phase="over";
+    if(yes) done([st.who], `Punto para ${esc(p.n)}`); else { const c=(st.who+1)%pls.length; done([c], `Punto para ${esc(pls[c].n)}`); }
   };
   GAME={id:"qdm", timeout(){}};
   render();
@@ -1088,7 +1089,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "30.11-f";
+const APP_V = "30.11-g";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
