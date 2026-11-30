@@ -349,7 +349,7 @@ const QDM_S = window.FFUT_QDM || 30;
 const DEMO = {ESP:"españoles",ARG:"argentinos",BRA:"brasileños",FRA:"franceses",ITA:"italianos",GER:"alemanes",ENG:"ingleses",POR:"portugueses",NED:"neerlandeses",BEL:"belgas",URU:"uruguayos",CRO:"croatas",COL:"colombianos",MEX:"mexicanos",SEN:"senegaleses",CIV:"marfileños",CMR:"cameruneses",NGA:"nigerianos",GHA:"ghaneses",MAR:"marroquíes",ALG:"argelinos",EGY:"egipcios",CHI:"chilenos",SWE:"suecos",DEN:"daneses",NOR:"noruegos",POL:"polacos",SRB:"serbios",SUI:"suizos",AUT:"austriacos",TUR:"turcos",USA:"estadounidenses",JPN:"japoneses",KOR:"surcoreanos",WAL:"galeses",SCO:"escoceses",CZE:"checos",UKR:"ucranianos",RUS:"rusos",ECU:"ecuatorianos"};
 const NAT_EX = {URS:["Unión Soviética",""],TCH:["Checoslovaquia",""],GRE:["Grecia","🇬🇷"],PAR:["Paraguay","🇵🇾"],PER:["Perú","🇵🇪"],BOL:["Bolivia","🇧🇴"],ZAM:["Zambia","🇿🇲"],TUN:["Túnez","🇹🇳"],SUD:["Sudán","🇸🇩"],ETH:["Etiopía","🇪🇹"],CGO:["Congo","🇨🇬"],RSA:["Sudáfrica","🇿🇦"],IRL:["Irlanda","🇮🇪"],NIR:["Irlanda del Norte",""],ISL:["Islandia","🇮🇸"],ROU:["Rumanía","🇷🇴"],QAT:["Catar","🇶🇦"],KSA:["Arabia Saudí","🇸🇦"],IRN:["Irán","🇮🇷"],AUS:["Australia","🇦🇺"],PAN:["Panamá","🇵🇦"],JAM:["Jamaica","🇯🇲"],VEN:["Venezuela","🇻🇪"],CHN:["China","🇨🇳"],FIN:["Finlandia","🇫🇮"],ISR:["Israel","🇮🇱"],IRQ:["Irak","🇮🇶"],HON:["Honduras","🇭🇳"],MLI:["Malí","🇲🇱"],BFA:["Burkina Faso","🇧🇫"]};
 const QX_CLUBS = ["Steaua Bucarest","Estrella Roja","Pro Vercelli"];
-const BALLON = ["Stanley Matthews","Alfredo Di Stéfano","Raymond Kopa","Luis Suárez Miramontes","Omar Sívori","Josef Masopust","Lev Yashin","Denis Law","Eusébio","Bobby Charlton","Flórián Albert","George Best","Gianni Rivera","Gerd Müller","Johan Cruyff","Franz Beckenbauer","Oleg Blokhin","Allan Simonsen","Kevin Keegan","Karl-Heinz Rummenigge","Paolo Rossi","Michel Platini","Igor Belanov","Ruud Gullit","Marco van Basten","Jean-Pierre Papin","Roberto Baggio","Hristo Stoichkov","George Weah","Matthias Sammer","Ronaldo Nazário","Zinedine Zidane","Rivaldo","Luís Figo","Michael Owen","Pavel Nedvěd","Andriy Shevchenko","Ronaldinho","Fabio Cannavaro","Kaká","Cristiano Ronaldo","Lionel Messi","Luka Modrić","Karim Benzema","Rodri","Ousmane Dembélé"];
+const BALLON = ["Stanley Matthews","Alfredo Di Stéfano","Raymond Kopa","Luis Suárez Miramontes","Omar Sívori","Josef Masopust","Lev Yashin","Denis Law","Eusébio","Bobby Charlton","Flórián Albert","George Best","Gianni Rivera","Gerd Müller","Johan Cruyff","Franz Beckenbauer","Oleg Blokhin","Allan Simonsen","Kevin Keegan","Karl-Heinz Rummenigge","Paolo Rossi","Michel Platini","Igor Belanov","Ruud Gullit","Marco van Basten","Jean-Pierre Papin","Roberto Baggio","Hristo Stoichkov","George Weah","Matthias Sammer","Ronaldo Nazário","Zinedine Zidane","Rivaldo","Luís Figo","Michael Owen","Pavel Nedvěd","Andriy Shevchenko","Ronaldinho","Fabio Cannavaro","Kaká","Cristiano Ronaldo","Lionel Messi","Luka Modrić","Karim Benzema","Rodri","Ousmane Dembélé","Harry Kane"];
 const QL = {
   wc:{t:"Selecciones campeonas del Mundo", ty:"n", l:["BRA","GER","ITA","ARG","FRA","URU","ENG","ESP"]},
   euro:{t:"Selecciones campeonas de la Eurocopa", ty:"n", l:["GER","ESP","ITA","FRA","URS","TCH","NED","DEN","GRE","POR"]},
@@ -363,6 +363,9 @@ const QL = {
   bdo:{t:"Jugadores que han ganado el Balón de Oro", ty:"p", l:BALLON}
 };
 const qn = s => norm(s);
+/* nacionalidad de los futbolistas que solo aparecen en listas (no tienen ficha completa en la base) */
+const XNAT = {"Stanley Matthews":"ENG","Alfredo Di Stéfano":"ARG","Raymond Kopa":"FRA","Luis Suárez Miramontes":"ESP","Omar Sívori":"ARG","Josef Masopust":"CZE","Lev Yashin":"RUS","Denis Law":"SCO","Bobby Charlton":"ENG","Flórián Albert":"HUN","George Best":"NIR","Gianni Rivera":"ITA","Franz Beckenbauer":"GER","Oleg Blokhin":"UKR","Allan Simonsen":"DEN","Kevin Keegan":"ENG","Karl-Heinz Rummenigge":"GER","Igor Belanov":"UKR","Matthias Sammer":"GER","Josef Bican":"AUT","Ferenc Puskás":"HUN","Ali Daei":"IRN","Sunil Chhetri":"IND","Mokhtar Dahari":"MAS","Ali Mabkhout":"UAE","Santillana":"ESP","César Rodríguez":"ESP","László Kubala":"ESP","Josep Samitier":"ESP","Telmo Zarra":"ESP","Silvio Piola":"ITA","Gunnar Nordahl":"SWE","Giuseppe Meazza":"ITA","José Altafini":"BRA","Klaus Fischer":"GER","Jupp Heynckes":"GER","Manfred Burgsmüller":"GER","Paco Gento":"ESP","Víctor Valdés":"ESP","Joan Capdevila":"ESP","Carlos Marchena":"ESP","Alphonse Areola":"FRA","Presnel Kimpembe":"FRA","Benjamin Mendy":"FRA","Djibril Sidibé":"FRA","Adil Rami":"FRA","Steven Nzonzi":"FRA","Thomas Lemar":"FRA","Franco Armani":"ARG","Gerónimo Rulli":"ARG","Nahuel Molina":"ARG","Gonzalo Montiel":"ARG","Germán Pezzella":"ARG","Nicolás Tagliafico":"ARG","Marcos Acuña":"ARG","Juan Foyth":"ARG","Leandro Paredes":"ARG","Guido Rodríguez":"ARG","Thiago Almada":"ARG","Roman Weidenfeller":"GER","Ron-Robert Zieler":"GER","Benedikt Höwedes":"GER","Erik Durm":"GER","Matthias Ginter":"GER","Kevin Großkreutz":"GER","Shkodran Mustafi":"GER","Christoph Kramer":"GER","Julian Draxler":"GER","André Schürrle":"GER","Marcos":"BRA","Dida":"BRA","Rogério Ceni":"BRA","Roque Júnior":"BRA","Edmílson":"BRA","Belletti":"BRA","Anderson Polga":"BRA","Júnior":"BRA","Gilberto Silva":"BRA","Kléberson":"BRA","Juninho Paulista":"BRA","Vampeta":"BRA","Ricardinho":"BRA","Denílson":"BRA","Edílson":"BRA","Luizão":"BRA","Angelo Peruzzi":"ITA","Marco Amelia":"ITA","Gianluca Zambrotta":"ITA","Fabio Grosso":"ITA","Massimo Oddo":"ITA","Andrea Barzagli":"ITA","Cristian Zaccardo":"ITA","Simone Perrotta":"ITA","Simone Barone":"ITA","Vincenzo Iaquinta":"ITA","Asier Villalibre":"ESP","Garrincha":"BRA","Claudio Caniggia":"ARG"};
+const xFlag = n => { const c=XNAT[n], o=c&&D.nats[c]; return o&&o.f?`<span class="flag">${o.f}</span>`:""; };
 const FEM = new Set(["fio","juv","laz","rom","sam","rso","ata"]);
 const clubDe = k => (FEM.has(k)?"la ":"el ")+clubN(k);
 let QU = null;  // universos de búsqueda por tipo (se construyen al cargar)
@@ -370,7 +373,7 @@ const qdmUniverse = () => {
   if(QU) return QU;
   const pl = P.map((p,i)=>({v:"p:"+i, k:p._k, label:p.n, side:flagOf(p)}));
   const have = new Set(P.flatMap(p=>p._k));
-  [...new Set([...BALLON, ...T5_PEOPLE, ...CH_PEOPLE, ...MOTE_PEOPLE])].forEach(n=>{ if(!have.has(qn(n))) { have.add(qn(n)); pl.push({v:"x:"+n, k:[qn(n)], label:n, side:""}); } });
+  [...new Set([...BALLON, ...T5_PEOPLE, ...CH_PEOPLE, ...MOTE_PEOPLE])].forEach(n=>{ if(!have.has(qn(n))) { have.add(qn(n)); pl.push({v:"x:"+n, k:[qn(n)], label:n, side:xFlag(n)}); } });
   const nats = {}; Object.entries(D.nats).forEach(([c,o])=>nats[c]=[o.n,o.f]); Object.entries(NAT_EX).forEach(([c,o])=>{ if(!nats[c]) nats[c]=o; });
   const na = Object.entries(nats).map(([c,o])=>({v:"n:"+c, k:[qn(o[0]), c.toLowerCase()], label:o[0], side:o[1]?`<span class="flag">${o[1]}</span>`:""}));
   const lits = new Set(QX_CLUBS); P.forEach(p=>(p.tr||[]).forEach(s=>{ if(!D.clubs[s[0]]) lits.add(s[0]); }));
@@ -483,10 +486,10 @@ function qdmLocal(){
 /* ---------- Top 5 ---------- */
 // valores aproximados; solo importan para ordenar y para los empates del 5º puesto
 const T5 = [
-  {t:"Máximos goleadores de la historia", ty:"p", l:[["Cristiano Ronaldo",960],["Lionel Messi",890],["Josef Bican",805],["Romário",772],["Pelé",767],["Ferenc Puskás",746],["Gerd Müller",735]]},
-  {t:"Máximos goleadores de la Champions", ty:"p", l:[["Cristiano Ronaldo",140],["Lionel Messi",129],["Robert Lewandowski",110],["Karim Benzema",90],["Raúl González",71],["Kylian Mbappé",71],["Ruud van Nistelrooy",56]]},
+  {t:"Máximos goleadores de la historia", ty:"p", l:[["Cristiano Ronaldo",985],["Lionel Messi",937],["Josef Bican",805],["Romário",772],["Pelé",767],["Ferenc Puskás",746],["Gerd Müller",735]]},
+  {t:"Máximos goleadores de la Champions", ty:"p", l:[["Cristiano Ronaldo",140],["Lionel Messi",129],["Robert Lewandowski",110],["Karim Benzema",90],["Kylian Mbappé",73],["Raúl González",71],["Ruud van Nistelrooy",56]]},
   {t:"Jugadores con más Balones de Oro", ty:"p", l:[["Lionel Messi",8],["Cristiano Ronaldo",5],["Michel Platini",3],["Johan Cruyff",3],["Marco van Basten",3],["Alfredo Di Stéfano",2],["Franz Beckenbauer",2],["Kevin Keegan",2],["Karl-Heinz Rummenigge",2],["Ronaldo Nazário",2]]},
-  {t:"Máximos goleadores con su selección", ty:"p", l:[["Cristiano Ronaldo",143],["Lionel Messi",115],["Ali Daei",108],["Sunil Chhetri",95],["Mokhtar Dahari",89],["Ali Mabkhout",85]]},
+  {t:"Máximos goleadores con su selección", ty:"p", l:[["Cristiano Ronaldo",146],["Lionel Messi",116],["Ali Daei",108],["Sunil Chhetri",95],["Mokhtar Dahari",89],["Ali Mabkhout",85]]},
   {t:"Máximos goleadores de la historia del Real Madrid", ty:"p", l:[["Cristiano Ronaldo",450],["Karim Benzema",354],["Raúl González",323],["Alfredo Di Stéfano",308],["Santillana",290],["Ferenc Puskás",242]]},
   {t:"Máximos goleadores de la historia del Barça", ty:"p", l:[["Lionel Messi",672],["César Rodríguez",232],["Luis Suárez",198],["László Kubala",194],["Josep Samitier",184],["Rivaldo",130]]},
   {t:"Máximos goleadores de la historia de LaLiga", ty:"p", l:[["Lionel Messi",474],["Cristiano Ronaldo",311],["Telmo Zarra",251],["Hugo Sánchez",234],["Raúl González",228],["Alfredo Di Stéfano",227]]},
@@ -1442,7 +1445,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "30.11-x";
+const APP_V = "30.11-y";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
