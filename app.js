@@ -100,13 +100,14 @@ const on = (id, fn) => { const el=document.getElementById(id); if(el) el.onclick
 const resBox = (win, title, body) => `<div class="res ${win?"ok":"bad"}"><span class="ricon" aria-hidden="true">${win?"✓":"✕"}</span><div><h3>${title}</h3>${body?`<p>${body}</p>`:""}</div></div>`;
 
 let LAST_PICK = "";
-function makeSearch(el, items, onPick, placeholder, minLen=2){
+function makeSearch(el, items, onPick, placeholder, minLen=2, unique=false){
   el.innerHTML = `<div class="search"><input id="q" type="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${placeholder}" aria-label="${placeholder}"><ul class="sugs" id="sugs"></ul></div>`;
   const q=el.querySelector("#q"), ul=el.querySelector("#sugs");
   q.addEventListener("input", () => {
     const t=norm(q.value); if(t.length<minLen){ul.innerHTML="";return;}
     const hits=[];
-    for(const it of items){ if(hits.length>=6) break; if(it.k.some(k=>k.includes(t))) hits.push(it); }
+    for(const it of items){ if(hits.length>=(unique?400:6)) break; if(it.k.some(k=>k.includes(t))) hits.push(it); }
+    if(unique && hits.length>1){ const ex=hits.filter(h=>h.k.some(k=>k===t)); if(ex.length===1) hits.splice(0,hits.length,ex[0]); else { ul.innerHTML=`<li class="none">Sigue escribiendo… (${hits.length} coinciden)</li>`; return; } }
     ul.innerHTML = hits.length ? hits.map(h=>`<li><button data-v="${esc(h.v)}">${esc(h.label)}<span>${h.side||""}</span></button></li>`).join("")
       : `<li class="none">No está en la base (aún).</li>`;
   });
@@ -600,7 +601,7 @@ function chDesc(kind, rng){
   for(let j=sh.length-1;j>0;j--){ const x=Math.floor(rng()*(j+1)); [sh[j],sh[x]]=[sh[x],sh[j]]; }
   d.mines=sh.slice(0,Math.min(k, Math.max(1,sh.length-6))); return d;
 }
-const chSearch = (el, kind, onPick, used) => makeSearch(el, qdmUniverse().p.filter(e=>!(kind==="letra"&&e.v.startsWith("x:")) && !(used&&used.has(e.v))), onPick, "Escribe un jugador…", CH[kind].min||2);
+const chSearch = (el, kind, onPick, used) => makeSearch(el, qdmUniverse().p.filter(e=>!(kind==="letra"&&e.v.startsWith("x:")) && !(used&&used.has(e.v))), onPick, "Escribe un jugador…", CH[kind].min||2, kind==="letra");
 const boomFx = html => { let b=document.getElementById("boom"); if(b) b.remove(); b=document.createElement("div"); b.id="boom"; b.innerHTML=`<div class="bm-in">${html}</div>`; document.body.appendChild(b); setTimeout(()=>{ if(b.parentNode) b.remove(); }, 2600); };
 const elimFx = name => onlToastLike(`<b>${esc(name)}</b> eliminado: se le acabó el tiempo`);
 const onlToastLike = html => { let t=document.getElementById("otoast"); if(t) t.remove(); t=document.createElement("div"); t.id="otoast"; t.innerHTML=`<span>${html}</span>`; document.body.appendChild(t); setTimeout(()=>{ if(t.parentNode) t.remove(); }, 3000); };
@@ -611,7 +612,7 @@ function chView(o){
     ${o.alive?`<div class="chal">${o.alive.map(a=>`<span class="${a.on?"":"out"} ${a.turn?"turn":""}">${esc(a.n)}</span>`).join("")}</div>`:""}
     ${o.turnName!=null?`<div class="qstart${o.mine?" me":""}">${o.mine?"Te toca, ":"Turno de "}<b>${esc(o.turnName)}</b></div>`:""}
     ${o.over?"":QCLK("qclk")}
-    ${o.canType?`<div id="srch"></div>${o.kind==="letra"?`<p class="cap">Aparecen sugerencias a partir de la 3ª letra.</p>`:""}`:""}
+    ${o.canType?`<div id="srch"></div>${o.kind==="letra"?`<p class="cap">Escribe hasta que solo coincida un jugador (p. ej. «Masch» o «Javier Masc»); entonces aparece para elegirlo.</p>`:""}`:""}
     ${o.miss?`<p class="qmiss">✕ ${esc(o.miss)}</p>`:""}
     <div class="qfound"><p class="qc"><b>${o.used.length}</b> dichos${o.kind==="mina"?"":` · quedan ${Math.max(0,o.T.ans.length-o.used.length-o.T.nm)} en la base`}</p><ul class="qf">${o.used.slice().reverse().map(v=>`<li>${esc(qLabel(v))}</li>`).join("")}</ul></div>`;
 }
@@ -1413,7 +1414,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "30.11-o";
+const APP_V = "30.11-p";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
