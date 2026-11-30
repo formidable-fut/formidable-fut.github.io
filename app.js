@@ -435,11 +435,11 @@ function qdmLocal(){
   const st={phase:"bid", who:first, n:"", checked:[]};
   const render = () => {
     app.innerHTML = top("¿Quién da más?", `Ronda <em>${PARTY.r+1}</em>/${PARTY.rounds}`) + qdmTopicBox(T) + (st.phase==="bid" ? `
-      <p class="rule">Empieza <b>${esc(pls[first].n)}</b> diciendo cuántos sabría decir en ${QDM_S} s. Los demás suben la apuesta o gritan <b>¡Mientes!</b></p>
+      <p class="rule">Empieza <b>${esc(pls[first].n)}</b> diciendo cuántos sabría decir en ${QDM_S} s y seguís en orden. A quien le toca, sube la puja o le dice <b>«¡Mientes!»</b> al anterior, que tendrá que demostrarlo</p>
       <h3 class="ph">¿Quién tiene que demostrarlo?</h3><div class="gpick qwho">${pls.map((p,i)=>`<button data-w="${i}" class="${st.who===i?"on":""}">${esc(p.n)}</button>`).join("")}</div>
       <h3 class="ph">¿Cuántos?</h3><input class="qnum" id="qn" type="number" inputmode="numeric" min="1" max="99" placeholder="0" value="${esc(st.n)}">
       <div class="row" style="margin-top:14px"><button class="btn" id="go" ${+st.n>0?"":"disabled"}>Empezar</button></div>` : `
-      <p class="rule"><b>${esc(pls[st.who].n)}</b> tiene que decir <b>${st.n}</b>${st.phase==="go"?` en ${QDM_S} segundos`:""}. Contadlo en alto; aquí podéis comprobar los dudosos.</p>
+      <p class="rule">${esc(pls[(st.who+1)%pls.length].n)} le ha dicho «¡Mientes!». <b>${esc(pls[st.who].n)}</b> tiene que decir <b>${st.n}</b>${st.phase==="go"?` en ${QDM_S} segundos`:""}. Contadlo en alto; aquí podéis comprobar los dudosos.</p>
       ${st.phase==="go"?QCLK("qclk"):`<div class="qend">⏱ Tiempo</div>`}
       <div id="srch"></div>${T.full?"":`<p class="cap">Si no aparece, no está en nuestra base: decidid vosotros.</p>`}
       <ul class="tries qchk">${st.checked.slice().reverse().map(c=>`<li class="${c.ok?"ok":""}">${esc(qLabel(c.v))} <small>${c.ok?"Cuenta":"No cuenta"}</small></li>`).join("")}</ul>`);
@@ -455,10 +455,7 @@ function qdmLocal(){
     const done = (w, txt) => { PARTY.playing=false; award(w); showSheet(w.length?"ok":"bad", `<span class="sh-ic">${w.length?"✓":"✕"}</span><div class="sh-tx"><b>${txt}</b></div><button class="btn" id="shgo">${nxt}</button>`); document.getElementById("shgo").onclick=nextRound; armNext(); };
     const d=showSheet("ok", `<span class="sh-ic">?</span><div class="sh-tx"><b>¿Lo has conseguido, ${esc(p.n)}?</b><small>${st.n} en ${QDM_S} s</small></div><div class="who"><button data-y="1">Sí</button><button data-y="0">No</button></div>`);
     d.querySelector("[data-y='1']").onclick=()=>done([st.who], `Punto para ${esc(p.n)}`);
-    d.querySelector("[data-y='0']").onclick=()=>{ const o=pls.map((x,i)=>i).filter(i=>i!==st.who);
-      if(o.length===1) return done(o, `Punto para ${esc(pls[o[0]].n)}`);
-      const e=showSheet("bad", `<span class="sh-ic">✕</span><div class="sh-tx"><b>¿Quién dijo «¡Mientes!»?</b></div><div class="who">${o.map(i=>`<button data-w="${i}">${esc(pls[i].n)}</button>`).join("")}</div>`);
-      e.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>done([+b.dataset.w], `Punto para ${esc(pls[+b.dataset.w].n)}`)); };
+    d.querySelector("[data-y='0']").onclick=()=>{ const c=(st.who+1)%pls.length; done([c], `Punto para ${esc(pls[c].n)}`); };
   };
   GAME={id:"qdm", timeout(){}};
   render();
@@ -931,7 +928,7 @@ function partySetup(){
       <div class="seg">${[3,5,10].map(r=>`<button data-r="${r}" class="${r===rounds?"on":""}">${r}</button>`).join("")}</div>
       <h3 class="ph">A gritar <small>quien lo sepa lo grita y lo escribe</small></h3>
       <div class="gpick">${SHOUT_G().map(chip).join("")}</div>
-      <h3 class="ph">¿Quién da más? <small>pujad, gritad «¡Mientes!» y a demostrarlo en 30 s</small></h3>
+      <h3 class="ph">¿Quién da más? <small>pujas por turnos; el siguiente sube o dice «¡Mientes!»</small></h3>
       <div class="gpick">${GAMES.filter(g=>BIDG.includes(g.id)).map(chip).join("")}</div>
       <h3 class="ph">Duelo por turnos <small>todos a la vez, en pantalla dividida</small></h3>
       <div class="gpick">${GAMES.filter(g=>DUEL.includes(g.id)).map(chip).join("")}${LRETO.map(id=>{ const g=partyGame(id); return `<button data-g="${id}" class="${games.has(id)?"on":""}" style="--cb:${CARD_KIT["reto-1000"][0]};--cf:${CARD_KIT["reto-1000"][1]}">${esc(g.t)}</button>`; }).join("")}</div>
@@ -964,7 +961,7 @@ function partyTurn(){
     <div class="turn" style="--cb:${cb};--cf:${cf}">
       <p class="t-k">Ronda ${PARTY.r+1} · ${g.id==="qdm"?"Subasta":duel?"Duelo por turnos":"A gritar"}</p>
       <div class="t-g big"><svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[g.ic]}</svg><div><b>${esc(g.t)}</b><small>${esc(g.s)}</small></div></div>
-      <p class="t-r">${g.id==="qdm"?"Sale un tema. Empieza uno diciendo cuántos sabría decir en 30 segundos; los demás suben la apuesta o gritan «¡Mientes!». Quien quede con la puja tiene que demostrarlo.":isReto?"Cada uno tiene sus propios jugadores y casillas. Por turnos, colocad un jugador cada vez. Gana quien supere el objetivo; si lo superan varios, el que más goles sume.":duel?"Mismo número para todos. Por turnos, cada uno dice un jugador y se restan sus goles. Gana quien clave el 0 con menos jugadores.":"Mirad todos la pantalla. Quien lo sepa, que lo grite y lo escriba. Si es correcto, elegís quién se lleva el punto."}</p>
+      <p class="t-r">${g.id==="qdm"?"Sale un tema. Por turnos, cada uno dice cuántos sabría decir en 30 segundos, siempre más que el anterior. A quien le toca puede, en vez de pujar, decirle «¡Mientes!» al anterior: ese tendrá que demostrarlo.":isReto?"Cada uno tiene sus propios jugadores y casillas. Por turnos, colocad un jugador cada vez. Gana quien supere el objetivo; si lo superan varios, el que más goles sume.":duel?"Mismo número para todos. Por turnos, cada uno dice un jugador y se restan sus goles. Gana quien clave el 0 con menos jugadores.":"Mirad todos la pantalla. Quien lo sepa, que lo grite y lo escriba. Si es correcto, elegís quién se lleva el punto."}</p>
       <button class="btn t-go" id="go">¡Vamos!</button>
     </div>
     <ol class="mini-rank">${PARTY.players.map(p=>`<li><span>${esc(p.n)}</span><b>${p.s}</b></li>`).join("")}</ol>
@@ -1090,7 +1087,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "30.11-c";
+const APP_V = "30.11-d";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
@@ -1373,7 +1370,7 @@ function onlQdmEvent(i, m){
   const last=q.bids[q.bids.length-1];
   if(m.t==="qbid"){ if(q.phase!=="bid"||q.turn!==i||!Number.isInteger(m.n)) return; const lo=last?last.n+1:1; if(m.n<lo||m.n>q.max) return;
     q.bids.push({i, n:m.n}); const nx=qNext(i); if(nx===i||nx<0) return qProve(null); q.turn=nx; return qBroadcast(); }
-  if(m.t==="qliar"){ if(q.phase!=="bid"||!last||last.i===i) return; return qProve(i); }
+  if(m.t==="qliar"){ if(q.phase!=="bid"||q.turn!==i||!last||last.i===i) return; return qProve(i); }
   if(m.t==="qpk"){ if(q.phase!=="prove"||q.bidder!==i||typeof m.v!=="string"||m.v.length>64||q.found.includes(m.v)) return;
     if(Date.now()>q.end+600) return;
     if(q.T.ok(m.v)){ q.found.push(m.v); q.miss=null; if(q.found.length>=q.need) return qFinish(true); } else q.miss=m.v;
@@ -1394,14 +1391,14 @@ function onlineQdm(){
   const q=ONL.qdmState, T=ONL.qdmTopic; if(!q||!T){ app.innerHTML=top("¿Quién da más?","")+`<p class="wait">Preparando…</p>`; return; }
   const me=ONL.me, N=i=>esc((ONL.players[i]||{n:"?"}).n), last=q.bids[q.bids.length-1], over=q.phase==="over";
   const qi=document.getElementById("q"), keep=qi?{v:qi.value, f:document.activeElement===qi}:null;
-  const lo=last?last.n+1:1, myTurn=q.phase==="bid"&&q.turn===me&&!q.out.includes(me), canLie=q.phase==="bid"&&last&&last.i!==me&&!q.out.includes(me);
+  const lo=last?last.n+1:1, myTurn=q.phase==="bid"&&q.turn===me&&!q.out.includes(me), canLie=myTurn&&!!last&&last.i!==me;
   app.innerHTML = top("¿Quién da más?", `Ronda <em>${ONL.r+1}</em>/${ONL.rounds}`) + qdmTopicBox(T) + `
     <ol class="qbids">${q.bids.map((b,k)=>`<li class="${k===q.bids.length-1?"top":""}"><span>${N(b.i)}</span><b>${b.n}</b></li>`).join("")||`<li class="none">Nadie ha pujado aún</li>`}</ol>
     ${q.phase==="bid"?`
-      ${myTurn?`<p class="rule">Te toca. ¿Cuántos sabrías decir en ${QDM_S} s?${T.full?"":" Solo cuentan los de nuestra base."}</p>
+      ${myTurn?`<p class="rule">Te toca. ${last?`Sube la puja de ${N(last.i)} o dile «¡Mientes!».`:`¿Cuántos sabrías decir en ${QDM_S} s?`}${T.full?"":" Solo cuentan los de nuestra base."}</p>
         <div class="qbid"><button class="btn ghost" id="mn">−</button><b id="qn">${Math.min(lo,ONL.qN&&ONL.qN>=lo?ONL.qN:lo, q.max||lo)}</b><button class="btn ghost" id="pl">+</button></div>
         <div class="row" style="margin-top:10px">${lo<=q.max?`<button class="btn" id="bid">Pujar</button>`:""}${canLie?`<button class="btn liar" id="liar">¡Mientes!</button>`:""}</div>`
-      :`<p class="dturn">Turno de <b>${N(q.turn)}</b>${q.out.includes(me)?" · te has retirado":""}</p>${canLie?`<div class="row"><button class="btn liar" id="liar">¡Mientes!</button></div>`:""}`}`
+      :`<p class="dturn">Turno de <b>${N(q.turn)}</b>: sube la puja o dice «¡Mientes!»${q.out.includes(me)?" · te has retirado":""}</p>`}`
     : `<p class="rule">${q.caller!=null?`${N(q.caller)} dice que miente. `:""}<b>${q.bidder===me?"Tú tienes":N(q.bidder)+" tiene"}</b> que decir <b>${q.need}</b> en ${QDM_S} s.</p>
       ${over?"":QCLK("qclk")}
       ${q.bidder===me&&!over?`<div id="srch"></div>${q.miss?`<p class="qmiss">✕ ${esc(qLabel(q.miss))} no cuenta</p>`:""}`:(q.miss&&!over?`<p class="qmiss">✕ ${esc(qLabel(q.miss))} no cuenta</p>`:"")}
@@ -1660,7 +1657,7 @@ function onlineLobby(){
     <ol class="mini-rank">${ONL.players.map((p,i)=>`<li class="${i===ONL.me?"me":""} ${p.on&&!p.ret?"":"off"}"><span>${esc(p.n)}${i===0?" ★":""}${p.ret?" (retirado)":""}</span><b>${p.on?"●":"○"}</b></li>`).join("")}</ol>
     ${host?`<h3 class="ph">Rondas</h3><div class="seg">${[3,5,10].map(r=>`<button data-r="${r}" class="${r===cfg.rounds?"on":""}">${r}</button>`).join("")}</div>`:`<p class="rule">Rondas: <b>${cfg.rounds}</b></p>`}
     <h3 class="ph">A ver quién es más rápido</h3><div class="gpick">${SHOUT_G().map(chip).join("")}</div>
-    <h3 class="ph">¿Quién da más? <small>pujas por turnos · «¡Mientes!» · 30 s para escribirlos</small></h3><div class="gpick">${GAMES.filter(g=>BIDG.includes(g.id)).map(chip).join("")}</div>
+    <h3 class="ph">¿Quién da más? <small>pujas por turnos · el siguiente sube o dice «¡Mientes!» · 30 s para escribirlos</small></h3><div class="gpick">${GAMES.filter(g=>BIDG.includes(g.id)).map(chip).join("")}</div>
     <h3 class="ph">Duelo <small>todos a la vez · gana quien clave el 0 en menos intentos</small></h3><div class="gpick">${GAMES.filter(g=>DUEL.includes(g.id)).map(chip).join("")}</div>
     <h3 class="ph">Reto de goles <small>jugadores al azar para cada uno · gana quien lo supere con más goles</small></h3><div class="gpick">${RETO_OG.map(ochip).join("")}</div>
     <h3 class="ph">Cuadrícula <small>VS: cada uno la suya · Coop: juntos · Coop VS: juntos, puntúa quien más rellene</small></h3><div class="gpick">${CUAD_OG.map(ochip).join("")}</div>
