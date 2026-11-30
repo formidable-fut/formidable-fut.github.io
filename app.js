@@ -427,7 +427,7 @@ function qdmSolo(){
       <div class="row" style="margin-top:14px"><button class="btn" id="go">Empezar</button><button class="btn ghost" id="skip">Otro tema</button></div>` : `
       ${st.phase==="go"?QCLK("qclk"):""}
       <p class="rule">Objetivo: <b>${st.n}</b>${T.full?"":". Solo cuentan los que estén en nuestra base."}</p>
-      <div id="res"></div>${st.phase==="go"?`<div id="srch"></div>${st.miss?`<p class="qmiss">✕ ${esc(st.miss)} no cuenta</p>`:""}`:""}${qdmFound(st.found, st.n)}
+      <div id="res"></div>${st.phase==="go"?`<div id="srch"></div>${st.miss?`<p class="qmiss">✕ ${esc(st.miss)} no cuenta</p>`:""}<div class="row" style="margin-top:12px"><button class="btn ghost" id="give">Me rindo</button></div>`:""}${qdmFound(st.found, st.n)}
       ${st.phase==="done"?`<div class="row" style="margin-top:14px"><button class="btn" id="next">Siguiente</button></div>`:""}`);
     bindBack();
     on("mn",()=>{ st.n=Math.max(1,st.n-1); document.getElementById("qn").textContent=st.n; });
@@ -435,6 +435,7 @@ function qdmSolo(){
     on("skip",()=>{ st=gen(); render(); });
     on("go",()=>{ st.phase="go"; st.end=Date.now()+QDM_S*1000; render(); });
     on("next",()=>{ st=gen(); render(); });
+    on("give",()=>finish(false));
     if(st.phase==="go"){ qdmClock("qclk", st.end, ()=>finish(false)); const q=qdmSearch(document.getElementById("srch"), T, pick, new Set(st.found)); q.focus({preventScroll:true}); }
     if(st.phase==="done"){ const rest=T.ans.filter(v=>!st.found.includes(v)); document.getElementById("res").innerHTML=resBox(st.win, st.win?"¡Conseguido!":"No llegaste", st.win?"":(rest.length?`Valían, por ejemplo: ${rest.slice(0,40).sort(()=>Math.random()-.5).slice(0,5).map(v=>esc(qLabel(v))).join(", ")}.`:"")); }
   };
@@ -452,11 +453,12 @@ function qdmLocal(){
       <p class="rule">Empieza <b>${esc(pls[first].n)}</b> diciendo cuántos sabría decir en ${QDM_S} s y seguís en orden. A quien le toca, sube la puja o le dice <b>«¡Mientes!»</b> al anterior, que tendrá que demostrarlo</p>
       <h3 class="ph">¿Quién tiene que demostrarlo?</h3><div class="gpick qwho">${pls.map((p,i)=>`<button data-w="${i}" class="${st.who===i?"on":""}">${esc(p.n)}</button>`).join("")}</div>
       <h3 class="ph">¿Cuántos?</h3><input class="qnum" id="qn" type="number" inputmode="numeric" min="1" max="99" placeholder="0" value="${esc(st.n)}">
-      <div class="row" style="margin-top:14px"><button class="btn" id="go" ${+st.n>0?"":"disabled"}>Empezar</button></div>` : `
+      <div class="row" style="margin-top:14px"><button class="btn" id="go" ${+st.n>0?"":"disabled"}>Empezar</button><button class="btn ghost" id="qend2">Terminar ronda</button></div>` : `
       <p class="rule">${esc(pls[(st.who+1)%pls.length].n)} le ha dicho «¡Mientes!». <b>${esc(pls[st.who].n)}</b> tiene que decir <b>${st.n}</b>${st.phase==="go"?` en ${QDM_S} segundos`:""}. Contadlo en alto; aquí podéis comprobar los dudosos.</p>
       ${st.phase==="go"?QCLK("qclk"):`<div class="qend">⏱ Tiempo</div>`}
       <div id="srch"></div>${T.full?"":`<p class="cap">Si no aparece, no está en nuestra base: decidid vosotros.</p>`}
       <ul class="tries qchk">${st.checked.slice().reverse().map(c=>`<li class="${c.ok?"ok":""}">${esc(qLabel(c.v))} <small>${c.ok?"Cuenta":"No cuenta"}</small></li>`).join("")}</ul>
+      ${st.phase==="go"?`<div class="row" style="margin-top:14px"><button class="btn ghost" id="qend2">Terminar ronda</button></div>`:""}
       ${st.phase==="end"?`<div class="qask"><b>¿Lo ha conseguido ${esc(pls[st.who].n)}?</b><small>${st.n} en ${QDM_S} s · podéis seguir comprobando arriba</small><div class="row"><button class="btn" id="qy">Sí</button><button class="btn liar" id="qno">No</button></div></div>`:""}`);
     bindBack();
     app.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{ st.who=+b.dataset.w; app.querySelectorAll("[data-w]").forEach(x=>x.classList.toggle("on", x===b)); });
@@ -465,6 +467,8 @@ function qdmLocal(){
     if(st.phase!=="bid") qdmSearch(document.getElementById("srch"), T, v=>{ st.checked.push({v, ok:T.ok(v)}); render(); }, null, "Fact Checker");
     if(st.phase==="go") qdmClock("qclk", st.end, ()=>{ st.phase="end"; render(); });
     if(st.phase==="end"){ on("qy",()=>ask(true)); on("qno",()=>ask(false)); }
+    on("qend2",()=>{ if(!confirm("¿Terminar la ronda sin puntos?")) return; clearInterval(window.QDMT); st.phase="over"; PARTY.playing=false; award([]); const last=PARTY.r===PARTY.rounds-1;
+      showSheet("bad", `<span class="sh-ic">✕</span><div class="sh-tx"><b>Nadie puntúa</b><small>Ronda terminada</small></div><button class="btn" id="shgo">${last?"Ver clasificación":"Siguiente ronda"}</button>`); document.getElementById("shgo").onclick=nextRound; armNext(); });
   };
   const ask = yes => {
     const p=pls[st.who], last=PARTY.r===PARTY.rounds-1, nxt=last?"Ver clasificación":"Siguiente ronda";
@@ -630,6 +634,7 @@ function chView(o){
     ${o.over?"":QCLK("qclk")}
     ${o.canType?`<div id="srch"></div>`:""}
     ${o.miss?`<p class="qmiss">✕ ${esc(o.miss)}</p>`:""}
+    ${o.canGive||o.canEnd?`<div class="row" style="margin-top:12px">${o.canGive?`<button class="btn ghost" id="chgive">Me rindo</button>`:""}${o.canEnd?`<button class="btn ghost" id="chend">Terminar ronda</button>`:""}</div>`:""}
     <div class="qfound"><p class="qc"><b>${o.used.length}</b> dichos${o.kind==="mina"?"":` · quedan ${Math.max(0,o.T.ans.length-o.used.length-o.T.nm)} en la base`}</p><ul class="qf">${o.used.slice().reverse().map(v=>`<li>${esc(qLabel(v))}</li>`).join("")}</ul></div>`;
 }
 function chainGame(kind){
@@ -643,7 +648,7 @@ function chainGame(kind){
   const rec = () => store.get("rec:"+id,0);
   const render = () => {
     const alive = local ? pls.map((p,i)=>({n:p.n, on:st.alive[i], turn:i===st.turn&&!st.over, dead:i===st.dead})) : null;
-    app.innerHTML = chView({kind, T:st.T, used:st.used, miss:st.miss, over:st.over, canType:!st.over, alive, turnName:local&&!st.over?pls[st.turn].n:null,
+    app.innerHTML = chView({kind, T:st.T, used:st.used, miss:st.miss, over:st.over, canType:!st.over, alive, turnName:local&&!st.over?pls[st.turn].n:null, canGive:!st.over, canEnd:local&&!st.over,
       pill: local?`Ronda <em>${PARTY.r+1}</em>/${PARTY.rounds}`:`Llevas <em>${st.score}</em> · Récord ${rec()}`}) +
       (st.over&&!local?`<div id="res"></div><div class="row" style="margin-top:14px"><button class="btn" id="next">Otra</button></div>`:"");
     bindBack();
@@ -651,6 +656,8 @@ function chainGame(kind){
     else clearInterval(window.QDMT);
     if(st.over&&!local){ const rest=st.T.ans.filter(v=>!st.used.includes(v)&&!st.T.mines.has(v)); document.getElementById("res").innerHTML=resBox(st.win, st.win?"¡Los has dicho todos!":st.why, `${st.score} dicho${st.score===1?"":"s"}.${rest.length?` Faltaban, por ejemplo: ${rest.sort(()=>Math.random()-.5).slice(0,4).map(v=>esc(qLabel(v))).join(", ")}.`:""}`); }
     on("next",()=>{ start(); render(); });
+    on("chgive",()=>{ if(st.over) return; if(!local){ clearInterval(window.QDMT); return soloEnd(false, "Te has rendido"); } if(Date.now()<st.hold) return; kill(); });
+    on("chend",()=>{ if(!st.over && confirm("¿Terminar la ronda sin puntos?")) endLocal([], "Ronda terminada"); });
     GAME={id, timeout(){}};
   };
   const nextTurn = () => { const n=pls.length; for(let k=1;k<=n;k++){ const j=(st.turn+k)%n; if(st.alive[j]){ st.turn=j; break; } } };
@@ -718,9 +725,11 @@ function mm(){
       <div class="mm">${card(q.a,q.k,true)}<span class="amp">vs</span>${card(q.b,q.k,!!rv||st.over)}</div>
       ${rv?`<p class="mmr ${rv.ok?"ok":"ko"}">${rv.ok?"✓ ¡Bien!":"✕ Fallo"}</p>`:""}
       ${!st.over&&!rv?`<div class="row mmb"><button class="btn" id="mas">▲ Más</button><button class="btn" id="menos">▼ Menos</button></div>`:""}
-      <div id="res"></div>${st.over&&!local&&!onl?`<div class="row" style="margin-top:14px"><button class="btn" id="next">Otra</button></div>`:""}`;
+      <div id="res"></div>${st.over&&!local&&!onl?`<div class="row" style="margin-top:14px"><button class="btn" id="next">Otra</button></div>`:""}${local&&!st.over?`<div class="row" style="margin-top:14px"><button class="btn ghost" id="mmend">Terminar ronda</button></div>`:""}`;
     bindBack();
     on("mas",()=>guess(1)); on("menos",()=>guess(-1)); on("next",()=>{ start(); render(); });
+    on("mmend",()=>{ if(st.over||!confirm("¿Terminar la ronda sin puntos?")) return; st.over=true; render(); PARTY.playing=false; award([]); const last=PARTY.r===PARTY.rounds-1;
+      showSheet("bad", `<span class="sh-ic">✕</span><div class="sh-tx"><b>Nadie puntúa</b><small>Ronda terminada</small></div><button class="btn" id="shgo">${last?"Ver clasificación":"Siguiente ronda"}</button>`); document.getElementById("shgo").onclick=nextRound; armNext(); });
     if(st.over&&!local) document.getElementById("res").innerHTML=resBox(st.score>0&&(st.cap||st.score>=rec()), st.cap?"¡Perfecto!":`Racha de ${st.score}`, "");
     GAME={id, timeout(){ if(!st.over&&!st.rev) guess(0); }};
   };
@@ -1432,7 +1441,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "30.11-u";
+const APP_V = "30.11-v";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
@@ -1793,7 +1802,7 @@ function chElim(i, ev){ const c=ONL.ch; c.alive[i]=false; c.ev=ev; const a=chAli
 function chTimeUp(){ const c=ONL.ch; if(!c||c.over||c.ending) return; chElim(c.turn, {k:"time", by:c.turn, n:Date.now()}); }
 function onlChEvent(i, m){
   const c=ONL.ch; if(!c||c.over||c.ending||m.r!==c.r||!onlActive(i)) return;
-  if(m.t==="chgive"){ if(c.alive[i]) chElim(i, {k:"give", by:i, n:Date.now()}); return; }
+  if(m.t==="chgive"){ if(c.alive[i]&&c.turn===i&&Date.now()>=(c.hold||0)-300) chElim(i, {k:"give", by:i, n:Date.now()}); return; }
   if(m.t!=="chk"||c.turn!==i||typeof m.v!=="string"||m.v.length>64) return;
   if(Date.now()>c.end+600||Date.now()<(c.hold||0)-300) return;
   const v=m.v;
@@ -1816,12 +1825,14 @@ function onlineChain(){
   const T=ONL.chT, me=ONL.me, mine=c.turn===me&&!c.over&&c.alive[me];
   const qi=document.getElementById("q"), keep=qi?{v:qi.value}:null;
   const [cb,cf]=CARD_KIT[c.sub]; app.style.setProperty("--cb",cb); app.style.setProperty("--cf",cf);
-  app.innerHTML = chView({kind:c.sub, T, used:c.used, over:c.over, canType:mine, mine, turnName:c.over?null:ONL.players[c.turn].n,
+  document.body.classList.add("chainon");
+  app.innerHTML = chView({kind:c.sub, T, used:c.used, over:c.over, canType:mine, mine, canGive:mine, turnName:c.over?null:ONL.players[c.turn].n,
     miss:c.miss&&c.miss.by===me?`${qLabel(c.miss.v)} ${c.miss.why}`:null,
     alive:ONL.players.map((p,i)=>({n:p.n, on:!!c.alive[i]&&p.on&&!p.ret, turn:i===c.turn&&!c.over, dead:!!(c.ev&&c.ev.by===i&&(c.ev.k==="boom"||c.ev.k==="time"))})), pill:`Ronda <em>${ONL.r+1}</em>/${ONL.rounds}`});
   document.getElementById("back").onclick=()=>{ if(confirm("¿Salir de la sala?")) onlLeave(); };
   const send=m=>{ m.r=c.r; if(ONL.role==="host") onlChEvent(0,m); else onlSend(ONL.conn,m); };
   if(!c.over){ const k=c.r+":"+c.turn+":"+c.used.length+":"+dk.length; if(ONL.chClk!==k){ ONL.chClk=k; ONL.chEnd=Date.now()+c.left; } qdmClock("qclk", ONL.chEnd, null, CH_SEC(c.sub)); } else clearInterval(window.QDMT);
+  on("chgive",()=>{ document.getElementById("chgive").disabled=true; send({t:"chgive"}); });
   if(mine){ const s=chSearch(document.getElementById("srch"), c.sub, v=>send({t:"chk", v}), new Set(c.used), c.desc); if(keep&&keep.v){ s.value=keep.v; s.dispatchEvent(new Event("input")); } s.focus({preventScroll:true}); }
   if(c.ev && c.ev.n!==ONL.chEv){ ONL.chEv=c.ev.n; const who=ONL.players[c.ev.by]?esc(ONL.players[c.ev.by].n):"", tp=c.ev.nt&&!c.over&&chAlive2(c)>1?T.t:null;
     if(c.ev.k==="boom"||c.ev.k==="time"||c.ev.k==="give") chFx({bad:true, head:c.ev.by===me?"Has sido <em>ELIMINADO</em>":outH(ONL.players[c.ev.by]?ONL.players[c.ev.by].n:""), topic:tp, newT:true});
@@ -2013,7 +2024,7 @@ function onlTimeout(){
 function onlGiveUp(){
   if(!ONL) return;
   onlFlag(false);
-  if(location.hash==="#online-chain"){ const c=ONL.chState; if(!c||c.over) return; if(ONL.role==="host") onlChEvent(0,{t:"chgive", r:c.r}); else onlSend(ONL.conn,{t:"chgive", r:c.r}); return; }
+  if(location.hash==="#online-chain"){ const c=ONL.chState; if(!c||c.over||c.turn!==ONL.me) return; if(ONL.role==="host") onlChEvent(0,{t:"chgive", r:c.r}); else onlSend(ONL.conn,{t:"chgive", r:c.r}); return; }
   if(location.hash==="#online-qdm"){ const q=ONL.qdmState; if(!q||q.phase==="over") return; if(ONL.role==="host") onlQdmEvent(0,{t:"qgive", r:q.r}); else onlSend(ONL.conn,{t:"qgive", r:q.r}); return; }
   if(location.hash==="#online-duelo"){ const d=ONL.duelState; if(!d||d.over) return; if(ONL.role==="host") onlDuelSurrender(0, d.r); else onlSend(ONL.conn,{t:"surr", r:d.r}); onlBarOff(); return; }
   if(!ONL.playing) return;
@@ -2130,7 +2141,7 @@ function onlineEnd(){
 }
 
 const ROUTES = {mote, "online-chain":onlineChain, pingpong:()=>chainGame("pingpong"), letra:()=>chainGame("letra"), mina:()=>chainGame("mina"), mm, "online-qdm":onlineQdm, qdm, top5, "online-coop":onlineCoop, online:onlineHome, "online-sala":onlineLobby, "online-duelo":onlineDuel, "online-fin":onlineEnd, fiesta:partySetup, "fiesta-turno":partyTurn, "fiesta-duelo":partyDuel, "fiesta-reto":partyReto, "fiesta-fin":partyEnd, compatriota:()=>pairGame("compatriota"), conexion:()=>pairGame("conexion"), conexion3:()=>pairGame("conexion3"), trayectoria, companeros, "reto-1000":reto, exacto, pistas, impostor, comparador, oculto, cuadricula, colores};
-const route = () => { const h=location.hash.slice(1); GAME={}; const inP=(partyOn()&&PARTY.playing&&h===PARTY.order[PARTY.r]) || (ONL&&ONL.game===h&&(ONL.playing||ONL.over)); if(!inP) sheetOff(); document.body.classList.toggle("inparty", !!inP); const inO=!!(ONL&&((h===ONL.game&&(ONL.playing||ONL.over))||h==="online-duelo"||h==="online-coop")); document.body.classList.toggle("inonl", inO); if(!inO&&typeof onlBarOff==="function") onlBarOff(); if(typeof onlGaveBadge==="function") setTimeout(onlGaveBadge,0); window.scrollTo(0,0); app.className = ROUTES[h] ? "wrap game" : "wrap home"; const g=GAMES.find(x=>x.id===h);  app.dataset.game = h||"home"; if(g&&typeof CARD_KIT!=="undefined"){app.style.setProperty("--cb",CARD_KIT[h][0]);app.style.setProperty("--cf",CARD_KIT[h][1]);} app.style.setProperty("--gc", g?g.c:"#3e63dd"); app.style.setProperty("--gcd", g?g.ci:"#46a302"); if(ONL_SEED!=null && ONL && h===ONL.game){ const orig=Math.random; Math.random=mulberry(ONL_SEED); ONL_SEED=null; try{ ROUTES[h](); } finally { Math.random=orig; } } else (ROUTES[h]||home)(); requestAnimationFrame(fitAll); };
+const route = () => { const h=location.hash.slice(1); GAME={}; document.body.classList.remove("chainon"); const inP=(partyOn()&&PARTY.playing&&h===PARTY.order[PARTY.r]) || (ONL&&ONL.game===h&&(ONL.playing||ONL.over)); if(!inP) sheetOff(); document.body.classList.toggle("inparty", !!inP); const inO=!!(ONL&&((h===ONL.game&&(ONL.playing||ONL.over))||h==="online-duelo"||h==="online-coop")); document.body.classList.toggle("inonl", inO); if(!inO&&typeof onlBarOff==="function") onlBarOff(); if(typeof onlGaveBadge==="function") setTimeout(onlGaveBadge,0); window.scrollTo(0,0); app.className = ROUTES[h] ? "wrap game" : "wrap home"; const g=GAMES.find(x=>x.id===h);  app.dataset.game = h||"home"; if(g&&typeof CARD_KIT!=="undefined"){app.style.setProperty("--cb",CARD_KIT[h][0]);app.style.setProperty("--cf",CARD_KIT[h][1]);} app.style.setProperty("--gc", g?g.c:"#3e63dd"); app.style.setProperty("--gcd", g?g.ci:"#46a302"); if(ONL_SEED!=null && ONL && h===ONL.game){ const orig=Math.random; Math.random=mulberry(ONL_SEED); ONL_SEED=null; try{ ROUTES[h](); } finally { Math.random=orig; } } else (ROUTES[h]||home)(); requestAnimationFrame(fitAll); };
 
 fetch("data.json",{cache:"no-cache"}).then(r=>r.json()).then(d=>{
   D=d; P=d.players; CK=Object.keys(d.clubs);

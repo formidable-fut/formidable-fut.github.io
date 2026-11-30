@@ -761,3 +761,5 @@ body.inonl #give{display:none!important}
 #boom.out .bm-n{display:block;font-family:var(--hf);font-weight:400;font-size:56px;text-transform:uppercase}
 #boom.out em{display:block;font-style:normal;font-family:var(--hf);font-size:60px;color:#ff3b4a;text-transform:uppercase;letter-spacing:.02em}
 .chal span.dead{color:#d0202f}
+
+body.chainon #ogive{display:none}
