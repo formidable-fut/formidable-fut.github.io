@@ -68,7 +68,7 @@ const ICONS = {
   bid:'<path d="M24 40V12M14 22l10-10 10 10"/><path class="a" d="M10 41h28"/>',
   top:'<path d="M10 12h28M10 20h22M10 28h16M10 36h10"/><circle class="a" cx="38" cy="34" r="5"/>',
   updown:'<path d="M16 38V10M8 18l8-8 8 8"/><path d="M32 10v28M24 30l8 8 8-8"/>',
-  abc:'<path class="a" fill-rule="evenodd" stroke-width="1.2" d="M11 41L20.5 7h7L37 41h-7.2l-2-7.6h-7.6l-2 7.6zM21.6 27.4h4.8L24 18.2z"/>',
+  abc:'<path class="a" fill-rule="evenodd" stroke-width="0.8" d="M12.5 41L22.2 7h3.6L35.5 41h-4.1l-2.5-8.8h-9.8l-2.5 8.8zM20.2 28.6h7.6L24 15.2z"/>',
   pp:'<circle cx="16" cy="18" r="9"/><path d="M22 25l8 8"/><circle class="a" cx="36" cy="14" r="4"/>',
   mine:'<path d="M24 7.5L42.5 39.5h-37z"/><path class="a" d="M24 18.5v11" stroke-width="3.4"/><path class="a" d="M24 34.2v.3" stroke-width="4"/>',
   quote:'<path d="M10 30c0-8 4-13 10-14M26 30c0-8 4-13 10-14"/><path class="a" d="M10 30h8v8h-8zM26 30h8v8h-8z"/>',
@@ -1459,7 +1459,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "30.11-zq";
+const APP_V = "30.11-zr";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
