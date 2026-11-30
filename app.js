@@ -185,7 +185,7 @@ function home(){
   ${partyOn()&&PARTY.r<PARTY.rounds?`<a class="mp cont" href="#fiesta-turno"><span class="mp-ic">▶</span><span><b>Continuar partida</b><small>Ronda ${PARTY.r+1}/${PARTY.rounds} · ${esc(curGame().t)}</small></span></a>`:""}
   ${ONL?`<a class="mp cont" href="#online-sala"><span class="mp-ic">▶</span><span><b>Volver a la sala</b><small>Código ${esc(ONL.code)}</small></span></a>`:""}
   <a class="mp onl" href="#online"><span class="mp-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.8 3.8 5.8 3.8 9s-1.2 6.2-3.8 9c-2.6-2.8-3.8-5.8-3.8-9S9.4 5.8 12 3z"/></svg></span><span><b>Online</b><small>Cada uno en su móvil · sala con código</small></span><svg class="mp-ar" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-  <a class="mp" href="#fiesta"><span class="mp-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5M14.5 14.6c.8-.4 1.6-.6 2.5-.6 2.4 0 4.1 1.4 4.6 4"/></svg></span><span><b>Local</b><small>Un solo móvil · a gritar o en duelo</small></span><svg class="mp-ar" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+  <a class="mp" href="#fiesta"><span class="mp-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5M14.5 14.6c.8-.4 1.6-.6 2.5-.6 2.4 0 4.1 1.4 4.6 4"/></svg></span><span><b>Local</b><small>Un solo móvil · en voz alta, por turnos o en duelo</small></span><svg class="mp-ar" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
   <p class="foot">Datos curados a mano hasta mediados de 2026. Cifras oficiales aproximadas (club + selección); "?" donde no hay dato fiable. Si ves un dato mal, dímelo y lo corrijo.</p>`;
 }
 
@@ -526,7 +526,7 @@ function top5(){
       return `<li><span class="tn">${k+1}</span><b>····</b></li>`; }).join("");
     app.innerHTML = top("Top 5", local?`Ronda <em>${PARTY.r+1}</em>/${PARTY.rounds}`:streakPill(id)) + `
       <div class="board qtop"><p class="qk">Top 5</p><h2 class="qt">${esc(S.t)}</h2></div>
-      <p class="rule">${local?"Gritad los que sepáis; si vale, tocad quién lo ha dicho. Gana quien más acierte.":`Di los 5. ${lim()>3?"":"<b>3 fallos</b> como mucho. "}Si hay empate en el 5º puesto, vale cualquiera de ellos.`}</p>
+      <p class="rule">${local?"Decid en voz alta los que sepáis; si vale, tocad quién lo ha dicho. Gana quien más acierte.":`Di los 5. ${lim()>3?"":"<b>3 fallos</b> como mucho. "}Si hay empate en el 5º puesto, vale cualquiera de ellos.`}</p>
       <ol class="trl t5l">${rows}</ol>
       <div id="res"></div>
       ${st.ask!=null?`<div class="qask"><b>¿Quién ha dicho ${esc(S.label(S.top[st.ask.j]))}?</b><div class="who">${pls.map((p,i)=>`<button data-w="${i}">${esc(p.n)}</button>`).join("")}</div></div>`:""}
@@ -1192,7 +1192,7 @@ function colores(){
 
 /* ---------- router ---------- */
 /* ---------- multijugador local ----------
-   · "A gritar": todos ven la misma pantalla, quien lo sabe lo grita y lo escribe; si el juego lo da por bueno, se elige quién se lleva el punto.
+   · "En voz alta": todos ven la misma pantalla, quien lo sabe lo dice y lo escribe; si el juego lo da por bueno, se elige quién se lleva el punto.
    · "Duelo por turnos" (Goles exactos): todas las partidas a la vez, una junto a otra, y turnos alternos. Gana quien clave el 0 en menos jugadores. */
 const SHOUT = ["conexion","conexion3","compatriota","companeros","trayectoria","oculto","pistas","colores","impostor","comparador","top5","mote"];
 const DUEL = ["exacto"];
@@ -1247,7 +1247,7 @@ function partySetup(){
       ${names.length<8?`<button class="btn ghost addp" id="addp">+ Añadir jugador</button>`:""}
       <h3 class="ph">Rondas</h3>
       <div class="seg">${[3,5,10].map(r=>`<button data-r="${r}" class="${r===rounds?"on":""}">${r}</button>`).join("")}</div>
-      <h3 class="ph">A gritar <small>quien lo sepa lo grita y lo escribe</small></h3>
+      <h3 class="ph">En voz alta <small>quien lo sepa, que lo diga y lo escriba</small></h3>
       <div class="gpick">${SHOUT_G().map(chip).join("")}</div>
       <h3 class="ph">Por turnos <small>uno a uno; si fallas o se te acaba el tiempo, fuera</small></h3>
       <div class="gpick">${GAMES.filter(g=>TURNG.includes(g.id)).map(chip).join("")}</div>
@@ -1282,9 +1282,9 @@ function partyTurn(){
   const g=curGame(), [cb,cf]=CARD_KIT[g.kit], isReto=LRETO.includes(g.id), duel=DUEL.includes(g.id)||isReto;
   app.innerHTML = top("Multijugador", `Ronda <em>${PARTY.r+1}</em>/${PARTY.rounds}`) + `
     <div class="turn" style="--cb:${cb};--cf:${cf}">
-      <p class="t-k">Ronda ${PARTY.r+1} · ${TURNG.includes(g.id)?"Por turnos":g.id==="qdm"?"Subasta":duel?"Duelo por turnos":"A gritar"}</p>
+      <p class="t-k">Ronda ${PARTY.r+1} · ${TURNG.includes(g.id)?"Por turnos":g.id==="qdm"?"Subasta":duel?"Duelo por turnos":"En voz alta"}</p>
       <div class="t-g big"><svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[g.ic]}</svg><div><b>${esc(g.t)}</b><small>${esc(g.s)}</small></div></div>
-      <p class="t-r">${g.id==="mm"?"Por turnos, cada uno dice si el segundo jugador tiene más o menos. Si fallas, quedas eliminado. Gana el último en pie.":g.id==="mina"?"Por turnos, decid jugadores del tema. Hay minas escondidas: quien pise una queda eliminado y cambia el tema. 30 s por turno. Gana el último en pie.":TURNG.includes(g.id)?"Por turnos, cada uno escribe un jugador del tema en su tiempo (fallar no penaliza). Si se te acaba el tiempo, quedas eliminado. Gana el último en pie.":g.id==="qdm"?"Sale un tema. Por turnos, cada uno dice cuántos sabría decir en 30 segundos, siempre más que el anterior. A quien le toca puede, en vez de pujar, decirle «¡Mientes!» al anterior: ese tendrá que demostrarlo.":isReto?"Cada uno tiene sus propios jugadores y casillas. Por turnos, colocad un jugador cada vez. Gana quien supere el objetivo; si lo superan varios, el que más goles sume.":duel?"Mismo número para todos. Por turnos, cada uno dice un jugador y se restan sus goles. Gana quien clave el 0 con menos jugadores.":"Mirad todos la pantalla. Quien lo sepa, que lo grite y lo escriba. Si es correcto, elegís quién se lleva el punto."}</p>
+      <p class="t-r">${g.id==="mm"?"Por turnos, cada uno dice si el segundo jugador tiene más o menos. Si fallas, quedas eliminado. Gana el último en pie.":g.id==="mina"?"Por turnos, decid jugadores del tema. Hay minas escondidas: quien pise una queda eliminado y cambia el tema. 30 s por turno. Gana el último en pie.":TURNG.includes(g.id)?"Por turnos, cada uno escribe un jugador del tema en su tiempo (fallar no penaliza). Si se te acaba el tiempo, quedas eliminado. Gana el último en pie.":g.id==="qdm"?"Sale un tema. Por turnos, cada uno dice cuántos sabría decir en 30 segundos, siempre más que el anterior. A quien le toca puede, en vez de pujar, decirle «¡Mientes!» al anterior: ese tendrá que demostrarlo.":isReto?"Cada uno tiene sus propios jugadores y casillas. Por turnos, colocad un jugador cada vez. Gana quien supere el objetivo; si lo superan varios, el que más goles sume.":duel?"Mismo número para todos. Por turnos, cada uno dice un jugador y se restan sus goles. Gana quien clave el 0 con menos jugadores.":"Mirad todos la pantalla. Quien lo sepa, que lo diga y lo escriba. Si es correcto, elegís quién se lleva el punto."}</p>
       <button class="btn t-go" id="go">¡Vamos!</button>
     </div>
     <ol class="mini-rank">${PARTY.players.map(p=>`<li><span>${esc(p.n)}</span><b>${p.s}</b></li>`).join("")}</ol>
@@ -1410,7 +1410,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "30.11-l";
+const APP_V = "30.11-m";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
@@ -1891,7 +1891,7 @@ const onlAttempt = (id, n, ok) => {
   const a=ok?cleanAns(LAST_PICK):"";
   if(ONL.role==="host") onlAttemptEvent(0, ONL.r, n, ok, a); else onlSend(ONL.conn,{t:"try", r:ONL.r, n, ok, a});
 };
-/* resultado de un juego "a gritar" en una ronda online */
+/* resultado de un juego "en voz alta" en una ronda online */
 const onlineResult = (id, win) => {
   if(id && id.startsWith("reto-")) id="reto-1000";
   if(!ONL || !ONL.playing || id!==ONL.game) return false;
