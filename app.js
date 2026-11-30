@@ -26,23 +26,24 @@ const SIL = '<svg viewBox="0 0 100 110" aria-hidden="true"><circle cx="50" cy="3
 
 let D = null, P = [], byClub = {}, FAM = [], CK = [];
 const app = document.getElementById("app");
+if(/[?&]fondo=gris/.test(location.search)) document.documentElement.classList.add("bg-gris");
 (()=>{ const d=Object.getOwnPropertyDescriptor(Element.prototype,"innerHTML"); if(!d||!d.set) return;
   Object.defineProperty(app,"innerHTML",{configurable:true,get(){return d.get.call(this);},set(v){ const y=window.scrollY; d.set.call(this,v); if(y) window.scrollTo(0,y); if(typeof onlOnRender==="function") try{ onlOnRender(); }catch(e){} }}); })();
 
 const GAMES = [
   {id:"conexion", c:"#2f5fc4", s:"Un jugador, dos clubes", ci:"#ffffff", t:"Conexión", d:"Dos clubes. Di cualquier jugador que haya jugado en ambos.", ic:"link"},
   {id:"compatriota", c:"#d7362f", s:"Mismo país, mismos clubes", ci:"#ffffff", t:"Compatriota", d:"Un jugador y dos de sus clubes. Di otro de su país que pasara por los dos.", ic:"flag"},
-  {id:"cuadricula", c:"#e5671a", s:"Clubes × países", ci:"#ffffff", t:"Cuadrícula 3x3", d:"Cruza clubes y países: un jugador por casilla.", ic:"grid"},
-  {id:"companeros", c:"#2f7d6d", s:"Compañero de los dos", ci:"#ffffff", t:"Compañeros", d:"Dos jugadores. Di uno que haya jugado con ambos a la vez, en un club o en la selección.", ic:"mates"},
+  {id:"mote", c:"#8c2f8c", s:"¿Quién es «El Bicho»?", ci:"#ffffff", t:"El mote", d:"Sale un apodo de un futbolista, un equipo o una selección. ¿De quién es?", ic:"quote"},
   {id:"trayectoria", c:"#8a5a2b", s:"Adivina por su carrera", ci:"#ffffff", t:"Trayectoria", d:"Sus clubes, en orden. ¿Quién es? Cada fallo descubre los años de un club.", ic:"path"},
+  {id:"companeros", c:"#2f7d6d", s:"Compañero de los dos", ci:"#ffffff", t:"Compañeros", d:"Dos jugadores. Di uno que haya jugado con ambos a la vez, en un club o en la selección.", ic:"mates"},
+  {id:"cuadricula", c:"#e5671a", s:"Clubes × países", ci:"#ffffff", t:"Cuadrícula 3x3", d:"Cruza clubes y países: un jugador por casilla.", ic:"grid"},
+  {id:"top5", c:"#b8325f", s:"Los cinco mejores", ci:"#ffffff", t:"Top 5", d:"Un ranking: goleadores, títulos, Champions… Di los cinco primeros.", ic:"top"},
   {id:"oculto", c:"#3d4a66", s:"Destapa su nombre", ci:"#ffffff", t:"Jugador oculto", d:"Su nombre se destapa con cada fallo.", ic:"px"},
   {id:"pistas", c:"#7a45c0", s:"Su carrera, pista a pista", ci:"#ffffff", t:"Adivina por pistas", d:"Su carrera, pista a pista. Seis intentos.", ic:"q"},
-  {id:"colores", c:"#1688c9", s:"Adivina el equipo", ci:"#ffffff", t:"Colores", d:"Uno o dos colores: di un equipo que se identifique con ellos.", ic:"col"},
   {id:"impostor", c:"#c93b86", s:"Uno no encaja", ci:"#ffffff", t:"Impostor", d:"Seis jugadores, uno no encaja con los demás.", ic:"odd"},
+  {id:"colores", c:"#1688c9", s:"Adivina el equipo", ci:"#ffffff", t:"Colores", d:"Uno o dos colores: di un equipo que se identifique con ellos.", ic:"col"},
   {id:"comparador", c:"#0d8f86", s:"Atributo a atributo", ci:"#ffffff", t:"Comparador", d:"Cada intento revela lo que comparte con el jugador secreto.", ic:"cmp"},
-  {id:"mote", c:"#8c2f8c", s:"¿Quién es «El Bicho»?", ci:"#ffffff", t:"El mote", d:"Sale un apodo de un futbolista, un equipo o una selección. ¿De quién es?", ic:"quote"},
   {id:"mm", c:"#1f6f8b", s:"¿Más o menos?", ci:"#ffffff", t:"Mayor o menor", d:"Dos jugadores y una estadística. ¿El segundo tiene más o menos que el primero?", ic:"updown"},
-  {id:"top5", c:"#b8325f", s:"Los cinco mejores", ci:"#ffffff", t:"Top 5", d:"Un ranking: goleadores, títulos, Champions… Di los cinco primeros.", ic:"top"},
   {id:"letra", c:"#7a5c00", s:"Empiezan por…", ci:"#ffffff", t:"Letra", d:"Sale una letra: di jugadores que empiecen por ella (nombre o apellido por el que se le conoce).", ic:"abc"},
   {id:"pingpong", c:"#1d7a4a", s:"Por turnos, 30 s", ci:"#ffffff", t:"Ping Pong", d:"Un equipo histórico o una lista. Por turnos, di un jugador; si se te acaba el tiempo, fuera.", ic:"pp"},
   {id:"mina", c:"#3b3b3b", s:"Cuidado dónde pisas", ci:"#ffffff", t:"Mina", d:"Un tema con jugadores prohibidos escondidos. Por turnos; si dices una mina, ¡boom!", ic:"mine"},
@@ -65,9 +66,9 @@ const ICONS = {
   bid:'<path d="M24 40V12M14 22l10-10 10 10"/><path class="a" d="M10 41h28"/>',
   top:'<path d="M10 12h28M10 20h22M10 28h16M10 36h10"/><circle class="a" cx="38" cy="34" r="5"/>',
   updown:'<path d="M16 38V10M8 18l8-8 8 8"/><path class="a" d="M32 10v28M24 30l8 8 8-8"/>',
-  abc:'<path d="M8 38l8-26 8 26M11 29h10"/><path class="a" d="M30 12h6a6 6 0 010 12h-6zM30 24h7a7 7 0 010 14h-7z"/>',
+  abc:'<rect x="9" y="9" width="30" height="30" rx="7"/><path class="a" d="M17 33l7-18 7 18M19.6 27h8.8"/>',
   pp:'<circle cx="16" cy="18" r="9"/><path d="M22 25l8 8"/><circle class="a" cx="36" cy="14" r="4"/>',
-  mine:'<circle cx="24" cy="27" r="12"/><path d="M24 15v-5M32 19l4-4M16 19l-4-4"/><circle class="a" cx="37" cy="9" r="3"/>',
+  mine:'<circle cx="24" cy="25" r="10"/><path d="M24 9v5M24 36v5M8 25h5M35 25h5M12.7 13.7l3.5 3.5M35.3 13.7l-3.5 3.5M12.7 36.3l3.5-3.5M35.3 36.3l-3.5-3.5"/><circle class="a" cx="20.5" cy="21.5" r="2.6"/>',
   quote:'<path d="M10 30c0-8 4-13 10-14M26 30c0-8 4-13 10-14"/><path class="a" d="M10 30h8v8h-8zM26 30h8v8h-8z"/>',
   col:'<circle cx="18" cy="24" r="11"/><circle class="a" cx="30" cy="24" r="11"/>'
 };
@@ -1456,7 +1457,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "30.11-zg";
+const APP_V = "30.11-zh";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
