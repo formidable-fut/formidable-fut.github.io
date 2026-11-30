@@ -31,6 +31,8 @@ const app = document.getElementById("app");
 
 const GAMES = [
   {id:"compatriota", c:"#d7362f", s:"Mismo país, mismos clubes", ci:"#ffffff", t:"Compatriota", d:"Un jugador y dos de sus clubes. Di otro de su país que pasara por los dos.", ic:"flag"},
+  {id:"trayectoria", c:"#8a5a2b", s:"Adivina por su carrera", ci:"#ffffff", t:"Trayectoria", d:"Sus clubes, en orden. ¿Quién es? Cada fallo descubre los años de un club.", ic:"path"},
+  {id:"companeros", c:"#2f7d6d", s:"Compañero de los dos", ci:"#ffffff", t:"Compañeros", d:"Dos jugadores. Di uno que haya jugado con ambos en el mismo club y a la vez.", ic:"mates"},
   {id:"conexion", c:"#2f5fc4", s:"Un jugador, dos clubes", ci:"#ffffff", t:"Conexión", d:"Dos clubes. Di cualquier jugador que haya jugado en ambos.", ic:"link"},
   {id:"reto-1000", c:"#e08a00", s:"Suma goles: de 1000 a 4000", ci:"#ffffff", t:"Reto 1000", d:"Coloca 12 jugadores en sus casillas: liga, Champions, selección… De 1000 a 4000 goles.", ic:"ball"},
   {id:"exacto", c:"#1f8f55", s:"Llega al número justo", ci:"#ffffff", t:"Goles exactos", d:"Llega al número justo con el menor número de jugadores.", ic:"target"},
@@ -51,6 +53,8 @@ const ICONS = {
   cmp:'<path d="M8 40V22M18 40V12M28 40V26M38 40V16"/><path class="a" d="M26 26h4v14h-4z"/>',
   px:'<path d="M7 34h7M17 34h7M27 34h7M37 34h4"/><path class="a" d="M17 14h7v14h-7z"/>',
   grid:'<rect x="8" y="8" width="32" height="32" rx="2"/><path d="M18.7 8v32M29.3 8v32M8 18.7h32M8 29.3h32"/><path class="a" d="M18.7 18.7h10.6v10.6H18.7z"/>',
+  path:'<circle cx="9" cy="38" r="4"/><circle class="a" cx="39" cy="10" r="4"/><path d="M13 36c8-3 6-12 13-14s8-7 10-9" stroke-dasharray="3 4"/>',
+  mates:'<circle cx="12" cy="15" r="5"/><circle cx="36" cy="15" r="5"/><circle class="a" cx="24" cy="29" r="5"/><path d="M4 41c1-5 4-8 8-8M44 41c-1-5-4-8-8-8M15 44c1.5-5 5-7.5 9-7.5s7.5 2.5 9 7.5"/>',
   col:'<circle cx="18" cy="24" r="11"/><circle class="a" cx="30" cy="24" r="11"/>'
 };
 
@@ -144,7 +148,7 @@ function kitSVG(id, cls){
     <text x="100" y="78" text-anchor="middle" class="kname" fill="${k.n}" ${k.name.length>8?`textLength="96" lengthAdjust="spacingAndGlyphs"`:""}>${k.name}</text>
     <text x="100" y="${nsize>60?160:148}" text-anchor="middle" class="knum" font-size="${nsize}" fill="${k.n}">${numStr}</text></svg>`;
 }
-const CARD_KIT = {"compatriota": ["#c8322b", "#fff", "3 intentos"], "conexion": ["#13306b", "#fff", "3 intentos"], "reto-1000": ["#0e8c80", "#fff", "12 casillas"], "exacto": ["#0d6206", "#fff", "Cifra exacta"], "pistas": ["#e0457b", "#fff", "6 pistas"], "impostor": ["#141414", "#fff", "1 de 6"], "comparador": ["#2e83cf", "#fff", "Atributos"], "oculto": ["#4b2a7b", "#fff", "Letra a letra"], "cuadricula": ["#e8661c", "#fff", "9 casillas"], "colores": ["#7a1630", "#fff", "3 intentos"]};
+const CARD_KIT = {"trayectoria": ["#8a5a2b", "#fff", "3 fallos"], "companeros": ["#2f7d6d", "#fff", "3 intentos"], "conexion3": ["#13306b", "#fff", "3 equipos"], "compatriota": ["#c8322b", "#fff", "3 intentos"], "conexion": ["#13306b", "#fff", "3 intentos"], "reto-1000": ["#0e8c80", "#fff", "12 casillas"], "exacto": ["#0d6206", "#fff", "Cifra exacta"], "pistas": ["#e0457b", "#fff", "6 pistas"], "impostor": ["#141414", "#fff", "1 de 6"], "comparador": ["#2e83cf", "#fff", "Atributos"], "oculto": ["#4b2a7b", "#fff", "Letra a letra"], "cuadricula": ["#e8661c", "#fff", "9 casillas"], "colores": ["#7a1630", "#fff", "3 intentos"]};
 const SUN='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="10" r="3.6"/><path d="M10 1.5v2.2M10 16.3v2.2M1.5 10h2.2M16.3 10h2.2M4 4l1.6 1.6M14.4 14.4 16 16M4 16l1.6-1.6M14.4 5.6 16 4"/></svg>';
 const MOON='<svg viewBox="0 0 20 20" fill="currentColor"><path d="M16.5 12.6A7 7 0 0 1 7.4 3.5a7 7 0 1 0 9.1 9.1z"/></svg>';
 const theme = () => document.documentElement.dataset.theme;
@@ -192,24 +196,27 @@ setTimeout(fitAll,400); setTimeout(fitAll,1500);
 if(document.fonts){ document.fonts.ready.then(fitAll); document.fonts.addEventListener&&document.fonts.addEventListener("loadingdone", fitAll); }
 
 /* ---------- 1 y 2: dos clubes ---------- */
+const partyNoLimit = id => typeof PARTY!=="undefined" && partyOn() && PARTY.playing && PARTY.order[PARTY.r]===id;
 function pairGame(mode){
-  const id = mode; let st;
+  const id = mode; let st; const n = mode==="conexion3"?3:2;
+  const lim = () => partyNoLimit(id) ? 999 : 3;
   const gen = () => {
-    for(let t=0;t<800;t++){
+    for(let t=0;t<2000;t++){
       const pi = Math.floor(Math.random()*P.length), p=P[pi];
-      if(p.c.length<2) continue;
-      const [a,b] = shuffle(p.c);
-      const both = [...byClub[a]].filter(i=>byClub[b].has(i));
-      const ans = mode==="compatriota" ? both.filter(i=>i!==pi && P[i].nat===p.nat) : both;
-      if(mode==="compatriota" ? ans.length>=1 : ans.length>=2) return {pi, a, b, ans:new Set(ans), tries:[], done:false};
+      if(p.c.length<n) continue;
+      const cs = shuffle(p.c).slice(0,n);
+      const all = [...byClub[cs[0]]].filter(i=>cs.every(k=>byClub[k].has(i)));
+      const ans = mode==="compatriota" ? all.filter(i=>i!==pi && P[i].nat===p.nat) : all;
+      if(mode==="compatriota" ? ans.length>=1 : ans.length>=(n===3?1:2)) return {pi, cs, a:cs[0], b:cs[1], ans:new Set(ans), tries:[], done:false};
     }
   };
   const render = () => {
     const p = P[st.pi];
     app.innerHTML = top(mode==="compatriota"?"Compatriota":"Conexión", streakPill(id)) +
-      `<p class="rule">${mode==="compatriota"?"Di un jugador de la <b>misma nacionalidad</b> que haya jugado en estos dos clubes.":"Di un jugador que haya jugado en estos dos clubes."} Tres intentos.</p>
+      `${mode!=="compatriota"&&!partyNoLimit(id)&&!(typeof ONL!=="undefined"&&ONL&&ONL.playing)?`<div class="seg" style="margin-top:10px">${[2,3].map(k=>`<button class="${k===n?"on":""}" data-n="${k}">${k} equipos</button>`).join("")}</div>`:""}
+      <p class="rule">${mode==="compatriota"?"Di un jugador de la <b>misma nacionalidad</b> que haya jugado en estos dos clubes.":`Di un jugador que haya jugado en estos ${n===3?"tres":"dos"} clubes.`} ${lim()>3?"Sin límite de intentos.":"Tres intentos."}</p>
       <div class="board">${mode==="compatriota"?`<div class="player">${photo(p)}${pn(p)}${st.done?`<div class="nat">${natTxt(p.nat)}</div>`:""}</div>`:""}
-      <div class="clubs">${clubChip(st.a)}<span class="amp">+</span>${clubChip(st.b)}</div></div>
+      <div class="clubs${n===3?" c3":""}">${st.cs.map(clubChip).join('<span class="amp">+</span>')}</div></div>
       <div id="res"></div><div id="srch"></div>${triesList(st.tries,true,3,st.done)}
       <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn ghost" id="give">Me rindo</button>`}</div>`;
     bindBack();
@@ -219,22 +226,103 @@ function pairGame(mode){
     } else playerSearch(document.getElementById("srch"), pick, new Set(st.tries.map(t=>t.i)), mode==="compatriota");
     on("next",()=>{ st=gen(); render(); });
     on("give",()=>{ st.done=true; st.win=false; bumpStreak(id,false); render(); });
-    GAME = {id, timeout(){ if(st.done) return; st.tries.push({i:-1, ok:false}); if(st.tries.length>=3){ st.done=true; st.win=false; bumpStreak(id,false); } render(); }};
+    app.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{ location.hash = b.dataset.n==="3"?"conexion3":"conexion"; });
+    GAME = {id, timeout(){ if(st.done) return; st.tries.push({i:-1, ok:false}); if(st.tries.length>=lim()){ st.done=true; st.win=false; bumpStreak(id,false); } render(); }};
   };
   const pick = i => {
     const q=P[i], p=P[st.pi]; const ok = st.ans.has(i); let why="¡Correcto!";
     if(!ok){
-      const miss=[st.a,st.b].filter(k=>!q.c.includes(k)).map(clubN);
+      const miss=st.cs.filter(k=>!q.c.includes(k)).map(clubN);
       if(mode==="compatriota" && i===st.pi) why="Es el mismo jugador";
       else if(miss.length) why="No jugó en "+miss.join(" ni en ");
       else why="Jugó en ambos, pero no es de su misma nacionalidad";
     }
     st.tries.push({i,ok,why});
     if(ok){ st.done=true; st.win=true; bumpStreak(id,true); }
-    else if(st.tries.length>=3){ st.done=true; st.win=false; bumpStreak(id,false); }
+    else if(st.tries.length>=lim()){ st.done=true; st.win=false; bumpStreak(id,false); }
     render();
   };
   st = gen(); render();
+}
+
+/* ---------- trayectorias: utilidades ---------- */
+const trClub = c => D.clubs[c] ? clubN(c) : c;
+const trYears = s => s[1]===s[2] ? String(s[1]) : `${s[1]}–${s[2]==null?"hoy":s[2]}`;
+const TRP = () => P.map((p,i)=>i).filter(i=>P[i].tr&&P[i].tr.length);
+const overlap = (x,y) => { const xe=x[2]==null?2026:x[2], ye=y[2]==null?2026:y[2]; const lo=Math.max(x[1],y[1]), hi=Math.min(xe,ye); return lo<hi || (lo===hi && (x[1]===xe || y[1]===ye)); };
+const teamMates = (i,j) => { if(i===j) return null; for(const a of P[i].tr) for(const b of P[j].tr) if(a[0]===b[0] && overlap(a,b)) return a[0]; return null; };
+const trSearch = (el, onPick, used) => makeSearch(el, TRP().map(i=>({v:String(i),k:P[i]._k,label:P[i].n,side:flagOf(P[i])})).filter(x=>!(used&&used.has(+x.v))), v=>onPick(+v), "Escribe un jugador…");
+
+/* ---------- Trayectoria: adivina el jugador por su carrera ---------- */
+function trayectoria(){
+  const id="trayectoria"; let st;
+  const lim = () => partyNoLimit(id) ? 999 : 3;
+  const gen = () => { const pool=TRP().filter(i=>P[i].tr.length>=3); const pi=rnd(pool); return {pi, shown:new Set(), tries:[], done:false}; };
+  const render = () => {
+    const p=P[st.pi], fails=st.tries.filter(t=>!t.ok).length;
+    app.innerHTML = top("Trayectoria", streakPill(id)) + `
+      <p class="rule">Estos son sus clubes, en orden. ¿Quién es? ${lim()>3?"Sin límite de fallos.":"<b>3 fallos</b> como mucho."} Cada fallo descubre los años de un club.</p>
+      <div class="board"><ol class="trl">${p.tr.map((s,j)=>`<li class="${st.shown.has(j)||st.done?"y":""}${st.last===j?" new":""}"><span class="tn">${j+1}</span><b>${esc(trClub(s[0]))}</b><span class="ty">${st.shown.has(j)||st.done?trYears(s):"····"}</span></li>`).join("")}</ol>
+      ${st.done?`<div class="trans">${esc(p.n)}</div>`:""}</div>
+      <div id="res"></div><div id="srch"></div>${triesList(st.tries,false,0,st.done)}
+      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn ghost" id="give">Me rindo</button>`}</div>`;
+    bindBack();
+    if(st.done) document.getElementById("res").innerHTML = resBox(st.win, st.win?"¡Lo tienes!":"Era "+esc(p.n), st.win?`Con ${fails} fallo${fails===1?"":"s"}.`:"");
+    else playerSearch(document.getElementById("srch"), pick, new Set(st.tries.map(t=>t.i)));
+    on("next",()=>{ st=gen(); render(); });
+    on("give",()=>{ st.done=true; st.win=false; bumpStreak(id,false); render(); });
+    GAME = {id, timeout(){ if(st.done) return; st.tries.push({i:-1, ok:false}); fail(); render(); }};
+  };
+  const fail = () => {
+    const hid=P[st.pi].tr.map((s,j)=>j).filter(j=>!st.shown.has(j));
+    if(hid.length){ const j=rnd(hid); st.shown.add(j); st.last=j; }
+    if(st.tries.filter(t=>!t.ok).length>=lim()){ st.done=true; st.win=false; bumpStreak(id,false); }
+  };
+  const pick = i => {
+    const ok = i===st.pi; st.tries.push({i, ok}); st.last=null;
+    if(ok){ st.done=true; st.win=true; bumpStreak(id,true); } else fail();
+    render();
+  };
+  st=gen(); render();
+}
+
+/* ---------- Compañeros: di uno que haya jugado con los dos ---------- */
+function companeros(){
+  const id="companeros"; let st;
+  const lim = () => partyNoLimit(id) ? 999 : 3;
+  const gen = () => {
+    const pool=TRP();
+    for(let t=0;t<3000;t++){
+      const c=rnd(pool), mates=pool.filter(j=>teamMates(c,j)); if(mates.length<2) continue;
+      const [a,b]=shuffle(mates); if(teamMates(a,b)) continue;
+      const ans=pool.filter(j=>j!==a&&j!==b&&teamMates(j,a)&&teamMates(j,b));
+      if(ans.length) return {a, b, ans:new Set(ans), tries:[], done:false};
+    }
+  };
+  const card = i => `<div class="mate">${photo(P[i])}<div class="mn">${esc(P[i].n)}</div><div class="nat">${natTxt(P[i].nat)}</div></div>`;
+  const render = () => {
+    app.innerHTML = top("Compañeros", streakPill(id)) + `
+      <p class="rule">Di un jugador que haya coincidido con <b>los dos</b> en algún club (a la vez, no en épocas distintas). ${lim()>3?"Sin límite de intentos.":"Tres intentos."}</p>
+      <div class="board"><div class="mates">${card(st.a)}<span class="amp">+</span>${card(st.b)}</div></div>
+      <div id="res"></div><div id="srch"></div>${triesList(st.tries,true,0,st.done)}
+      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn ghost" id="give">Me rindo</button>`}</div>`;
+    bindBack();
+    if(st.done){ const o=[...st.ans].filter(i=>!st.tries.some(t=>t.i===i)); const x=o.length?o[Math.floor(Math.random()*o.length)]:null;
+      document.getElementById("res").innerHTML = resBox(st.win, st.win?"¡Golazo!":"Fallado", st.win?"":(x!=null?`Valía, por ejemplo, <b>${esc(P[x].n)}</b> (con ${esc(P[st.a].n.split(" ").slice(-1)[0])} en ${esc(trClub(teamMates(x,st.a)))} y con ${esc(P[st.b].n.split(" ").slice(-1)[0])} en ${esc(trClub(teamMates(x,st.b)))}).`:"")); }
+    else trSearch(document.getElementById("srch"), pick, new Set([st.a, st.b, ...st.tries.map(t=>t.i)]));
+    on("next",()=>{ st=gen(); render(); });
+    on("give",()=>{ st.done=true; st.win=false; bumpStreak(id,false); render(); });
+    GAME = {id, timeout(){ if(st.done) return; st.tries.push({i:-1, ok:false}); if(st.tries.length>=lim()){ st.done=true; st.win=false; bumpStreak(id,false); } render(); }};
+  };
+  const pick = i => {
+    const ma=teamMates(i,st.a), mb=teamMates(i,st.b), ok=!!(ma&&mb);
+    const why = ok ? `Con ${P[st.a].n.split(" ").slice(-1)[0]} en ${trClub(ma)} y con ${P[st.b].n.split(" ").slice(-1)[0]} en ${trClub(mb)}` : (!ma&&!mb ? "No coincidió con ninguno" : `No coincidió con ${P[!ma?st.a:st.b].n}`);
+    st.tries.push({i, ok, why});
+    if(ok){ st.done=true; st.win=true; bumpStreak(id,true); }
+    else if(st.tries.length>=lim()){ st.done=true; st.win=false; bumpStreak(id,false); }
+    render();
+  };
+  st=gen(); render();
 }
 
 /* ---------- 3: reto 1000 ---------- */
@@ -649,14 +737,15 @@ function colores(){
 /* ---------- multijugador local ----------
    · "A gritar": todos ven la misma pantalla, quien lo sabe lo grita y lo escribe; si el juego lo da por bueno, se elige quién se lleva el punto.
    · "Duelo por turnos" (Goles exactos): todas las partidas a la vez, una junto a otra, y turnos alternos. Gana quien clave el 0 en menos jugadores. */
-const SHOUT = ["compatriota","conexion","pistas","oculto","colores","comparador","impostor"];
+const SHOUT = ["compatriota","conexion","conexion3","trayectoria","companeros","pistas","oculto","colores","comparador","impostor"];
 const DUEL = ["exacto"];
 let PARTY = store.get("party", null);
 if(PARTY && !PARTY.v2) PARTY = null;
 const saveParty = () => store.set("party", PARTY);
 const partyOn = () => PARTY && PARTY.active;
 const LRETO = ["reto-1000","reto-2000","reto-3000","reto-4000"];
-const partyGame = id => { if(LRETO.includes(id)){ const g=GAMES.find(x=>x.id==="reto-1000"); const t=LEVELS_1000[LRETO.indexOf(id)].t; return {...g, id, kit:"reto-1000", t:"Reto "+t, s:"Por turnos · gana quien lo supere con más goles"}; } const g=GAMES.find(x=>x.id===id); return g?{...g, kit:id}:null; };
+const SHOUT_G = () => SHOUT.map(id=>{ const c=GAMES.find(x=>x.id==="conexion"); return id==="conexion"?{...c,t:"Conexión · 2 equipos"}:id==="conexion3"?{...c,id,t:"Conexión · 3 equipos"}:GAMES.find(x=>x.id===id); }).filter(Boolean);
+const partyGame = id => { if(id==="conexion3") return {...GAMES.find(x=>x.id==="conexion"), id, kit:id, t:"Conexión · 3 equipos"}; if(LRETO.includes(id)){ const g=GAMES.find(x=>x.id==="reto-1000"); const t=LEVELS_1000[LRETO.indexOf(id)].t; return {...g, id, kit:"reto-1000", t:"Reto "+t, s:"Por turnos · gana quien lo supere con más goles"}; } const g=GAMES.find(x=>x.id===id); return g?{...g, kit:id}:null; };
 const curGame = () => partyGame(PARTY.order[PARTY.r]);
 const sheetOff = () => { const s=document.getElementById("sheet"); if(s) s.remove(); document.body.classList.remove("pdone"); };
 const PZ_ICON = '<svg class="pzi" viewBox="0 0 20 20" aria-hidden="true"><rect x="4.5" y="3.5" width="4" height="13" rx="1.6"/><rect x="11.5" y="3.5" width="4" height="13" rx="1.6"/></svg>';
@@ -702,7 +791,7 @@ function partySetup(){
       <h3 class="ph">Rondas</h3>
       <div class="seg">${[3,5,10].map(r=>`<button data-r="${r}" class="${r===rounds?"on":""}">${r}</button>`).join("")}</div>
       <h3 class="ph">A gritar <small>quien lo sepa lo grita y lo escribe</small></h3>
-      <div class="gpick">${GAMES.filter(g=>SHOUT.includes(g.id)).map(chip).join("")}</div>
+      <div class="gpick">${SHOUT_G().map(chip).join("")}</div>
       <h3 class="ph">Duelo por turnos <small>todos a la vez, en pantalla dividida</small></h3>
       <div class="gpick">${GAMES.filter(g=>DUEL.includes(g.id)).map(chip).join("")}${LRETO.map(id=>{ const g=partyGame(id); return `<button data-g="${id}" class="${games.has(id)?"on":""}" style="--cb:${CARD_KIT["reto-1000"][0]};--cf:${CARD_KIT["reto-1000"][1]}">${esc(g.t)}</button>`; }).join("")}</div>
       <div class="row" style="margin-top:18px"><button class="btn" id="go" ${games.size?"":"disabled"}>Empezar partida</button></div>
@@ -860,7 +949,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "28.11-b";
+const APP_V = "30.11-a";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
@@ -891,7 +980,7 @@ const onlPublic = () => ONL.players.map(p=>({n:p.n, s:p.s, on:p.on, h:p.h, ret:!
 const ATT = ["oculto"];
 const RETO_OG = ["reto-1000","reto-2000","reto-3000","reto-4000"], CUAD_OG = ["cuad-vs","cuad-coop","cuad-coopvs"];
 const OG = (()=>{ const m={};
-  SHOUT.forEach(id=>m[id]={route:id, kind:ATT.includes(id)?"att":"race", t:(GAMES.find(g=>g.id===id)||{}).t, kit:id});
+  SHOUT.forEach(id=>m[id]={route:id, kind:ATT.includes(id)?"att":"race", t:id==="conexion3"?"Conexión (3 equipos)":(GAMES.find(g=>g.id===id)||{}).t, kit:id});
   m.exacto={route:"online-duelo", kind:"duel", t:"Goles exactos", kit:"exacto"};
   RETO_OG.forEach((id,lv)=>m[id]={route:"reto-1000", kind:"reto", lv, t:"Reto "+LEVELS_1000[lv].t, chip:String(LEVELS_1000[lv].t), kit:"reto-1000"});
   m["cuad-vs"]={route:"cuadricula", kind:"cvs", t:"Cuadrícula VS", chip:"VS", kit:"cuadricula"};
@@ -1348,7 +1437,7 @@ function onlineLobby(){
     <h3 class="ph">Jugadores <small>${ONL.players.filter(p=>p.on).length}/8</small></h3>
     <ol class="mini-rank">${ONL.players.map((p,i)=>`<li class="${i===ONL.me?"me":""} ${p.on&&!p.ret?"":"off"}"><span>${esc(p.n)}${i===0?" ★":""}${p.ret?" (retirado)":""}</span><b>${p.on?"●":"○"}</b></li>`).join("")}</ol>
     ${host?`<h3 class="ph">Rondas</h3><div class="seg">${[3,5,10].map(r=>`<button data-r="${r}" class="${r===cfg.rounds?"on":""}">${r}</button>`).join("")}</div>`:`<p class="rule">Rondas: <b>${cfg.rounds}</b></p>`}
-    <h3 class="ph">A ver quién es más rápido</h3><div class="gpick">${GAMES.filter(g=>SHOUT.includes(g.id)).map(chip).join("")}</div>
+    <h3 class="ph">A ver quién es más rápido</h3><div class="gpick">${SHOUT_G().map(chip).join("")}</div>
     <h3 class="ph">Duelo <small>todos a la vez · gana quien clave el 0 en menos intentos</small></h3><div class="gpick">${GAMES.filter(g=>DUEL.includes(g.id)).map(chip).join("")}</div>
     <h3 class="ph">Reto de goles <small>jugadores al azar para cada uno · gana quien lo supere con más goles</small></h3><div class="gpick">${RETO_OG.map(ochip).join("")}</div>
     <h3 class="ph">Cuadrícula <small>VS: cada uno la suya · Coop: juntos · Coop VS: juntos, puntúa quien más rellene</small></h3><div class="gpick">${CUAD_OG.map(ochip).join("")}</div>
@@ -1400,7 +1489,7 @@ function onlineEnd(){
   on("again",()=>{ ONL.started=false; ONL.r=-1; ONL.round=null; ONL.duel=null; ONL.players.forEach(p=>{p.s=0;p.h=[];}); onlBroadcast({t:"lobby", players:onlPublic(), cfg:ONL.cfg}); location.hash="online-sala"; });
 }
 
-const ROUTES = {"online-coop":onlineCoop, online:onlineHome, "online-sala":onlineLobby, "online-duelo":onlineDuel, "online-fin":onlineEnd, fiesta:partySetup, "fiesta-turno":partyTurn, "fiesta-duelo":partyDuel, "fiesta-reto":partyReto, "fiesta-fin":partyEnd, compatriota:()=>pairGame("compatriota"), conexion:()=>pairGame("conexion"), "reto-1000":reto, exacto, pistas, impostor, comparador, oculto, cuadricula, colores};
+const ROUTES = {"online-coop":onlineCoop, online:onlineHome, "online-sala":onlineLobby, "online-duelo":onlineDuel, "online-fin":onlineEnd, fiesta:partySetup, "fiesta-turno":partyTurn, "fiesta-duelo":partyDuel, "fiesta-reto":partyReto, "fiesta-fin":partyEnd, compatriota:()=>pairGame("compatriota"), conexion:()=>pairGame("conexion"), conexion3:()=>pairGame("conexion3"), trayectoria, companeros, "reto-1000":reto, exacto, pistas, impostor, comparador, oculto, cuadricula, colores};
 const route = () => { const h=location.hash.slice(1); GAME={}; const inP=(partyOn()&&PARTY.playing&&h===PARTY.order[PARTY.r]) || (ONL&&ONL.game===h&&(ONL.playing||ONL.over)); if(!inP) sheetOff(); document.body.classList.toggle("inparty", !!inP); const inO=!!(ONL&&((h===ONL.game&&(ONL.playing||ONL.over))||h==="online-duelo"||h==="online-coop")); document.body.classList.toggle("inonl", inO); if(!inO&&typeof onlBarOff==="function") onlBarOff(); if(typeof onlGaveBadge==="function") setTimeout(onlGaveBadge,0); window.scrollTo(0,0); app.className = ROUTES[h] ? "wrap game" : "wrap home"; const g=GAMES.find(x=>x.id===h);  app.dataset.game = h||"home"; if(g&&typeof CARD_KIT!=="undefined"){app.style.setProperty("--cb",CARD_KIT[h][0]);app.style.setProperty("--cf",CARD_KIT[h][1]);} app.style.setProperty("--gc", g?g.c:"#3e63dd"); app.style.setProperty("--gcd", g?g.ci:"#46a302"); if(ONL_SEED!=null && ONL && h===ONL.game){ const orig=Math.random; Math.random=mulberry(ONL_SEED); ONL_SEED=null; try{ ROUTES[h](); } finally { Math.random=orig; } } else (ROUTES[h]||home)(); requestAnimationFrame(fitAll); };
 
 fetch("data.json",{cache:"no-cache"}).then(r=>r.json()).then(d=>{
