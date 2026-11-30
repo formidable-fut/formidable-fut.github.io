@@ -718,15 +718,12 @@ body.inonl #give{display:none!important}
 .chal span.out{opacity:.45;text-decoration:line-through}
 .qtop .mn{letter-spacing:0;text-transform:none;font-weight:700}
 #boom{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:rgba(208,32,47,.92);animation:bm .25s ease-out;pointer-events:none}
-#boom.bad{animation:bmflash .5s steps(2) 3}
 #boom.info{background:rgba(20,20,20,.93)}
 #boom .bm-h{display:block;font-family:var(--hf);font-size:52px;line-height:1;text-transform:uppercase}
 #boom .bm-k{margin:22px 0 4px;font-size:13px;letter-spacing:.16em;text-transform:uppercase;opacity:.8}
 #boom .bm-t{display:block;font-family:var(--hf);font-weight:400;font-size:40px;line-height:1.05;text-transform:uppercase;max-width:90vw}
 #boom .bm-c{display:block;font-family:var(--hf);font-size:96px;line-height:1;margin-top:14px}
-@keyframes bmflash{0%{background:rgba(208,32,47,.95)}50%{background:rgba(120,0,10,.95)}}
-.chal span.dead{animation:dead .45s steps(2) 4;color:#d0202f}
-@keyframes dead{50%{background:#d0202f;color:#fff}}
+
 #boom .bm-in{text-align:center;color:#fff;padding:20px}
 #boom .bm-ic{display:block;font-size:84px;line-height:1;animation:bmz .5s ease-out}
 #boom b{display:block;font-family:var(--hf);font-weight:400;font-size:64px;letter-spacing:.02em}
@@ -759,3 +756,8 @@ body.inonl #give{display:none!important}
 @keyframes startp{0%,100%{box-shadow:0 10px 22px -10px rgba(31,157,79,.8),inset 0 -3px 0 rgba(0,0,0,.18)}50%{box-shadow:0 12px 30px -8px rgba(31,157,79,1),inset 0 -3px 0 rgba(0,0,0,.18)}}
 
 body.typing .wrap{padding-bottom:75vh}
+
+#boom.out .bm-h{font-size:40px;line-height:1.1;text-transform:none;font-family:var(--ui);font-weight:800}
+#boom.out .bm-n{display:block;font-family:var(--hf);font-weight:400;font-size:56px;text-transform:uppercase}
+#boom.out em{display:block;font-style:normal;font-family:var(--hf);font-size:60px;color:#ff3b4a;text-transform:uppercase;letter-spacing:.02em}
+.chal span.dead{color:#d0202f}
