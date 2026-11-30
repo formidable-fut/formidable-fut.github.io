@@ -755,7 +755,7 @@ body.inonl #give{display:none!important}
 .btn.start:disabled{background:var(--soft,#ddd)!important;color:var(--mute,#888)!important;box-shadow:none!important;animation:none;opacity:1}
 @keyframes startp{0%,100%{box-shadow:0 10px 22px -10px rgba(31,157,79,.8),inset 0 -3px 0 rgba(0,0,0,.18)}50%{box-shadow:0 12px 30px -8px rgba(31,157,79,1),inset 0 -3px 0 rgba(0,0,0,.18)}}
 
-body.typing .wrap{padding-bottom:75vh}
+.wrap.game{padding-bottom:340px}
 
 #boom.out .bm-h{font-size:40px;line-height:1.1;text-transform:none;font-family:var(--ui);font-weight:800}
 #boom.out .bm-n{display:block;font-family:var(--hf);font-weight:400;font-size:56px;text-transform:uppercase}

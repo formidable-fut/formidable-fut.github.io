@@ -103,10 +103,6 @@ let LAST_PICK = "";
 function makeSearch(el, items, onPick, placeholder, minLen=2, unique=false){
   el.innerHTML = `<div class="search"><input id="q" type="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${placeholder}" aria-label="${placeholder}"><ul class="sugs" id="sugs"></ul></div>`;
   const q=el.querySelector("#q"), ul=el.querySelector("#sugs");
-  /* con el teclado abierto, sube el buscador arriba del todo para que las sugerencias queden a la vista */
-  const lift = () => { document.body.classList.add("typing"); clearTimeout(window.LIFTT); window.LIFTT=setTimeout(()=>{ if(document.activeElement!==q) return; const r=q.getBoundingClientRect(), want=64; if(Math.abs(r.top-want)>6) window.scrollTo({top:Math.max(0, window.scrollY+r.top-want)}); }, 60); };
-  q.addEventListener("focus", lift);
-  q.addEventListener("blur", () => setTimeout(()=>{ if(!document.activeElement||document.activeElement.id!=="q") document.body.classList.remove("typing"); }, 250));
   q.addEventListener("input", () => {
     const t=norm(q.value); if(t.length<minLen){ul.innerHTML="";return;}
     const hits=[];
@@ -114,7 +110,6 @@ function makeSearch(el, items, onPick, placeholder, minLen=2, unique=false){
     if(unique && hits.length>1){ const ex=hits.filter(h=>h.k.some(k=>k===t)); if(ex.length===1) hits.splice(0,hits.length,ex[0]); else { ul.innerHTML=`<li class="none">Sigue escribiendo… (${hits.length} coinciden)</li>`; return; } }
     ul.innerHTML = hits.length ? hits.map(h=>`<li><button data-v="${esc(h.v)}">${esc(h.label)}<span>${h.side||""}</span></button></li>`).join("")
       : `<li class="none">No está en la base (aún).</li>`;
-    lift();
   });
   ul.addEventListener("click", e => { const b=e.target.closest("button"); if(!b) return; const it=items.find(x=>String(x.v)===b.dataset.v); LAST_PICK=it?it.label:""; q.value=""; ul.innerHTML=""; onPick(b.dataset.v); });
   return q;
@@ -440,7 +435,7 @@ function qdmSolo(){
     on("skip",()=>{ st=gen(); render(); });
     on("go",()=>{ st.phase="go"; st.end=Date.now()+QDM_S*1000; render(); });
     on("next",()=>{ st=gen(); render(); });
-    if(st.phase==="go"){ qdmClock("qclk", st.end, ()=>finish(false)); const q=qdmSearch(document.getElementById("srch"), T, pick, new Set(st.found)); q.focus(); }
+    if(st.phase==="go"){ qdmClock("qclk", st.end, ()=>finish(false)); const q=qdmSearch(document.getElementById("srch"), T, pick, new Set(st.found)); q.focus({preventScroll:true}); }
     if(st.phase==="done"){ const rest=T.ans.filter(v=>!st.found.includes(v)); document.getElementById("res").innerHTML=resBox(st.win, st.win?"¡Conseguido!":"No llegaste", st.win?"":(rest.length?`Valían, por ejemplo: ${rest.slice(0,40).sort(()=>Math.random()-.5).slice(0,5).map(v=>esc(qLabel(v))).join(", ")}.`:"")); }
   };
   const finish = win => { if(st.phase!=="go") return; clearInterval(window.QDMT); st.phase="done"; st.win=win; bumpStreak(id,win); render(); };
@@ -652,7 +647,7 @@ function chainGame(kind){
       pill: local?`Ronda <em>${PARTY.r+1}</em>/${PARTY.rounds}`:`Llevas <em>${st.score}</em> · Récord ${rec()}`}) +
       (st.over&&!local?`<div id="res"></div><div class="row" style="margin-top:14px"><button class="btn" id="next">Otra</button></div>`:"");
     bindBack();
-    if(!st.over){ const q=chSearch(document.getElementById("srch"), kind, pick, new Set(st.used), st.desc); setTimeout(()=>q.focus(), Math.max(0,st.hold-Date.now())); qdmClock("qclk", st.end, timeUp); }
+    if(!st.over){ const q=chSearch(document.getElementById("srch"), kind, pick, new Set(st.used), st.desc); setTimeout(()=>q.focus({preventScroll:true}), Math.max(0,st.hold-Date.now())); qdmClock("qclk", st.end, timeUp); }
     else clearInterval(window.QDMT);
     if(st.over&&!local){ const rest=st.T.ans.filter(v=>!st.used.includes(v)&&!st.T.mines.has(v)); document.getElementById("res").innerHTML=resBox(st.win, st.win?"¡Los has dicho todos!":st.why, `${st.score} dicho${st.score===1?"":"s"}.${rest.length?` Faltaban, por ejemplo: ${rest.sort(()=>Math.random()-.5).slice(0,4).map(v=>esc(qLabel(v))).join(", ")}.`:""}`); }
     on("next",()=>{ start(); render(); });
@@ -1165,7 +1160,7 @@ function cuadricula(){
         if(typeof onlCuadProg==="function") onlCuadProg(st);
         if(st.done) bumpStreak(id, st.cell.every(x=>x!=null));
         render(); if(msg) document.getElementById("msg").textContent=msg;
-      }, used).focus();
+      }, used).focus({preventScroll:true});
     }
     on("next",()=>{ st=gen(); render(); });
     on("give",()=>{ st.done=true; if(typeof onlCuadProg==="function") onlCuadProg(st); bumpStreak(id,false); render(); });
@@ -1286,7 +1281,7 @@ function partySetup(){
     bindBack();
     app.querySelectorAll(".pl input").forEach(el=>el.oninput=()=>{ names[+el.dataset.i]=el.value; });
     app.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{ names.splice(+b.dataset.x,1); render(); });
-    on("addp",()=>{ names.push(""); render(); const ins=app.querySelectorAll(".pl input"); ins[ins.length-1].focus(); });
+    on("addp",()=>{ names.push(""); render(); const ins=app.querySelectorAll(".pl input"); ins[ins.length-1].focus({preventScroll:true}); });
     app.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{ rounds=+b.dataset.r; render(); });
     app.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{ const id=b.dataset.g; games.has(id)?games.delete(id):games.add(id); render(); });
     on("gall",()=>{ app.querySelectorAll("[data-g]").forEach(b=>games.add(b.dataset.g)); render(); });
@@ -1437,7 +1432,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "30.11-s";
+const APP_V = "30.11-t";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
@@ -1780,7 +1775,7 @@ function onlineQdm(){
   if(q.phase==="prove"&&!over){
     if(ONL.qEndKey!==q.r+":"+q.bidder){ ONL.qEndKey=q.r+":"+q.bidder; ONL.qEnd=Date.now()+q.left; }
     qdmClock("qclk", ONL.qEnd, null);
-    if(q.bidder===me){ const s=qdmSearch(document.getElementById("srch"), T, v=>send({t:"qpk", v}), new Set(q.found)); if(keep){ s.value=keep.v; if(keep.v) s.dispatchEvent(new Event("input")); } s.focus(); }
+    if(q.bidder===me){ const s=qdmSearch(document.getElementById("srch"), T, v=>send({t:"qpk", v}), new Set(q.found)); if(keep){ s.value=keep.v; if(keep.v) s.dispatchEvent(new Event("input")); } s.focus({preventScroll:true}); }
   } else clearInterval(window.QDMT);
   if(over) onlBarOff(); else onlBarOn(false);
 }
@@ -1827,7 +1822,7 @@ function onlineChain(){
   document.getElementById("back").onclick=()=>{ if(confirm("¿Salir de la sala?")) onlLeave(); };
   const send=m=>{ m.r=c.r; if(ONL.role==="host") onlChEvent(0,m); else onlSend(ONL.conn,m); };
   if(!c.over){ const k=c.r+":"+c.turn+":"+c.used.length+":"+dk.length; if(ONL.chClk!==k){ ONL.chClk=k; ONL.chEnd=Date.now()+c.left; } qdmClock("qclk", ONL.chEnd, null); } else clearInterval(window.QDMT);
-  if(mine){ const s=chSearch(document.getElementById("srch"), c.sub, v=>send({t:"chk", v}), new Set(c.used), c.desc); if(keep&&keep.v){ s.value=keep.v; s.dispatchEvent(new Event("input")); } s.focus(); }
+  if(mine){ const s=chSearch(document.getElementById("srch"), c.sub, v=>send({t:"chk", v}), new Set(c.used), c.desc); if(keep&&keep.v){ s.value=keep.v; s.dispatchEvent(new Event("input")); } s.focus({preventScroll:true}); }
   if(c.ev && c.ev.n!==ONL.chEv){ ONL.chEv=c.ev.n; const who=ONL.players[c.ev.by]?esc(ONL.players[c.ev.by].n):"", tp=c.ev.nt&&!c.over&&chAlive2(c)>1?T.t:null;
     if(c.ev.k==="boom"||c.ev.k==="time"||c.ev.k==="give") chFx({bad:true, head:c.ev.by===me?"Has sido <em>ELIMINADO</em>":outH(ONL.players[c.ev.by]?ONL.players[c.ev.by].n:""), topic:tp, newT:true});
     else if(c.ev.k==="new") chFx({head:"Tema agotado", topic:T.t, newT:true});
@@ -1987,7 +1982,7 @@ function onlineCoop(){
   app.querySelectorAll(".xcell[data-k]").forEach(b=>b.onclick=()=>{ const k=+b.dataset.k; ONL.mySel = ONL.mySel===k?null:k; send({t:"csel", r:c.r, k:ONL.mySel==null?-1:ONL.mySel}); onlineCoop(); });
   if(!over && ONL.mySel!=null){ const used=new Set(c.cells.filter(Boolean).map(x=>x.p)); const k=ONL.mySel;
     const q=playerSearch(document.getElementById("srch"), i=>{ send({t:"cpick", r:c.r, k, i}); }, used);
-    if(keep&&keep.k===k){ q.value=keep.v; q.dispatchEvent(new Event("input")); if(keep.f) q.focus(); } else q.focus(); }
+    if(keep&&keep.k===k){ q.value=keep.v; q.dispatchEvent(new Event("input")); if(keep.f) q.focus({preventScroll:true}); } else q.focus({preventScroll:true}); }
   if(over) onlBarOff(); else onlBarOn(false);
 }
 /* ---- barra de ronda online: tiempo por intento, rendirse, abandonar ---- */
@@ -2059,7 +2054,7 @@ function onlineHome(){
     <p class="wait" id="ostat" aria-live="polite"></p><p class="ver">Versión ${APP_V}</p>`
     : `<div class="res bad"><span class="ricon">!</span><div><h3>Solo en la web pública</h3><p>El online funciona en la versión publicada en internet de Formidable.fut.</p></div></div>`);
   bindBack();
-  const nm=()=>{ const n=cleanName(document.getElementById("nm").value); if(!n){ document.getElementById("nm").focus(); return null; } store.set("onl-name", n); return n; };
+  const nm=()=>{ const n=cleanName(document.getElementById("nm").value); if(!n){ document.getElementById("nm").focus({preventScroll:true}); return null; } store.set("onl-name", n); return n; };
   on("host",()=>{ const n=nm(); if(n){ app.querySelector("#host").disabled=true; onlHost(n); } });
   on("join",()=>{ const n=nm(); if(n){ app.querySelector("#join").disabled=true; onlJoin(n, document.getElementById("cd").value); } });
 }
@@ -2115,7 +2110,7 @@ function onlineDuel(){
     ${d.over?"":gave?`<p class="dturn">Te has rendido en este duelo</p>`:d.left[me]===0?`<p class="dturn"><b>¡Clavado en ${myT}!</b> Esperando a los demás…</p>`:!mine?`<p class="dturn">Ya no puedes igualar los ${best} intentos. Esperando…</p>`:`<p class="dturn">${best!=null?`Para empatar te quedan <b>${best-myT}</b> intento${best-myT===1?"":"s"}`:`Llevas <b>${myT}</b> intento${myT===1?"":"s"}`}</p><div id="srch"></div>`}`;
   document.getElementById("back").onclick=()=>{ if(confirm("¿Salir de la sala?")) onlLeave(); };
   if(mine){ const q=playerSearch(document.getElementById("srch"), i=>{ if(ONL.role==="host") onlDuelPick(0, d.r, i); else onlSend(ONL.conn,{t:"pick", r:d.r, i}); }, new Set((d.used||[]).flat()));
-    if(keep){ q.value=keep.v; q.dispatchEvent(new Event("input")); if(keep.f) q.focus(); } }
+    if(keep){ q.value=keep.v; q.dispatchEvent(new Event("input")); if(keep.f) q.focus({preventScroll:true}); } }
   if(d.over || !mine) { if(d.over||gave) onlBarOff(); else onlBarOn(false); clearInterval(OT.iv); }
   else { onlBarOn(true); const key=d.r+":"+myT; if(OT.key!==key){ OT.key=key; onlTimerReset(); } }
 }
