@@ -448,7 +448,7 @@ function qdmLocal(){
     app.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{ st.who=+b.dataset.w; app.querySelectorAll("[data-w]").forEach(x=>x.classList.toggle("on", x===b)); });
     const qi=document.getElementById("qn"); if(qi) qi.oninput=()=>{ st.n=qi.value.replace(/\D/g,"").slice(0,2); document.getElementById("go").disabled=!(+st.n>0); };
     on("go",()=>{ st.n=+st.n; st.phase="go"; st.end=Date.now()+QDM_S*1000; render(); });
-    if(st.phase!=="bid") qdmSearch(document.getElementById("srch"), T, v=>{ st.checked.push({v, ok:T.ok(v)}); render(); }, null, "Comprobar…");
+    if(st.phase!=="bid") qdmSearch(document.getElementById("srch"), T, v=>{ st.checked.push({v, ok:T.ok(v)}); render(); }, null, "Fact Checker");
     if(st.phase==="go") qdmClock("qclk", st.end, ()=>{ st.phase="end"; render(); ask(); });
   };
   const ask = () => {
@@ -1088,7 +1088,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "30.11-e";
+const APP_V = "30.11-f";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
