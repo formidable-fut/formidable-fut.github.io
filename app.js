@@ -1274,7 +1274,7 @@ function partySetup(){
       <div class="plist">${names.map((n,i)=>`<div class="pl"><span class="pn-no">${i+1}</span><input data-i="${i}" maxlength="14" placeholder="Jugador ${i+1}" value="${esc(n)}" autocomplete="off">${names.length>2?`<button class="x" data-x="${i}" aria-label="Quitar">✕</button>`:""}</div>`).join("")}</div>
       ${names.length<8?`<button class="btn ghost addp" id="addp">+ Añadir jugador</button>`:""}
       <h3 class="ph">Rondas</h3>
-      <div class="seg">${[3,5,10].map(r=>`<button data-r="${r}" class="${r===rounds?"on":""}">${r}</button>`).join("")}</div>
+      <div class="seg">${[3,5,10].map(r=>`<button data-r="${r}" class="${r===rounds?"on":""}">${r}</button>`).join("")}<input class="rcust ${[3,5,10].includes(rounds)?"":"on"}" id="rcust" type="number" inputmode="numeric" min="1" max="99" placeholder="Otro" value="${[3,5,10].includes(rounds)?"":rounds}"></div>
       <div class="allnone"><span>Juegos</span><button id="gall">Todos</button><button id="gnone">Ninguno</button></div>
       <h3 class="ph">En voz alta <small>quien lo sepa, que lo diga y lo escriba</small></h3>
       <div class="gpick">${SHOUT_G().map(chip).join("")}</div>
@@ -1292,6 +1292,7 @@ function partySetup(){
     app.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{ names.splice(+b.dataset.x,1); render(); });
     on("addp",()=>{ names.push(""); render(); const ins=app.querySelectorAll(".pl input"); ins[ins.length-1].focus({preventScroll:true}); });
     app.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{ rounds=+b.dataset.r; render(); });
+    { const rc=document.getElementById("rcust"); rc.oninput=()=>{ const v=Math.max(1,Math.min(99,parseInt(rc.value,10)||0)); if(!rc.value) return; rounds=v; rc.classList.add("on"); app.querySelectorAll("[data-r]").forEach(b=>b.classList.remove("on")); }; rc.onchange=()=>{ if(rc.value) render(); }; }
     app.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{ const id=b.dataset.g; games.has(id)?games.delete(id):games.add(id); render(); });
     on("gall",()=>{ app.querySelectorAll("[data-g]").forEach(b=>games.add(b.dataset.g)); render(); });
     on("gnone",()=>{ games.clear(); render(); });
@@ -1441,7 +1442,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "30.11-v";
+const APP_V = "30.11-w";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
@@ -1877,7 +1878,7 @@ function onlHandle(m, local){
   const okPlayers = a => Array.isArray(a) && a.length<=16 && a.every(p=>p&&typeof p.n==="string"&&Number.isInteger(p.s));
   switch(m.t){
     case "welcome": if(Number.isInteger(m.you)) ONL.me=m.you; location.hash="online-sala"; break;
-    case "lobby": if(okPlayers(m.players)) ONL.players=m.players.map(p=>({n:cleanName(p.n),s:p.s,on:!!p.on,ret:!!p.ret,h:Array.isArray(p.h)?p.h:[]})); if(m.cfg&&ONL.role==="guest"&&Array.isArray(m.cfg.games)) ONL.cfg={rounds:+m.cfg.rounds||5, games:m.cfg.games.filter(g=>OG[g])};
+    case "lobby": if(okPlayers(m.players)) ONL.players=m.players.map(p=>({n:cleanName(p.n),s:p.s,on:!!p.on,ret:!!p.ret,h:Array.isArray(p.h)?p.h:[]})); if(m.cfg&&ONL.role==="guest"&&Array.isArray(m.cfg.games)) ONL.cfg={rounds:Math.max(1,Math.min(99,+m.cfg.rounds||5)), games:m.cfg.games.filter(g=>OG[g])};
       if(ONL.role==="guest"&&location.hash==="#online-fin"){ ONL.r=-1; ONL.game=null; location.hash="online-sala"; } else if(location.hash==="#online-sala") onlineLobby(); break;
     case "round": {
       if(!Number.isInteger(m.r)||!OG[m.game]) return;
@@ -2083,7 +2084,7 @@ function onlineLobby(){
     ${ONL.retired?`<div class="res bad"><span class="ricon">!</span><div><h3>Te has retirado</h3><p>Esperando a que termine la partida. Podrás jugar la siguiente.</p></div></div>`:""}
     <h3 class="ph">Jugadores <small>${ONL.players.filter(p=>p.on).length}/8</small></h3>
     <ol class="mini-rank">${ONL.players.map((p,i)=>`<li class="${i===ONL.me?"me":""} ${p.on&&!p.ret?"":"off"}"><span>${esc(p.n)}${i===0?" ★":""}${p.ret?" (retirado)":""}</span><b>${p.on?"●":"○"}</b></li>`).join("")}</ol>
-    ${host?`<h3 class="ph">Rondas</h3><div class="seg">${[3,5,10].map(r=>`<button data-r="${r}" class="${r===cfg.rounds?"on":""}">${r}</button>`).join("")}</div><div class="allnone"><span>Juegos</span><button id="gall">Todos</button><button id="gnone">Ninguno</button></div>`:`<p class="rule">Rondas: <b>${cfg.rounds}</b></p>`}
+    ${host?`<h3 class="ph">Rondas</h3><div class="seg">${[3,5,10].map(r=>`<button data-r="${r}" class="${r===cfg.rounds?"on":""}">${r}</button>`).join("")}<input class="rcust ${[3,5,10].includes(cfg.rounds)?"":"on"}" id="rcust" type="number" inputmode="numeric" min="1" max="99" placeholder="Otro" value="${[3,5,10].includes(cfg.rounds)?"":cfg.rounds}"></div><div class="allnone"><span>Juegos</span><button id="gall">Todos</button><button id="gnone">Ninguno</button></div>`:`<p class="rule">Rondas: <b>${cfg.rounds}</b></p>`}
     <h3 class="ph">A ver quién es más rápido</h3><div class="gpick">${SHOUT_G().map(chip).join("")}</div>
     <h3 class="ph">Por turnos <small>uno a uno · si se te acaba el tiempo o pisas una mina, fuera · Mayor o menor: gana la mejor racha</small></h3><div class="gpick">${GAMES.filter(g=>TURNG.includes(g.id)).map(chip).join("")}</div>
     <h3 class="ph">¿Quién da más? <small>pujas por turnos · el siguiente sube o dice «¡Mientes!» · 30 s para escribirlos</small></h3><div class="gpick">${GAMES.filter(g=>BIDG.includes(g.id)).map(chip).join("")}</div>
@@ -2098,6 +2099,7 @@ function onlineLobby(){
   if(host){
     const push=()=>{ store.set("onl-cfg", ONL.cfg); onlBroadcast({t:"lobby", players:onlPublic(), cfg:ONL.cfg}); };
     app.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{ ONL.cfg.rounds=+b.dataset.r; push(); });
+    { const rc=document.getElementById("rcust"); if(rc) rc.onchange=()=>{ const v=Math.max(1,Math.min(99,parseInt(rc.value,10)||0)); if(v){ ONL.cfg.rounds=v; push(); } }; }
     app.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{ const id=b.dataset.g, s=new Set(ONL.cfg.games); s.has(id)?s.delete(id):s.add(id); ONL.cfg.games=[...s]; push(); });
     on("gall",()=>{ ONL.cfg.games=[...app.querySelectorAll("[data-g]")].map(b=>b.dataset.g); push(); });
     on("gnone",()=>{ ONL.cfg.games=[]; push(); });
