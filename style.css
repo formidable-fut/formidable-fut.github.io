@@ -742,3 +742,9 @@ body.inonl #give{display:none!important}
 .allnone{display:flex;align-items:center;gap:8px;margin:18px 0 -4px}
 .allnone span{flex:1;font-family:var(--hf);text-transform:uppercase;font-size:18px}
 .allnone button{border:0;border-radius:999px;padding:7px 14px;font-weight:700;font-size:14px;background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line,rgba(0,0,0,.15))}
+
+.btn.start{background:linear-gradient(180deg,#34c46a,#1f9d4f)!important;color:#fff!important;font-size:17px;min-height:62px;letter-spacing:.04em;box-shadow:0 10px 22px -10px rgba(31,157,79,.8),inset 0 -3px 0 rgba(0,0,0,.18)!important;animation:startp 2.2s ease-in-out infinite}
+.btn.start span{display:inline-block;margin-left:6px;font-size:14px}
+.btn.start:active{transform:scale(.97)}
+.btn.start:disabled{background:var(--soft,#ddd)!important;color:var(--mute,#888)!important;box-shadow:none!important;animation:none;opacity:1}
+@keyframes startp{0%,100%{box-shadow:0 10px 22px -10px rgba(31,157,79,.8),inset 0 -3px 0 rgba(0,0,0,.18)}50%{box-shadow:0 12px 30px -8px rgba(31,157,79,1),inset 0 -3px 0 rgba(0,0,0,.18)}}
