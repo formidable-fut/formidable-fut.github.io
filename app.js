@@ -610,9 +610,9 @@ function chDesc(kind, rng){
   if(kind==="pingpong"){ const sq=CH_SQ.filter(s=>chTopic({k:"sq",c:s[0],y:s[1]}).ans.length>=8).map(s=>({k:"sq",c:s[0],y:s[1]})); const st=Object.keys(CH_ST).map(id=>({k:"st",id})); return pick(rng()<.65?sq:st); }
   // mina: tema sencillo + minas ocultas
   const opts=[...CH_LET().map(l=>({k:"let",l})), ...Object.keys(D.nats).filter(n=>P.filter(p=>p.nat===n).length>=12).map(n=>({k:"nat",n})), ...CK.filter(c=>byClub[c]&&byClub[c].size>=14).map(c=>({k:"club",c}))];
-  const d=wpick(opts, o=>o.k==="let"?1.2:o.k==="nat"?(POP_N.has(o.n)?3:.35):(POP_C.has(o.c)?2.5:.25), rng), T=chTopic(d), k=2+Math.floor(rng()*3), sh=T.ans.slice();
+  const d=wpick(opts, o=>o.k==="let"?1.2:o.k==="nat"?(POP_N.has(o.n)?3:.35):(POP_C.has(o.c)?2.5:.25), rng), T=chTopic(d), k=Math.max(2, Math.round(T.ans.length*(0.3+rng()*0.1))), sh=T.ans.slice(); /* ~35 % del tema son minas */
   for(let j=sh.length-1;j>0;j--){ const x=Math.floor(rng()*(j+1)); [sh[j],sh[x]]=[sh[x],sh[j]]; }
-  d.mines=sh.slice(0,Math.min(k, Math.max(1,sh.length-6))); return d;
+  d.mines=sh.slice(0,Math.min(k, Math.max(1,sh.length-3))); return d;
 }
 const chSearch = (el, kind, onPick, used, desc) => { const u = kind==="letra" || !!(desc&&desc.k==="let");
   return makeSearch(el, qdmUniverse().p.filter(e=>!(u&&e.v.startsWith("x:")) && !(used&&used.has(e.v))), onPick, "Escribe un jugador…", u?3:2, u); };
@@ -1497,7 +1497,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "30.11-zs";
+const APP_V = "30.11-zt";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
