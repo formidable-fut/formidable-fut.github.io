@@ -598,7 +598,7 @@ function chTopic(d){
   else if(d.k==="nat"){ t=`Jugadores de ${(D.nats[d.n]||{}).n||d.n}`; ok=v=>{ const p=P_(v); return !!p && p.nat===d.n; }; }
   else if(d.k==="club"){ t=`Jugadores que hayan pasado por ${clubDe(d.c)}`; ok=v=>{ const p=P_(v); return !!p && p.c.includes(d.c); }; }
   const pool = d.k==="let" ? U.filter(e=>e.v.startsWith("p:")) : U;
-  return {t, ok, ans:pool.filter(e=>ok(e.v)).map(e=>e.v), mines:new Set(d.mines||[]), nm:(d.mines||[]).length};
+  return {t, ok, ans:pool.filter(e=>ok(e.v)).map(e=>e.v), mines:new Set(d.mines||[]), nm:(d.mines||[]).length, hint:d.hint||""};
 }
 const POP_C = new Set(["rma","fcb","atm","mun","mci","liv","ars","che","tot","bay","bvb","juv","int","mil","psg","rom","nap","ben","por","aja","sev","val","new","lev"]);
 const POP_N = new Set(["ESP","ARG","BRA","FRA","ITA","GER","ENG","POR","NED","BEL","URU","CRO"]);
@@ -610,9 +610,20 @@ function chDesc(kind, rng){
   if(kind==="pingpong"){ const sq=CH_SQ.filter(s=>chTopic({k:"sq",c:s[0],y:s[1]}).ans.length>=8).map(s=>({k:"sq",c:s[0],y:s[1]})); const st=Object.keys(CH_ST).map(id=>({k:"st",id})); return pick(rng()<.65?sq:st); }
   // mina: tema sencillo + minas ocultas
   const opts=[...CH_LET().map(l=>({k:"let",l})), ...Object.keys(D.nats).filter(n=>P.filter(p=>p.nat===n).length>=12).map(n=>({k:"nat",n})), ...CK.filter(c=>byClub[c]&&byClub[c].size>=14).map(c=>({k:"club",c}))];
-  const d=wpick(opts, o=>o.k==="let"?1.2:o.k==="nat"?(POP_N.has(o.n)?3:.35):(POP_C.has(o.c)?2.5:.25), rng), T=chTopic(d), k=Math.max(2, Math.round(T.ans.length*(0.3+rng()*0.1))), sh=T.ans.slice(); /* ~35 % del tema son minas */
+  const d=wpick(opts, o=>o.k==="let"?1.2:o.k==="nat"?(POP_N.has(o.n)?3:.35):(POP_C.has(o.c)?2.5:.25), rng), T=chTopic(d), k=Math.max(2, Math.round(T.ans.length*(0.18+rng()*0.04))), sh=T.ans.slice(); /* ~20 % del tema son minas */
   for(let j=sh.length-1;j>0;j--){ const x=Math.floor(rng()*(j+1)); [sh[j],sh[x]]=[sh[x],sh[j]]; }
-  d.mines=sh.slice(0,Math.min(k, Math.max(1,sh.length-3))); return d;
+  d.mines=sh.slice(0,Math.min(k, Math.max(1,sh.length-3)));
+  /* pista sobre las minas: un rasgo que comparten algunas (nunca el propio tema) */
+  const mp=d.mines.map(v=>P[+v.slice(2)]).filter(Boolean), cands=[];
+  const add=(f,txt)=>{ const n=mp.filter(f).length; if(n>=1 && n<mp.length) cands.push({n,txt}); else if(n===mp.length&&n>=2) cands.push({n,txt,all:1}); };
+  if(d.k!=="nat") new Set(mp.map(p=>p.nat)).forEach(n=>add(p=>p.nat===n, c=>`${c===1?"Una mina es":c+" minas son"} de ${D.nats[n].n}`));
+  new Set(mp.flatMap(p=>p.c)).forEach(c=>{ if(d.k==="club"&&c===d.c) return; add(p=>p.c.includes(c), n=>`${n===1?"Una mina jugó":n+" minas jugaron"} en ${clubDe(c)}`); });
+  ["POR","DEF","MED","DEL"].forEach(x=>add(p=>p.pos===x, n=>`${n===1?"Una mina es":n+" minas son"} ${POS[x].toLowerCase()}${n===1?"":"s"}`));
+  add(p=>isActive(p), n=>`${n===1?"Una mina sigue":n+" minas siguen"} en activo`);
+  add(p=>p.g>=300, n=>`${n===1?"Una mina tiene":n+" minas tienen"} 300 goles o más`);
+  const good=cands.filter(c=>c.n>=2&&!c.all), pool=good.length?good:cands.filter(c=>!c.all);
+  if(pool.length){ const h=pool[Math.floor(rng()*pool.length)]; d.hint=h.txt(h.n); }
+  return d;
 }
 const chSearch = (el, kind, onPick, used, desc) => { const u = kind==="letra" || !!(desc&&desc.k==="let");
   return makeSearch(el, qdmUniverse().p.filter(e=>!(u&&e.v.startsWith("x:")) && !(used&&used.has(e.v))), onPick, "Escribe un jugador…", u?3:2, u); };
@@ -634,7 +645,7 @@ function chFx(o){
 /* pantalla común */
 function chView(o){
   return top(CH[o.kind].t, o.pill) + `
-    <div class="board qtop"><p class="qk">${o.kind==="mina"?`El tema · <span class="mn">💣 ${o.T.nm} mina${o.T.nm===1?"":"s"}</span>`:"El tema"}</p><h2 class="qt">${esc(o.T.t)}</h2></div>
+    <div class="board qtop"><p class="qk">${o.kind==="mina"?`El tema · <span class="mn">💣 ${o.T.nm} mina${o.T.nm===1?"":"s"}</span>`:"El tema"}</p><h2 class="qt">${esc(o.T.t)}</h2>${o.T.hint?`<p class="mhint">💡 ${esc(o.T.hint)}</p>`:""}</div>
     ${o.alive?`<div class="chal">${o.alive.map(a=>`<span class="${a.on?"":"out"} ${a.turn?"turn":""} ${a.dead?"dead":""}">${esc(a.n)}</span>`).join("")}</div>`:""}
     ${o.turnName!=null?`<div class="qstart${o.mine?" me":""}">${o.mine?"Te toca, ":"Turno de "}<b>${esc(o.turnName)}</b></div>`:""}
     ${o.over?"":QCLK("qclk")}
@@ -1497,7 +1508,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "30.11-zt";
+const APP_V = "30.11-zu";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
