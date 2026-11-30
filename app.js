@@ -601,18 +601,30 @@ function chDesc(kind, rng){
   for(let j=sh.length-1;j>0;j--){ const x=Math.floor(rng()*(j+1)); [sh[j],sh[x]]=[sh[x],sh[j]]; }
   d.mines=sh.slice(0,Math.min(k, Math.max(1,sh.length-6))); return d;
 }
-const chSearch = (el, kind, onPick, used) => makeSearch(el, qdmUniverse().p.filter(e=>!(kind==="letra"&&e.v.startsWith("x:")) && !(used&&used.has(e.v))), onPick, "Escribe un jugador…", CH[kind].min||2, kind==="letra");
+const chSearch = (el, kind, onPick, used, desc) => { const u = kind==="letra" || !!(desc&&desc.k==="let");
+  return makeSearch(el, qdmUniverse().p.filter(e=>!(u&&e.v.startsWith("x:")) && !(used&&used.has(e.v))), onPick, "Escribe un jugador…", u?3:2, u); };
 const boomFx = html => { let b=document.getElementById("boom"); if(b) b.remove(); b=document.createElement("div"); b.id="boom"; b.innerHTML=`<div class="bm-in">${html}</div>`; document.body.appendChild(b); setTimeout(()=>{ if(b.parentNode) b.remove(); }, 2600); };
-const elimFx = name => onlToastLike(`<b>${esc(name)}</b> eliminado: se le acabó el tiempo`);
 const onlToastLike = html => { let t=document.getElementById("otoast"); if(t) t.remove(); t=document.createElement("div"); t.id="otoast"; t.innerHTML=`<span>${html}</span>`; document.body.appendChild(t); setTimeout(()=>{ if(t.parentNode) t.remove(); }, 3000); };
+/* aviso a pantalla completa: eliminación (rojo, parpadeo) y/o tema nuevo en grande con cuenta atrás de 3 s */
+const CH_HOLD = 3000, CH_FLASH = 1600;
+function chFx(o){
+  let b=document.getElementById("boom"); if(b) b.remove(); clearInterval(window.CHFX);
+  b=document.createElement("div"); b.id="boom"; b.className=(o.bad?"bad":"info")+(o.topic?" wt":"");
+  b.innerHTML=`<div class="bm-in">${o.head?`<span class="bm-h">${o.head}</span>`:""}${o.sub?`<small>${o.sub}</small>`:""}${o.topic?`<p class="bm-k">${o.newT?"Nuevo tema":"El tema"}</p><b class="bm-t">${esc(o.topic)}</b><span class="bm-c">3</span>`:""}</div>`;
+  document.body.appendChild(b);
+  const ms=o.topic?CH_HOLD:CH_FLASH, t0=Date.now();
+  if(o.topic) window.CHFX=setInterval(()=>{ const c=b.querySelector(".bm-c"); const l=Math.ceil((ms-(Date.now()-t0))/1000); if(c) c.textContent=Math.max(1,l); }, 200);
+  setTimeout(()=>{ clearInterval(window.CHFX); if(b.parentNode) b.remove(); }, ms);
+  return ms;
+}
 /* pantalla común */
 function chView(o){
   return top(CH[o.kind].t, o.pill) + `
     <div class="board qtop"><p class="qk">${o.kind==="mina"?`El tema · <span class="mn">💣 ${o.T.nm} mina${o.T.nm===1?"":"s"}</span>`:"El tema"}</p><h2 class="qt">${esc(o.T.t)}</h2></div>
-    ${o.alive?`<div class="chal">${o.alive.map(a=>`<span class="${a.on?"":"out"} ${a.turn?"turn":""}">${esc(a.n)}</span>`).join("")}</div>`:""}
+    ${o.alive?`<div class="chal">${o.alive.map(a=>`<span class="${a.on?"":"out"} ${a.turn?"turn":""} ${a.dead?"dead":""}">${esc(a.n)}</span>`).join("")}</div>`:""}
     ${o.turnName!=null?`<div class="qstart${o.mine?" me":""}">${o.mine?"Te toca, ":"Turno de "}<b>${esc(o.turnName)}</b></div>`:""}
     ${o.over?"":QCLK("qclk")}
-    ${o.canType?`<div id="srch"></div>${o.kind==="letra"?`<p class="cap">Escribe hasta que solo coincida un jugador (p. ej. «Masch» o «Javier Masc»); entonces aparece para elegirlo.</p>`:""}`:""}
+    ${o.canType?`<div id="srch"></div>`:""}
     ${o.miss?`<p class="qmiss">✕ ${esc(o.miss)}</p>`:""}
     <div class="qfound"><p class="qc"><b>${o.used.length}</b> dichos${o.kind==="mina"?"":` · quedan ${Math.max(0,o.T.ans.length-o.used.length-o.T.nm)} en la base`}</p><ul class="qf">${o.used.slice().reverse().map(v=>`<li>${esc(qLabel(v))}</li>`).join("")}</ul></div>`;
 }
@@ -622,54 +634,56 @@ function chainGame(kind){
   let st;
   const newTopic = () => { st.desc=chDesc(kind, Math.random); st.T=chTopic(st.desc); st.used=[]; st.miss=null; };
   const left = () => st.T.ans.filter(v=>!st.used.includes(v)&&!st.T.mines.has(v)).length;
-  const start = () => { st={alive:local?pls.map(()=>true):null, turn:local?Math.floor(Math.random()*pls.length):0, score:0, over:false}; newTopic(); st.end=Date.now()+CH_SEC(kind)*1000; };
+  const arm = hold => { st.hold=Date.now()+hold; st.end=st.hold+CH_SEC(kind)*1000; };
+  const start = () => { st={alive:local?pls.map(()=>true):null, turn:local?Math.floor(Math.random()*pls.length):0, score:0, over:false, dead:-1}; newTopic(); arm(chFx({topic:st.T.t})); };
   const rec = () => store.get("rec:"+id,0);
   const render = () => {
-    const alive = local ? pls.map((p,i)=>({n:p.n, on:st.alive[i], turn:i===st.turn&&!st.over})) : null;
+    const alive = local ? pls.map((p,i)=>({n:p.n, on:st.alive[i], turn:i===st.turn&&!st.over, dead:i===st.dead})) : null;
     app.innerHTML = chView({kind, T:st.T, used:st.used, miss:st.miss, over:st.over, canType:!st.over, alive, turnName:local&&!st.over?pls[st.turn].n:null,
       pill: local?`Ronda <em>${PARTY.r+1}</em>/${PARTY.rounds}`:`Llevas <em>${st.score}</em> · Récord ${rec()}`}) +
       (st.over&&!local?`<div id="res"></div><div class="row" style="margin-top:14px"><button class="btn" id="next">Otra</button></div>`:"");
     bindBack();
-    if(!st.over){ const q=chSearch(document.getElementById("srch"), kind, pick, new Set(st.used)); q.focus(); qdmClock("qclk", st.end, timeUp); }
+    if(!st.over){ const q=chSearch(document.getElementById("srch"), kind, pick, new Set(st.used), st.desc); setTimeout(()=>q.focus(), Math.max(0,st.hold-Date.now())); qdmClock("qclk", st.end, timeUp); }
     else clearInterval(window.QDMT);
     if(st.over&&!local){ const rest=st.T.ans.filter(v=>!st.used.includes(v)&&!st.T.mines.has(v)); document.getElementById("res").innerHTML=resBox(st.win, st.win?"¡Los has dicho todos!":st.why, `${st.score} dicho${st.score===1?"":"s"}.${rest.length?` Faltaban, por ejemplo: ${rest.sort(()=>Math.random()-.5).slice(0,4).map(v=>esc(qLabel(v))).join(", ")}.`:""}`); }
     on("next",()=>{ start(); render(); });
     GAME={id, timeout(){}};
   };
-  const nextTurn = () => { const n=pls.length; for(let k=1;k<=n;k++){ const j=(st.turn+k)%n; if(st.alive[j]){ st.turn=j; break; } } st.end=Date.now()+CH_SEC(kind)*1000; };
+  const nextTurn = () => { const n=pls.length; for(let k=1;k<=n;k++){ const j=(st.turn+k)%n; if(st.alive[j]){ st.turn=j; break; } } };
   const endLocal = (w, why) => { st.over=true; clearInterval(window.QDMT); render(); PARTY.playing=false; award(w); const last=PARTY.r===PARTY.rounds-1;
-    showSheet(w.length?"ok":"bad", `<span class="sh-ic">${w.length?"✓":"✕"}</span><div class="sh-tx"><b>${w.length?`Punto para ${w.map(i=>esc(pls[i].n)).join(" y ")}`:"Nadie puntúa"}</b><small>${esc(why)}</small></div><button class="btn" id="shgo">${last?"Ver clasificación":"Siguiente ronda"}</button>`);
-    document.getElementById("shgo").onclick=nextRound; armNext(); };
+    setTimeout(()=>{ showSheet(w.length?"ok":"bad", `<span class="sh-ic">${w.length?"✓":"✕"}</span><div class="sh-tx"><b>${w.length?`Punto para ${w.map(i=>esc(pls[i].n)).join(" y ")}`:"Nadie puntúa"}</b><small>${esc(why)}</small></div><button class="btn" id="shgo">${last?"Ver clasificación":"Siguiente ronda"}</button>`);
+    document.getElementById("shgo").onclick=nextRound; armNext(); }, CH_FLASH); };
   const aliveIdx = () => pls.map((p,i)=>i).filter(i=>st.alive[i]);
-  const eliminate = (why) => {
-    st.alive[st.turn]=false; const a=aliveIdx();
-    if(a.length<=1) return endLocal(a, a.length?`${pls[a[0]].n} es el último en pie`:why);
-    nextTurn(); render(); };
+  /* alguien cae: en Mina cambia el tema para los que quedan */
+  const kill = (head, sub) => {
+    const i=st.turn; st.alive[i]=false; st.dead=i; const a=aliveIdx();
+    if(a.length<=1){ chFx({bad:true, head, sub}); return endLocal(a, a.length?`${pls[a[0]].n} es el último en pie`:sub); }
+    nextTurn();
+    if(kind==="mina"){ newTopic(); arm(chFx({bad:true, head, sub, topic:st.T.t, newT:true})); }
+    else arm(chFx({bad:true, head, sub}));
+    render();
+  };
   const soloEnd = (win, why) => { st.over=true; st.win=win; st.why=why; if(st.score>rec()) store.set("rec:"+id, st.score); bumpStreak(id, win); render(); };
   const timeUp = () => {
     if(st.over) return;
-    if(!local) return soloEnd(false, "Se acabó el tiempo");
-    const n=pls[st.turn].n; elimFx(n); eliminate(`${n} eliminado`);
+    if(!local){ chFx({bad:true, head:"⏱ ¡Tiempo!"}); return soloEnd(false, "Se acabó el tiempo"); }
+    kill("⏱ ¡Eliminado!", `${esc(pls[st.turn].n)} se ha quedado sin tiempo`);
   };
   const pick = v => {
-    if(st.over) return;
+    if(st.over || Date.now()<st.hold) return;
     if(st.used.includes(v)){ st.miss=`${qLabel(v)} ya se ha dicho`; return render(); }
     if(!st.T.ok(v)){ st.miss=`${qLabel(v)} no vale`; return render(); }
     if(st.T.mines.has(v)){
-      const who=local?pls[st.turn].n:"Tú";
-      boomFx(`<span class="bm-ic">💥</span><b>¡BOOM!</b><small>${esc(who)} ${local?"ha":"has"} pisado una mina: ${esc(qLabel(v))}</small>${local&&aliveIdx().length>2?`<small>Cambia el tema para el resto</small>`:""}`);
-      if(!local) return soloEnd(false, `Mina: ${qLabel(v)}`);
-      st.alive[st.turn]=false; const a=aliveIdx();
-      if(a.length<=1) return endLocal(a, `${pls[st.turn].n} pisó una mina`);
-      newTopic(); nextTurn(); return render();
+      if(!local){ chFx({bad:true, head:"💥 ¡BOOM!", sub:`Has pisado una mina: ${esc(qLabel(v))}`}); return soloEnd(false, `Mina: ${qLabel(v)}`); }
+      return kill("💥 ¡BOOM!", `${esc(pls[st.turn].n)} ha pisado una mina: ${esc(qLabel(v))}`);
     }
-    st.used.push(v); st.miss=null; st.score++;
+    st.used.push(v); st.miss=null; st.score++; st.dead=-1;
     if(left()===0){
       if(!local) return soloEnd(true, "");
-      if(kind==="mina"){ newTopic(); nextTurn(); onlToastLike("Tema agotado: ¡cambio de tema!"); return render(); }
+      if(kind==="mina"){ newTopic(); nextTurn(); arm(chFx({head:"Tema agotado", topic:st.T.t, newT:true})); return render(); }
       return endLocal(aliveIdx(), "No quedan más en la base: punto para los que siguen vivos");
     }
-    if(local) nextTurn(); else st.end=Date.now()+CH_SEC(kind)*1000;
+    if(local) nextTurn(); arm(0);
     render();
   };
   start(); render();
@@ -1414,7 +1428,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "30.11-p";
+const APP_V = "30.11-q";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
@@ -1545,9 +1559,9 @@ function onlNextRound(r){
   if(M.kind==="chain"){
     clearTimeout(ONL.ch&&ONL.ch.to);
     const desc=chDesc(M.sub, Math.random), act=ONL.players.map((p,i)=>i).filter(onlActive);
-    ONL.ch={r, sub:M.sub, desc, T:chTopic(desc), used:[], alive:ONL.players.map((p,i)=>onlActive(i)), turn:act[Math.floor(Math.random()*act.length)], miss:null, ev:null, over:false};
+    ONL.ch={r, sub:M.sub, desc, T:chTopic(desc), used:[], alive:ONL.players.map((p,i)=>onlActive(i)), turn:act[Math.floor(Math.random()*act.length)], miss:null, ev:{k:"start", n:Date.now(), nt:1}, over:false};
     onlBroadcast({t:"round", r, rounds:ONL.cfg.rounds, game, seed, players:onlPublic()});
-    chArm(); return chBroadcast();
+    chArm(CH_HOLD); return chBroadcast();
   }
   if(M.kind==="bid"){
     const T=qdmTopic(mulberry(seed)); clearTimeout(ONL.qdm&&ONL.qdm.to);
@@ -1762,33 +1776,35 @@ function onlineQdm(){
   if(over) onlBarOff(); else onlBarOn(false);
 }
 /* ---- juegos por turnos online (Ping Pong, Letra, Mina): el anfitrión lleva el turno y el reloj ---- */
-const chPub = () => { const c=ONL.ch; return {r:c.r, sub:c.sub, desc:c.desc, used:c.used, alive:c.alive, turn:c.turn, miss:c.miss, ev:c.ev, over:c.over, left:Math.max(0,c.end-Date.now())}; };
+const chPub = () => { const c=ONL.ch; return {r:c.r, sub:c.sub, desc:c.desc, used:c.used, alive:c.alive, turn:c.turn, miss:c.miss, ev:c.ev, over:c.over, left:Math.max(0,c.end-Date.now()), hold:Math.max(0,(c.hold||0)-Date.now())}; };
 function chBroadcast(){ onlBroadcast({t:"ch", c:chPub()}); }
 const chAlive = () => ONL.players.map((p,i)=>i).filter(i=>ONL.ch.alive[i]&&onlActive(i));
-function chArm(){ const c=ONL.ch; clearTimeout(c.to); c.end=Date.now()+CH_SEC(c.sub)*1000; c.to=setTimeout(()=>chTimeUp(), CH_SEC(c.sub)*1000+900); }
-function chNext(){ const c=ONL.ch, n=ONL.players.length; for(let k=1;k<=n;k++){ const j=(c.turn+k)%n; if(c.alive[j]&&onlActive(j)){ c.turn=j; break; } } chArm(); }
+function chArm(hold=0){ const c=ONL.ch; clearTimeout(c.to); c.hold=Date.now()+hold; c.end=c.hold+CH_SEC(c.sub)*1000; c.to=setTimeout(()=>chTimeUp(), hold+CH_SEC(c.sub)*1000+900); }
+function chNext(hold=0){ const c=ONL.ch, n=ONL.players.length; for(let k=1;k<=n;k++){ const j=(c.turn+k)%n; if(c.alive[j]&&onlActive(j)){ c.turn=j; break; } } chArm(hold); }
 function chEnd(w, note){ const c=ONL.ch, R=ONL.round; if(!c||c.over||!R||R.over) return; clearTimeout(c.to); c.over=true; R.over=true; onlAward(w); chBroadcast(); onlBroadcast({t:"end", r:c.r, win:w, note, players:onlPublic(), duel:true}); }
-function chElim(i, ev){ const c=ONL.ch; c.alive[i]=false; c.ev=ev; const a=chAlive(); if(a.length<=1) return chEnd(a, a.length?`${ONL.players[a[0]].n} es el último en pie`:"");
-  if(ev.k==="boom"){ c.desc=chDesc(c.sub, Math.random); c.T=chTopic(c.desc); c.used=[]; }
-  if(c.turn===i) chNext(); chBroadcast(); }
-function chTimeUp(){ const c=ONL.ch; if(!c||c.over) return; chElim(c.turn, {k:"time", by:c.turn, n:Date.now()}); }
+function chElim(i, ev){ const c=ONL.ch; c.alive[i]=false; c.ev=ev; const a=chAlive(); if(a.length<=1){ c.ending=true; clearTimeout(c.to); chBroadcast(); return setTimeout(()=>chEnd(a, a.length?`${ONL.players[a[0]].n} es el último en pie`:""), CH_FLASH); }
+  if(c.sub==="mina"){ c.desc=chDesc(c.sub, Math.random); c.T=chTopic(c.desc); c.used=[]; ev.nt=1; }
+  const hold=ev.nt?CH_HOLD:CH_FLASH;
+  if(c.turn===i) chNext(hold); else chArm(hold); chBroadcast(); }
+function chTimeUp(){ const c=ONL.ch; if(!c||c.over||c.ending) return; chElim(c.turn, {k:"time", by:c.turn, n:Date.now()}); }
 function onlChEvent(i, m){
-  const c=ONL.ch; if(!c||c.over||m.r!==c.r||!onlActive(i)) return;
+  const c=ONL.ch; if(!c||c.over||c.ending||m.r!==c.r||!onlActive(i)) return;
   if(m.t==="chgive"){ if(c.alive[i]) chElim(i, {k:"give", by:i, n:Date.now()}); return; }
   if(m.t!=="chk"||c.turn!==i||typeof m.v!=="string"||m.v.length>64) return;
-  if(Date.now()>c.end+600) return;
+  if(Date.now()>c.end+600||Date.now()<(c.hold||0)-300) return;
   const v=m.v;
   if(c.used.includes(v)){ c.miss={by:i, v, why:"ya se ha dicho"}; return chBroadcast(); }
   if(!c.T.ok(v)){ c.miss={by:i, v, why:"no vale"}; return chBroadcast(); }
   if(c.T.mines.has(v)) return chElim(i, {k:"boom", by:i, v, n:Date.now()});
   c.used.push(v); c.miss=null; c.ev=null;
   if(!c.T.ans.some(x=>!c.used.includes(x)&&!c.T.mines.has(x))){
-    if(c.sub==="mina"){ c.desc=chDesc(c.sub, Math.random); c.T=chTopic(c.desc); c.used=[]; c.ev={k:"new", n:Date.now()}; }
+    if(c.sub==="mina"){ c.desc=chDesc(c.sub, Math.random); c.T=chTopic(c.desc); c.used=[]; c.ev={k:"new", n:Date.now(), nt:1}; chNext(CH_HOLD); return chBroadcast(); }
     else return chEnd(chAlive(), "No quedan más en la base: punto para los que siguen vivos");
   }
   chNext(); chBroadcast();
 }
 function onlChCheck(){ const c=ONL.ch; if(!c||c.over) return; const a=chAlive(); if(a.length<=1) return chEnd(a, a.length?`${ONL.players[a[0]].n} es el último en pie`:""); if(!onlActive(c.turn)) chNext(); chBroadcast(); }
+const chAlive2 = c => c.alive.filter((a,i)=>a&&ONL.players[i]&&ONL.players[i].on&&!ONL.players[i].ret).length;
 function onlineChain(){
   if(!ONL||ONL.kind!=="chain"){ location.hash=ONL?"online-sala":"online"; return; }
   const c=ONL.chState; if(!c){ app.innerHTML=top("…","")+`<p class="wait">Preparando…</p>`; return; }
@@ -1798,15 +1814,17 @@ function onlineChain(){
   const [cb,cf]=CARD_KIT[c.sub]; app.style.setProperty("--cb",cb); app.style.setProperty("--cf",cf);
   app.innerHTML = chView({kind:c.sub, T, used:c.used, over:c.over, canType:mine, mine, turnName:c.over?null:ONL.players[c.turn].n,
     miss:c.miss&&c.miss.by===me?`${qLabel(c.miss.v)} ${c.miss.why}`:null,
-    alive:ONL.players.map((p,i)=>({n:p.n, on:!!c.alive[i]&&p.on&&!p.ret, turn:i===c.turn&&!c.over})), pill:`Ronda <em>${ONL.r+1}</em>/${ONL.rounds}`});
+    alive:ONL.players.map((p,i)=>({n:p.n, on:!!c.alive[i]&&p.on&&!p.ret, turn:i===c.turn&&!c.over, dead:!!(c.ev&&c.ev.by===i&&(c.ev.k==="boom"||c.ev.k==="time"))})), pill:`Ronda <em>${ONL.r+1}</em>/${ONL.rounds}`});
   document.getElementById("back").onclick=()=>{ if(confirm("¿Salir de la sala?")) onlLeave(); };
   const send=m=>{ m.r=c.r; if(ONL.role==="host") onlChEvent(0,m); else onlSend(ONL.conn,m); };
   if(!c.over){ const k=c.r+":"+c.turn+":"+c.used.length+":"+dk.length; if(ONL.chClk!==k){ ONL.chClk=k; ONL.chEnd=Date.now()+c.left; } qdmClock("qclk", ONL.chEnd, null); } else clearInterval(window.QDMT);
-  if(mine){ const s=chSearch(document.getElementById("srch"), c.sub, v=>send({t:"chk", v}), new Set(c.used)); if(keep&&keep.v){ s.value=keep.v; s.dispatchEvent(new Event("input")); } s.focus(); }
-  if(c.ev && c.ev.n!==ONL.chEv){ ONL.chEv=c.ev.n; const who=ONL.players[c.ev.by]?ONL.players[c.ev.by].n:"";
-    if(c.ev.k==="boom") boomFx(`<span class="bm-ic">💥</span><b>¡BOOM!</b><small>${c.ev.by===me?"Has":esc(who)+" ha"} pisado una mina: ${esc(qLabel(c.ev.v))}</small><small>Nuevo tema para el resto</small>`);
-    else if(c.ev.k==="time") onlToastLike(`<b>${esc(who)}</b> eliminado: se le acabó el tiempo`);
-    else if(c.ev.k==="new") onlToastLike("Tema agotado: ¡cambio de tema!"); }
+  if(mine){ const s=chSearch(document.getElementById("srch"), c.sub, v=>send({t:"chk", v}), new Set(c.used), c.desc); if(keep&&keep.v){ s.value=keep.v; s.dispatchEvent(new Event("input")); } s.focus(); }
+  if(c.ev && c.ev.n!==ONL.chEv){ ONL.chEv=c.ev.n; const who=ONL.players[c.ev.by]?esc(ONL.players[c.ev.by].n):"", tp=c.ev.nt&&!c.over&&chAlive2(c)>1?T.t:null;
+    if(c.ev.k==="boom") chFx({bad:true, head:"💥 ¡BOOM!", sub:`${c.ev.by===me?"Has":who+" ha"} pisado una mina: ${esc(qLabel(c.ev.v))}`, topic:tp, newT:true});
+    else if(c.ev.k==="time") chFx({bad:true, head:"⏱ ¡Eliminado!", sub:`${c.ev.by===me?"Te has":who+" se ha"} quedado sin tiempo`, topic:tp, newT:true});
+    else if(c.ev.k==="give") chFx({bad:true, head:"🏳 Se retira", sub:who, topic:tp, newT:true});
+    else if(c.ev.k==="new") chFx({head:"Tema agotado", topic:T.t, newT:true});
+    else if(c.ev.k==="start") chFx({topic:T.t}); }
   if(c.over) onlBarOff(); else onlBarOn(false);
 }
 /* ---- invitado ---- */
