@@ -435,7 +435,7 @@ function qdmLocal(){
   const st={phase:"bid", who:first, n:"", checked:[]};
   const render = () => {
     app.innerHTML = top("¿Quién da más?", `Ronda <em>${PARTY.r+1}</em>/${PARTY.rounds}`) + qdmTopicBox(T) + (st.phase==="bid" ? `
-      <div class="qstart"><small>Empieza hablando</small><b>${esc(pls[first].n)}</b></div>
+      <div class="qstart">¿Cuántos haces, <b>${esc(pls[first].n)}</b>?</div>
       <p class="rule">Empieza <b>${esc(pls[first].n)}</b> diciendo cuántos sabría decir en ${QDM_S} s y seguís en orden. A quien le toca, sube la puja o le dice <b>«¡Mientes!»</b> al anterior, que tendrá que demostrarlo</p>
       <h3 class="ph">¿Quién tiene que demostrarlo?</h3><div class="gpick qwho">${pls.map((p,i)=>`<button data-w="${i}" class="${st.who===i?"on":""}">${esc(p.n)}</button>`).join("")}</div>
       <h3 class="ph">¿Cuántos?</h3><input class="qnum" id="qn" type="number" inputmode="numeric" min="1" max="99" placeholder="0" value="${esc(st.n)}">
@@ -1089,7 +1089,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "30.11-h";
+const APP_V = "30.11-i";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
@@ -1397,10 +1397,10 @@ function onlineQdm(){
   app.innerHTML = top("¿Quién da más?", `Ronda <em>${ONL.r+1}</em>/${ONL.rounds}`) + qdmTopicBox(T) + `
     <ol class="qbids">${q.bids.map((b,k)=>`<li class="${k===q.bids.length-1?"top":""}"><span>${N(b.i)}</span><b>${b.n}</b></li>`).join("")||`<li class="none">Nadie ha pujado aún</li>`}</ol>
     ${q.phase==="bid"?`
-      ${myTurn?`<div class="qstart me"><small>${q.bids.length?"Te toca":"Empiezas tú"}</small><b>${N(me)}</b></div><p class="rule">Te toca. ${last?`Sube la puja de ${N(last.i)} o dile «¡Mientes!».`:`¿Cuántos sabrías decir en ${QDM_S} s?`}${T.full?"":" Solo cuentan los de nuestra base."}</p>
+      ${myTurn?`<div class="qstart me">${q.bids.length?"Te toca, ":"¿Cuántos haces, "}<b>${N(me)}</b>?</div><p class="rule">Te toca. ${last?`Sube la puja de ${N(last.i)} o dile «¡Mientes!».`:`¿Cuántos sabrías decir en ${QDM_S} s?`}${T.full?"":" Solo cuentan los de nuestra base."}</p>
         <div class="qbid"><button class="btn ghost" id="mn">−</button><b id="qn">${Math.min(lo,ONL.qN&&ONL.qN>=lo?ONL.qN:lo, q.max||lo)}</b><button class="btn ghost" id="pl">+</button></div>
         <div class="row" style="margin-top:10px">${lo<=q.max?`<button class="btn" id="bid">Pujar</button>`:""}${canLie?`<button class="btn liar" id="liar">¡Mientes!</button>`:""}</div>`
-      :`<div class="qstart"><small>${q.bids.length?"Le toca a":"Empieza hablando"}</small><b>${N(q.turn)}</b></div><p class="dturn">Sube la puja o dice «¡Mientes!»${q.out.includes(me)?" · te has retirado":""}</p>`}`
+      :`<div class="qstart">${q.bids.length?"Le toca a ":"¿Cuántos haces, "}<b>${N(q.turn)}</b>${q.bids.length?"":"?"}</div><p class="dturn">Sube la puja o dice «¡Mientes!»${q.out.includes(me)?" · te has retirado":""}</p>`}`
     : `<p class="rule">${q.caller!=null?`${N(q.caller)} dice que miente. `:""}<b>${q.bidder===me?"Tú tienes":N(q.bidder)+" tiene"}</b> que decir <b>${q.need}</b> en ${QDM_S} s.</p>
       ${over?"":QCLK("qclk")}
       ${q.bidder===me&&!over?`<div id="srch"></div>${q.miss?`<p class="qmiss">✕ ${esc(qLabel(q.miss))} no cuenta</p>`:""}`:(q.miss&&!over?`<p class="qmiss">✕ ${esc(qLabel(q.miss))} no cuenta</p>`:"")}

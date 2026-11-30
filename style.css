@@ -695,9 +695,9 @@ body.inonl #give{display:none!important}
 .qbids li.none{opacity:.6}
 .btn.liar{background:#d0202f!important;color:#fff!important}
 
-.qstart{display:flex;align-items:baseline;justify-content:center;gap:10px;margin:12px 0 4px;padding:10px 14px;border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--line,rgba(0,0,0,.12))}
+.qstart{display:block;text-align:center;font-size:17px;font-weight:600;margin:12px 0 4px;padding:10px 14px;border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--line,rgba(0,0,0,.12))}
 .qstart small{font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.65}
-.qstart b{font-family:var(--hf);font-weight:400;text-transform:uppercase;font-size:28px;line-height:1;color:#6b3fa0;word-break:break-word}
+.qstart b{font-family:var(--hf);font-weight:400;text-transform:uppercase;font-size:28px;line-height:1;vertical-align:-2px;color:#6b3fa0;word-break:break-word}
 .qstart.me b{color:#2f9a5a}
 [data-theme="dark"] .qstart b{color:#c4a3ee}[data-theme="dark"] .qstart.me b{color:#5fd08d}
 
