@@ -407,7 +407,7 @@ function qdmTopic(rng){
   return fromList("wc");
 }
 const qdmSearch = (el, T, onPick, used, ph) => makeSearch(el, qdmUniverse()[T.ty].filter(e=>!(used&&used.has(e.v))), onPick, ph || (T.ty==="p"?"Escribe un jugador…":T.ty==="n"?"Escribe una selección…":"Escribe un club…"));
-const qdmClock = (el, end, onEnd) => { clearInterval(window.QDMT); const tick=()=>{ const left=Math.max(0,end-Date.now()); const e=document.getElementById(el); if(!e){ clearInterval(window.QDMT); return; } e.querySelector("b").textContent=Math.ceil(left/1000); e.querySelector("i").style.width=(left/(QDM_S*10))+"%"; e.classList.toggle("hurry", left<10000); if(left<=0){ clearInterval(window.QDMT); onEnd&&onEnd(); } }; tick(); window.QDMT=setInterval(tick,200); };
+const qdmClock = (el, end, onEnd, total=QDM_S) => { clearInterval(window.QDMT); const tick=()=>{ const raw=end-Date.now(), left=Math.max(0,Math.min(total*1000, raw)); const e=document.getElementById(el); if(!e){ clearInterval(window.QDMT); return; } e.querySelector("b").textContent=Math.ceil(left/1000); e.querySelector("i").style.width=(left/(total*10))+"%"; e.classList.toggle("hurry", left<10000); if(raw<=0){ clearInterval(window.QDMT); onEnd&&onEnd(); } }; tick(); window.QDMT=setInterval(tick,200); };
 const qdmTopicBox = T => `<div class="board qtop"><p class="qk">El tema</p><h2 class="qt">${esc(T.t)}</h2></div>`;
 const qdmFound = (list, n) => `<div class="qfound"><p class="qc"><b>${list.length}</b>${n?` / ${n}`:""}</p><ul class="qf">${list.map(v=>`<li>${esc(qLabel(v))}</li>`).join("")}</ul></div>`;
 const QCLK = id => `<div class="qclk" id="${id}"><b>${QDM_S}</b><span><i></i></span></div>`;
@@ -647,7 +647,7 @@ function chainGame(kind){
       pill: local?`Ronda <em>${PARTY.r+1}</em>/${PARTY.rounds}`:`Llevas <em>${st.score}</em> · Récord ${rec()}`}) +
       (st.over&&!local?`<div id="res"></div><div class="row" style="margin-top:14px"><button class="btn" id="next">Otra</button></div>`:"");
     bindBack();
-    if(!st.over){ const q=chSearch(document.getElementById("srch"), kind, pick, new Set(st.used), st.desc); setTimeout(()=>q.focus({preventScroll:true}), Math.max(0,st.hold-Date.now())); qdmClock("qclk", st.end, timeUp); }
+    if(!st.over){ const q=chSearch(document.getElementById("srch"), kind, pick, new Set(st.used), st.desc); setTimeout(()=>q.focus({preventScroll:true}), Math.max(0,st.hold-Date.now())); qdmClock("qclk", st.end, timeUp, CH_SEC(kind)); }
     else clearInterval(window.QDMT);
     if(st.over&&!local){ const rest=st.T.ans.filter(v=>!st.used.includes(v)&&!st.T.mines.has(v)); document.getElementById("res").innerHTML=resBox(st.win, st.win?"¡Los has dicho todos!":st.why, `${st.score} dicho${st.score===1?"":"s"}.${rest.length?` Faltaban, por ejemplo: ${rest.sort(()=>Math.random()-.5).slice(0,4).map(v=>esc(qLabel(v))).join(", ")}.`:""}`); }
     on("next",()=>{ start(); render(); });
@@ -1432,7 +1432,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "30.11-t";
+const APP_V = "30.11-u";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
@@ -1821,7 +1821,7 @@ function onlineChain(){
     alive:ONL.players.map((p,i)=>({n:p.n, on:!!c.alive[i]&&p.on&&!p.ret, turn:i===c.turn&&!c.over, dead:!!(c.ev&&c.ev.by===i&&(c.ev.k==="boom"||c.ev.k==="time"))})), pill:`Ronda <em>${ONL.r+1}</em>/${ONL.rounds}`});
   document.getElementById("back").onclick=()=>{ if(confirm("¿Salir de la sala?")) onlLeave(); };
   const send=m=>{ m.r=c.r; if(ONL.role==="host") onlChEvent(0,m); else onlSend(ONL.conn,m); };
-  if(!c.over){ const k=c.r+":"+c.turn+":"+c.used.length+":"+dk.length; if(ONL.chClk!==k){ ONL.chClk=k; ONL.chEnd=Date.now()+c.left; } qdmClock("qclk", ONL.chEnd, null); } else clearInterval(window.QDMT);
+  if(!c.over){ const k=c.r+":"+c.turn+":"+c.used.length+":"+dk.length; if(ONL.chClk!==k){ ONL.chClk=k; ONL.chEnd=Date.now()+c.left; } qdmClock("qclk", ONL.chEnd, null, CH_SEC(c.sub)); } else clearInterval(window.QDMT);
   if(mine){ const s=chSearch(document.getElementById("srch"), c.sub, v=>send({t:"chk", v}), new Set(c.used), c.desc); if(keep&&keep.v){ s.value=keep.v; s.dispatchEvent(new Event("input")); } s.focus({preventScroll:true}); }
   if(c.ev && c.ev.n!==ONL.chEv){ ONL.chEv=c.ev.n; const who=ONL.players[c.ev.by]?esc(ONL.players[c.ev.by].n):"", tp=c.ev.nt&&!c.over&&chAlive2(c)>1?T.t:null;
     if(c.ev.k==="boom"||c.ev.k==="time"||c.ev.k==="give") chFx({bad:true, head:c.ev.by===me?"Has sido <em>ELIMINADO</em>":outH(ONL.players[c.ev.by]?ONL.players[c.ev.by].n:""), topic:tp, newT:true});
