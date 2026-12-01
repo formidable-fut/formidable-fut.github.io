@@ -123,7 +123,7 @@ const playerSearch = (el, onPick, used, noFlag) => makeSearch(el, P.map((p,i)=>(
 const clubSearch = (el, onPick, used) => makeSearch(el, CK.filter(k=>!(used&&used.has(k))).map(k=>({v:k,k:[norm(clubN(k)),...(CLUB_AL[k]||[]).map(norm)],label:clubN(k),side:esc(ligaN(D.clubs[k].l))})), onPick, "Escribe un equipo…");
 
 const streakPill = id => `Racha <em>${store.get("streak:"+id,0)}</em> · Mejor ${store.get("best:"+id,0)}`;
-const bumpStreak = (id, win) => { if(typeof partyResult==="function" && partyResult(id,win)) return; if(typeof onlineResult==="function" && onlineResult(id,win)) return; let s=store.get("streak:"+id,0); s = win ? s+1 : 0; store.set("streak:"+id,s); if(s>store.get("best:"+id,0)) store.set("best:"+id,s); };
+const bumpStreak = (id, win) => { if(typeof mixResult==="function") mixResult(id,win); if(typeof partyResult==="function" && partyResult(id,win)) return; if(typeof onlineResult==="function" && onlineResult(id,win)) return; let s=store.get("streak:"+id,0); s = win ? s+1 : 0; store.set("streak:"+id,s); if(s>store.get("best:"+id,0)) store.set("best:"+id,s); };
 let GAME = {};
 const TO_TXT = "⏱ Se acabó el tiempo";
 const triesList = (tries, why, max, done) => `<ul class="tries">${tries.map(t=>t.i<0?`<li class="to">${TO_TXT}</li>`:`<li class="${t.ok?"ok":""}">${esc(P[t.i].n)}${why&&t.why?` <small>${esc(t.why)}</small>`:""}</li>`).join("")}</ul>`;
@@ -187,6 +187,9 @@ function home(){
   </header>
   <div class="sec"><h2>Juegos</h2><span>Elige y juega</span></div>
   <section class="cards">${GAMES.map(card).join("")}</section>
+  <div class="sec"><h2>Partida mixta</h2><span>1 jugador</span></div>
+  ${mixOn()&&MIX.r<MIX.rounds?`<a class="mp cont" href="#mezcla"><span class="mp-ic">▶</span><span><b>Continuar partida mixta</b><small>Ronda ${MIX.r+1}/${MIX.rounds} · ${esc(partyGame(mixCur()).t)}</small></span></a>`:""}
+  <a class="mp" href="#mezcla"><span class="mp-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 4.8c1.1 1.6 2.3 2.6 4.3 2.6H21M3 17h3.5c2 0 3.2-1 4.3-2.6M13.2 9.6C14.3 8 15.5 7 17.5 7H21M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5"/></svg></span><span><b>Mezcla</b><small>Elige juegos y rondas · salen al azar</small></span><svg class="mp-ar" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
   <div class="sec" id="amigos"><h2>Multijugador</h2><span>Online o en local</span></div>
   ${partyOn()&&PARTY.r<PARTY.rounds?`<a class="mp cont" href="#fiesta-turno"><span class="mp-ic">▶</span><span><b>Continuar partida</b><small>Ronda ${PARTY.r+1}/${PARTY.rounds} · ${esc(curGame().t)}</small></span></a>`:""}
   ${ONL?`<a class="mp cont" href="#online-sala"><span class="mp-ic">▶</span><span><b>Volver a la sala</b><small>Código ${esc(ONL.code)}</small></span></a>`:""}
@@ -1073,12 +1076,12 @@ function exacto(){
         : resBox(false,"Te rendiste", `Una solución posible: ${st.sol.map(i=>`${esc(P[i].n)} (${P[i].g})`).join(" + ")}.`);
     } else playerSearch(document.getElementById("srch"), pick, new Set(st.tries.map(t=>t.i)));
     on("next",()=>{ st=gen(); render(); });
-    on("give",()=>{ st.done=true; st.win=false; render(); });
+    on("give",()=>{ st.done=true; st.win=false; bumpStreak("exacto",false); render(); });
   };
   const pick = i => {
     const g=P[i].g, ok = g<=st.left && g>0;
     st.tries.push({i, ok});
-    if(ok){ st.left-=g; if(st.left===0){ st.done=true; st.win=true; const n=st.tries.filter(t=>t.ok).length; const b=store.get("best:exacto",null); if(!b||n<b) store.set("best:exacto",n); } }
+    if(ok){ st.left-=g; if(st.left===0){ st.done=true; st.win=true; const n=st.tries.filter(t=>t.ok).length; const b=store.get("best:exacto",null); if(!b||n<b) store.set("best:exacto",n); bumpStreak("exacto",true); } }
     render();
   };
   st=gen(); render();
@@ -1485,6 +1488,64 @@ const partyResult = (id, win) => {
   }, 250);
   return true;
 };
+/* ---------- Partida mixta (1 jugador): X rondas de juegos elegidos al azar ---------- */
+let MIX = store.get("mix", null);
+const saveMix = () => store.set("mix", MIX);
+const mixOn = () => !!(MIX && MIX.active);
+const MIXG = () => [...GAMES.filter(g=>g.id!=="reto-1000").map(g=>g.id), ...LRETO];
+const mixHash = id => LRETO.includes(id) ? "reto-1000" : id;
+const mixCur = () => MIX.order[MIX.r];
+function mixGo(){
+  const id=mixCur(); if(LRETO.includes(id)) store.set("reto:lv", LRETO.indexOf(id));
+  MIX.playing=true; saveMix(); const h=mixHash(id);
+  if(location.hash.slice(1)===h) route(); else location.hash=h;
+}
+const mixResult = (id, win) => {
+  if(!mixOn() || !MIX.playing || partyOn()&&PARTY.playing || ONL) return;
+  const cur=mixCur(); if(id!==cur && !(LRETO.includes(cur) && /^reto-/.test(id))) return;
+  MIX.playing=false; MIX.res.push(!!win); saveMix();
+  const last=MIX.r>=MIX.rounds-1, ok=MIX.res.filter(Boolean).length;
+  setTimeout(()=>{ showSheet(win?"ok":"bad", `<span class="sh-ic">${win?"✓":"✕"}</span><div class="sh-tx"><b>${win?"¡Superado!":"Fallado"}</b><small>Ronda ${MIX.r+1}/${MIX.rounds} · llevas ${ok}</small></div><button class="btn" id="shgo">${last?"Ver resultado":"Siguiente ronda"}</button>`);
+    document.getElementById("shgo").onclick=()=>{ sheetOff(); MIX.r++; saveMix(); if(MIX.r>=MIX.rounds) location.hash="mezcla-fin"; else mixGo(); }; }, 900);
+};
+function mixSetup(){
+  const prev = store.get("mix-cfg", {games:MIXG(), rounds:10});
+  let games = new Set(prev.games.filter(id=>MIXG().includes(id))), rounds = prev.rounds;
+  const chip = id => { const g=partyGame(id); return `<button data-g="${id}" class="${games.has(id)?"on":""}" style="--cb:${CARD_KIT[g.kit][0]};--cf:${CARD_KIT[g.kit][1]}">${esc(g.t)}</button>`; };
+  const render = () => {
+    app.innerHTML = top("Partida mixta", "") + `
+      ${mixOn()&&MIX.r<MIX.rounds?`<a class="mp cont" id="mcont" href="javascript:void 0"><span class="mp-ic">▶</span><span><b>Continuar partida</b><small>Ronda ${MIX.r+1}/${MIX.rounds} · ${esc(partyGame(mixCur()).t)}</small></span></a>`:""}
+      <p class="rule">Elige los juegos y cuántas rondas. Te irán saliendo al azar, uno tras otro.</p>
+      <h3 class="ph">Rondas</h3>
+      <div class="seg">${[5,10,20].map(r=>`<button data-r="${r}" class="${r===rounds?"on":""}">${r}</button>`).join("")}<input class="rcust ${[5,10,20].includes(rounds)?"":"on"}" id="rcust" type="number" inputmode="numeric" min="1" max="99" placeholder="XX" value="${[5,10,20].includes(rounds)?"":rounds}"></div>
+      <div class="allnone"><span>Juegos</span><button id="gall">Todos</button><button id="gnone">Ninguno</button></div>
+      <div class="gpick">${MIXG().map(chip).join("")}</div>
+      <div class="row" style="margin-top:18px"><button class="btn start" id="go" ${games.size?"":"disabled"}>Empezar partida <span aria-hidden="true">▶</span></button></div>`;
+    bindBack();
+    on("mcont",()=>mixGo());
+    app.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{ rounds=+b.dataset.r; render(); });
+    { const rc=document.getElementById("rcust"); rc.oninput=()=>{ const v=Math.max(1,Math.min(99,parseInt(rc.value,10)||0)); if(!rc.value) return; rounds=v; rc.classList.add("on"); app.querySelectorAll("[data-r]").forEach(b=>b.classList.remove("on")); }; rc.onchange=()=>{ if(rc.value) render(); }; }
+    app.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{ const id=b.dataset.g; games.has(id)?games.delete(id):games.add(id); render(); });
+    on("gall",()=>{ MIXG().forEach(id=>games.add(id)); render(); });
+    on("gnone",()=>{ games.clear(); render(); });
+    on("go",()=>{ if(!games.size) return; store.set("mix-cfg",{games:[...games], rounds});
+      MIX={active:true, rounds, order:mkOrder([...games], rounds), r:0, res:[], playing:false, lv:store.get("reto:lv",0)}; saveMix(); mixGo(); });
+  };
+  render();
+}
+function mixEnd(){
+  sheetOff();
+  if(!MIX){ location.hash=""; return; }
+  const ok=MIX.res.filter(Boolean).length, n=MIX.res.length;
+  app.innerHTML = top("Partida mixta", "") + `
+    <div class="podium"><p class="t-k">Resultado</p><h2 class="fit"><span class="fit-in">${ok} de ${n}</span></h2><p class="t-k">rondas superadas</p></div>
+    <ol class="rank">${MIX.order.slice(0,n).map((id,k)=>`<li><span class="m">${k+1}</span><span class="n">${esc(partyGame(id).t)}</span><b>${MIX.res[k]?"✓":"✕"}</b></li>`).join("")}</ol>
+    <div class="row" style="margin-top:16px"><button class="btn" id="again">Otra igual</button><button class="btn ghost" id="cfg">Cambiar juegos</button></div>`;
+  bindBack();
+  if(MIX.active){ store.set("reto:lv", MIX.lv||0); MIX.active=false; saveMix(); }
+  on("again",()=>{ const g=[...new Set(MIX.order)]; MIX={active:true, rounds:MIX.rounds, order:mkOrder(g, MIX.rounds), r:0, res:[], playing:false, lv:store.get("reto:lv",0)}; saveMix(); mixGo(); });
+  on("cfg",()=>{ location.hash="mezcla"; });
+}
 function partySetup(){
   const prev = store.get("party-cfg2", {names:["",""], games:[...SHOUT,...DUEL], rounds:5});
   let names = prev.names.slice(), games = new Set(prev.games), rounds = prev.rounds;
@@ -1662,7 +1723,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "01.12-t";
+const APP_V = "01.12-u";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
@@ -2413,7 +2474,7 @@ function onlineEnd(){
   on("again",()=>{ ONL.started=false; ONL.r=-1; ONL.round=null; ONL.duel=null; ONL.players.forEach(p=>{p.s=0;p.h=[];}); onlBroadcast({t:"lobby", players:onlPublic(), cfg:ONL.cfg}); location.hash="online-sala"; });
 }
 
-const ROUTES = {cartas, "online-cartas":onlineCartas, mote, "online-chain":onlineChain, pingpong:()=>chainGame("pingpong"), letra:()=>chainGame("letra"), mina:()=>chainGame("mina"), mm, "online-qdm":onlineQdm, qdm, top5, "online-coop":onlineCoop, online:onlineHome, "online-sala":onlineLobby, "online-duelo":onlineDuel, "online-fin":onlineEnd, fiesta:partySetup, "fiesta-turno":partyTurn, "fiesta-duelo":partyDuel, "fiesta-reto":partyReto, "fiesta-fin":partyEnd, compatriota:()=>pairGame("compatriota"), conexion:()=>pairGame("conexion"), conexion3:()=>pairGame("conexion3"), trayectoria, companeros, "reto-1000":reto, exacto, pistas, impostor, comparador, oculto, cuadricula, colores};
+const ROUTES = {cartas, "online-cartas":onlineCartas, mote, "online-chain":onlineChain, pingpong:()=>chainGame("pingpong"), letra:()=>chainGame("letra"), mina:()=>chainGame("mina"), mm, "online-qdm":onlineQdm, qdm, top5, "online-coop":onlineCoop, online:onlineHome, "online-sala":onlineLobby, "online-duelo":onlineDuel, "online-fin":onlineEnd, fiesta:partySetup, mezcla:mixSetup, "mezcla-fin":mixEnd, "fiesta-turno":partyTurn, "fiesta-duelo":partyDuel, "fiesta-reto":partyReto, "fiesta-fin":partyEnd, compatriota:()=>pairGame("compatriota"), conexion:()=>pairGame("conexion"), conexion3:()=>pairGame("conexion3"), trayectoria, companeros, "reto-1000":reto, exacto, pistas, impostor, comparador, oculto, cuadricula, colores};
 const route = () => { const h=location.hash.slice(1); GAME={}; document.body.classList.remove("chainon"); const inP=(partyOn()&&PARTY.playing&&h===PARTY.order[PARTY.r]) || (ONL&&ONL.game===h&&(ONL.playing||ONL.over)); if(!inP) sheetOff(); document.body.classList.toggle("inparty", !!inP); const inO=!!(ONL&&((h===ONL.game&&(ONL.playing||ONL.over))||h==="online-duelo"||h==="online-coop")); document.body.classList.toggle("inonl", inO); if(!inO&&typeof onlBarOff==="function") onlBarOff(); if(typeof onlGaveBadge==="function") setTimeout(onlGaveBadge,0); window.scrollTo(0,0); app.className = ROUTES[h] ? "wrap game" : "wrap home"; const g=GAMES.find(x=>x.id===h);  app.dataset.game = h||"home"; if(g&&typeof CARD_KIT!=="undefined"){app.style.setProperty("--cb",CARD_KIT[h][0]);app.style.setProperty("--cf",CARD_KIT[h][1]);} app.style.setProperty("--gc", g?g.c:"#3e63dd"); app.style.setProperty("--gcd", g?g.ci:"#46a302"); if(ONL_SEED!=null && ONL && h===ONL.game){ const orig=Math.random; Math.random=mulberry(ONL_SEED); ONL_SEED=null; try{ ROUTES[h](); } finally { Math.random=orig; } } else (ROUTES[h]||home)(); requestAnimationFrame(fitAll); };
 
 fetch("data.json",{cache:"no-cache"}).then(r=>r.json()).then(d=>{
