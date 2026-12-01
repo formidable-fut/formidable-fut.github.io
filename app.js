@@ -466,7 +466,7 @@ function qdmLocal(){
       ${st.phase==="go"?QCLK("qclk"):`<div class="qend">⏱ Tiempo</div>`}
       <div id="srch"></div>${T.full?"":`<p class="cap">Si no aparece, no está en nuestra base: decidid vosotros.</p>`}
       <ul class="tries qchk">${st.checked.slice().reverse().map(c=>`<li class="${c.ok?"ok":""}">${esc(qLabel(c.v))} <small>${c.ok?"Cuenta":"No cuenta"}</small></li>`).join("")}</ul>
-      ${st.phase==="go"?`<div class="row" style="margin-top:14px"><button class="btn ghost" id="qend2">Terminar ronda</button></div>`:""}
+      ${st.phase==="go"?`<div class="row" style="margin-top:14px"><button class="btn qya" id="qya">¡YA!</button><button class="btn ghost" id="qend2">Terminar ronda</button></div>`:""}
       ${st.phase==="end"?`<div class="qask"><b>¿Lo ha conseguido ${esc(pls[st.who].n)}?</b><small>${st.n} en ${QDM_S} s · podéis seguir comprobando arriba</small><div class="row"><button class="btn" id="qy">Sí</button><button class="btn liar" id="qno">No</button></div></div>`:""}`);
     bindBack();
     app.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{ st.who=+b.dataset.w; app.querySelectorAll("[data-w]").forEach(x=>x.classList.toggle("on", x===b)); });
@@ -474,6 +474,7 @@ function qdmLocal(){
     on("go",()=>{ st.n=+st.n; st.phase="go"; st.end=Date.now()+QDM_S*1000; render(); });
     if(st.phase!=="bid") qdmSearch(document.getElementById("srch"), T, v=>{ st.checked.push({v, ok:T.ok(v)}); render(); }, null, "Fact Checker");
     if(st.phase==="go") qdmClock("qclk", st.end, ()=>{ st.phase="end"; render(); });
+    on("qya",()=>{ clearInterval(window.QDMT); st.phase="end"; render(); });
     if(st.phase==="end"){ on("qy",()=>ask(true)); on("qno",()=>ask(false)); }
     on("qend2",()=>askEnd(()=>{ clearInterval(window.QDMT); st.phase="over"; PARTY.playing=false; award([]); const last=PARTY.r===PARTY.rounds-1;
       showSheet("bad", `<span class="sh-ic">✕</span><div class="sh-tx"><b>Nadie puntúa</b><small>Ronda terminada</small></div><button class="btn" id="shgo">${last?"Ver clasificación":"Siguiente ronda"}</button>`); document.getElementById("shgo").onclick=nextRound; armNext(); }));
@@ -1645,7 +1646,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "01.12-o";
+const APP_V = "01.12-p";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
