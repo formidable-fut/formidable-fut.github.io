@@ -1461,7 +1461,7 @@ function partySetup(){
       <div class="plist">${names.map((n,i)=>`<div class="pl"><span class="pn-no">${i+1}</span><input data-i="${i}" maxlength="14" placeholder="Jugador ${i+1}" value="${esc(n)}" autocomplete="off">${names.length>2?`<button class="x" data-x="${i}" aria-label="Quitar">✕</button>`:""}</div>`).join("")}</div>
       ${names.length<8?`<button class="btn ghost addp" id="addp">+ Añadir jugador</button>`:""}
       <h3 class="ph">Rondas</h3>
-      <div class="seg">${[3,5,10].map(r=>`<button data-r="${r}" class="${r===rounds?"on":""}">${r}</button>`).join("")}<input class="rcust ${[3,5,10].includes(rounds)?"":"on"}" id="rcust" type="number" inputmode="numeric" min="1" max="99" placeholder="Otro" value="${[3,5,10].includes(rounds)?"":rounds}"></div>
+      <div class="seg">${[3,5,10].map(r=>`<button data-r="${r}" class="${r===rounds?"on":""}">${r}</button>`).join("")}<input class="rcust ${[3,5,10].includes(rounds)?"":"on"}" id="rcust" type="number" inputmode="numeric" min="1" max="99" placeholder="XX" value="${[3,5,10].includes(rounds)?"":rounds}"></div>
       <div class="allnone"><span>Juegos</span><button id="gall">Todos</button><button id="gnone">Ninguno</button></div>
       <h3 class="ph">En voz alta <small>quien lo sepa, que lo diga y lo escriba</small></h3>
       <div class="gpick">${SHOUT_G().map(chip).join("")}</div>
@@ -1629,7 +1629,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "01.12-m";
+const APP_V = "01.12-n";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
@@ -2322,7 +2322,7 @@ function onlineLobby(){
     ${ONL.retired?`<div class="res bad"><span class="ricon">!</span><div><h3>Te has retirado</h3><p>Esperando a que termine la partida. Podrás jugar la siguiente.</p></div></div>`:""}
     <h3 class="ph">Jugadores <small>${ONL.players.filter(p=>p.on).length}/8</small></h3>
     <ol class="mini-rank">${ONL.players.map((p,i)=>`<li class="${i===ONL.me?"me":""} ${p.on&&!p.ret?"":"off"}"><span>${esc(p.n)}${i===0?" ★":""}${p.ret?" (retirado)":""}</span><b>${p.on?"●":"○"}</b></li>`).join("")}</ol>
-    ${host?`<h3 class="ph">Rondas</h3><div class="seg">${[3,5,10].map(r=>`<button data-r="${r}" class="${r===cfg.rounds?"on":""}">${r}</button>`).join("")}<input class="rcust ${[3,5,10].includes(cfg.rounds)?"":"on"}" id="rcust" type="number" inputmode="numeric" min="1" max="99" placeholder="Otro" value="${[3,5,10].includes(cfg.rounds)?"":cfg.rounds}"></div><div class="allnone"><span>Juegos</span><button id="gall">Todos</button><button id="gnone">Ninguno</button></div>`:`<p class="rule">Rondas: <b>${cfg.rounds}</b></p>`}
+    ${host?`<h3 class="ph">Rondas</h3><div class="seg">${[3,5,10].map(r=>`<button data-r="${r}" class="${r===cfg.rounds?"on":""}">${r}</button>`).join("")}<input class="rcust ${[3,5,10].includes(cfg.rounds)?"":"on"}" id="rcust" type="number" inputmode="numeric" min="1" max="99" placeholder="XX" value="${[3,5,10].includes(cfg.rounds)?"":cfg.rounds}"></div><div class="allnone"><span>Juegos</span><button id="gall">Todos</button><button id="gnone">Ninguno</button></div>`:`<p class="rule">Rondas: <b>${cfg.rounds}</b></p>`}
     <h3 class="ph">A ver quién es más rápido</h3><div class="gpick">${SHOUT_G().map(chip).join("")}</div>
     <h3 class="ph">Por turnos <small>uno a uno · si se te acaba el tiempo o pisas una mina, fuera · Mayor o menor: gana la mejor racha</small></h3><div class="gpick">${GAMES.filter(g=>TURNG.includes(g.id)).map(chip).join("")}</div>
     <h3 class="ph">¿Quién da más? <small>pujas por turnos · el siguiente sube o dice «¡Mientes!» · 30 s para escribirlos</small></h3><div class="gpick">${GAMES.filter(g=>BIDG.includes(g.id)).map(chip).join("")}</div>
