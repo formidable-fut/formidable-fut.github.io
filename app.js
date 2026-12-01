@@ -1010,7 +1010,7 @@ function reto(){
     return {L, pool, k:0, fill:SLOTS.map(()=>null), total:0, cand:null, sel:null}; };
   const deal = () => { st.cand = st.pool.splice(0, st.L.k); st.sel = st.L.k===1 ? st.cand[0] : null; };
   const render = anim => {
-    const L=st.L, id="reto-"+L.t, done = st.k>=SLOTS.length, win = st.total>=L.t;
+    const L=st.L, id="reto-"+L.t, done = st.k>=SLOTS.length||st.gave, win = !st.gave&&st.total>=L.t;
     if(!done && !st.cand) deal();
     const started = st.k>0;
     app.innerHTML = top("Reto "+L.t, streakPill(id)) +
@@ -1021,11 +1021,11 @@ function reto(){
       <div class="bar"><i style="width:${Math.min(100,st.total/L.t*100)}%"></i></div>
       ${!done&&L.k>1?`<div class="opts" id="cand">${st.cand.map(i=>`<button class="opt ${st.sel===i?"ok":""}" data-i="${i}">${esc(P[i].n)}<small>${natTxt(P[i].nat)} · ${POS[P[i].pos]}</small></button>`).join("")}</div>`:""}
       ${!done&&L.k===1?`<p class="cap rk">Jugador ${st.k+1} de ${SLOTS.length} · ¿dónde lo pones?</p>`:""}</div>
-      ${done?resBox(win, win?"¡Reto superado!":"Te quedaste corto", win?`Sumaste ${st.total} goles.`:`Faltaron ${L.t-st.total} goles.`):""}
+      ${done?resBox(win, win?"¡Reto superado!":st.gave?"Te rendiste":"Te quedaste corto", win?`Sumaste ${st.total} goles.`:`Llevabas ${st.total} de ${L.t} goles.`):""}
       <div class="opts" id="slots">${SLOTS.map((s,j)=>{ const f=st.fill[j];
         return f ? `<div class="opt sl sl-${s.k} filled${f.v>0?"":" zero"}${f.n?" new":""}">${slotSym(s.k)}<span class="st">${s.t}</span><b>${f.v}</b><small>${esc(P[f.i].n.split(" ").slice(-1)[0])}</small></div>`
           : `<button class="opt sl sl-${s.k}" data-j="${j}" ${done||st.sel==null?"disabled":""} title="${s.d}">${slotSym(s.k)}<span class="st">${s.t}</span></button>`; }).join("")}</div>
-      ${done&&!onl?`<div class="row" style="margin-top:14px"><button class="btn" id="again">Otra vez</button></div>`:""}`;
+      ${done&&!onl?`<div class="row" style="margin-top:14px"><button class="btn" id="again">Otra vez</button></div>`:""}${!done&&!onl?`<div class="row" style="margin-top:14px"><button class="btn ghost" id="give">Me rindo</button></div>`:""}`;
     bindBack();
     app.querySelectorAll("[data-lv]").forEach(b=>b.onclick=()=>{ lv=+b.dataset.lv; store.set("reto:lv",lv); st=fresh(); render(); });
     app.querySelectorAll("#cand button").forEach(b=>b.onclick=()=>{ st.sel=+b.dataset.i; render(); });
@@ -1038,6 +1038,7 @@ function reto(){
       render({from});
     });
     on("again",()=>{ st=fresh(); render(); });
+    on("give",()=>askSheet("¿Te rindes en este reto?","Me rindo",()=>{ st.gave=true; st.cand=null; st.sel=null; bumpStreak(id,false); render(); }));
     if(anim) countUp(document.getElementById("tot"), anim.from, st.total);
   };
   st=fresh(); render();
@@ -1727,7 +1728,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "01.12-z";
+const APP_V = "02.12-a";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);

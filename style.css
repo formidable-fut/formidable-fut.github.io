@@ -497,7 +497,7 @@ button.xcell:hover{box-shadow:inset 0 0 0 1.5px var(--ink)}
 
 /* multijugador: dentro de una ronda no hay "Siguiente" del juego; al terminar, todo queda bloqueado tras el aviso */
 body.inparty #next, body.inparty .pill{display:none}
-body.inmix #next, body.inmix #again{display:none}
+body.inmix #next, body.inmix #again, body.inmix .seg[aria-label="Objetivo"]{display:none}
 body.pdone #give, body.pdone #srch, body.pdone #next{display:none}
 .sh-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);z-index:-1}
 .sheet{z-index:60}
