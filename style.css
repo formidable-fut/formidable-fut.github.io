@@ -799,3 +799,9 @@ body::before{content:"";position:absolute;top:0;left:0;width:380px;height:380px;
 .cdc .cdv{font-family:var(--hf);font-size:28px;line-height:1;margin-top:2px}
 .cdc.win{background:color-mix(in srgb,#2f9a5a 12%,var(--card));box-shadow:inset 0 0 0 2px #2f9a5a}.cdc.win .cdv{color:#2f9a5a}
 .cdc.win::after{content:"✓";position:absolute;top:6px;right:9px;font-weight:900;color:#2f9a5a;font-size:13px}
+
+#ask{position:fixed;inset:0;z-index:95;display:grid;place-items:center;padding:20px}
+#ask .ask-bg{position:absolute;inset:0;background:rgba(0,0,0,.45);animation:bm .2s ease-out}
+#ask .ask-in{position:relative;width:min(100%,360px);background:var(--card);color:var(--ink);border-radius:22px;padding:22px 18px 18px;text-align:center;box-shadow:0 20px 50px -20px rgba(0,0,0,.6);animation:bmz .25s ease-out}
+#ask p{margin:0 0 16px;font-weight:700;font-size:18px;line-height:1.3}
+#ask .row{gap:8px;flex-wrap:nowrap}#ask .btn{flex:1}

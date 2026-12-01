@@ -475,8 +475,8 @@ function qdmLocal(){
     if(st.phase!=="bid") qdmSearch(document.getElementById("srch"), T, v=>{ st.checked.push({v, ok:T.ok(v)}); render(); }, null, "Fact Checker");
     if(st.phase==="go") qdmClock("qclk", st.end, ()=>{ st.phase="end"; render(); });
     if(st.phase==="end"){ on("qy",()=>ask(true)); on("qno",()=>ask(false)); }
-    on("qend2",()=>{ if(!confirm("¿Terminar la ronda sin puntos?")) return; clearInterval(window.QDMT); st.phase="over"; PARTY.playing=false; award([]); const last=PARTY.r===PARTY.rounds-1;
-      showSheet("bad", `<span class="sh-ic">✕</span><div class="sh-tx"><b>Nadie puntúa</b><small>Ronda terminada</small></div><button class="btn" id="shgo">${last?"Ver clasificación":"Siguiente ronda"}</button>`); document.getElementById("shgo").onclick=nextRound; armNext(); });
+    on("qend2",()=>askEnd(()=>{ clearInterval(window.QDMT); st.phase="over"; PARTY.playing=false; award([]); const last=PARTY.r===PARTY.rounds-1;
+      showSheet("bad", `<span class="sh-ic">✕</span><div class="sh-tx"><b>Nadie puntúa</b><small>Ronda terminada</small></div><button class="btn" id="shgo">${last?"Ver clasificación":"Siguiente ronda"}</button>`); document.getElementById("shgo").onclick=nextRound; armNext(); }));
   };
   const ask = yes => {
     const p=pls[st.who], last=PARTY.r===PARTY.rounds-1, nxt=last?"Ver clasificación":"Siguiente ronda";
@@ -690,7 +690,7 @@ function chainGame(kind){
     if(st.over&&!local){ const rest=st.T.ans.filter(v=>!st.used.includes(v)&&!st.T.mines.has(v)); document.getElementById("res").innerHTML=resBox(st.win, st.win?"¡Los has dicho todos!":st.why, `${st.score} dicho${st.score===1?"":"s"}.${rest.length?` Faltaban, por ejemplo: ${rest.sort(()=>Math.random()-.5).slice(0,4).map(v=>esc(qLabel(v))).join(", ")}.`:""}`); }
     on("next",()=>{ start(); render(); });
     on("chgive",()=>{ if(st.over) return; if(!local){ clearInterval(window.QDMT); return soloEnd(false, "Te has rendido"); } if(Date.now()<st.hold) return; kill(); });
-    on("chend",()=>{ if(!st.over && confirm("¿Terminar la ronda sin puntos?")) endLocal([], "Ronda terminada"); });
+    on("chend",()=>{ if(!st.over) askEnd(()=>{ if(!st.over) endLocal([], "Ronda terminada"); }); });
     GAME={id, timeout(){}};
   };
   const nextTurn = () => { const n=pls.length; for(let k=1;k<=n;k++){ const j=(st.turn+k)%n; if(st.alive[j]){ st.turn=j; break; } } };
@@ -761,8 +761,8 @@ function mm(){
       <div id="res"></div>${st.over&&!local&&!onl?`<div class="row" style="margin-top:14px"><button class="btn" id="next">Otra</button></div>`:""}${local&&!st.over?`<div class="row" style="margin-top:14px"><button class="btn ghost" id="mmend">Terminar ronda</button></div>`:""}`;
     bindBack();
     on("mas",()=>guess(1)); on("menos",()=>guess(-1)); on("next",()=>{ start(); render(); });
-    on("mmend",()=>{ if(st.over||!confirm("¿Terminar la ronda sin puntos?")) return; st.over=true; render(); PARTY.playing=false; award([]); const last=PARTY.r===PARTY.rounds-1;
-      showSheet("bad", `<span class="sh-ic">✕</span><div class="sh-tx"><b>Nadie puntúa</b><small>Ronda terminada</small></div><button class="btn" id="shgo">${last?"Ver clasificación":"Siguiente ronda"}</button>`); document.getElementById("shgo").onclick=nextRound; armNext(); });
+    on("mmend",()=>{ if(st.over) return; askEnd(()=>{ if(st.over) return; st.over=true; render(); PARTY.playing=false; award([]); const last=PARTY.r===PARTY.rounds-1;
+      showSheet("bad", `<span class="sh-ic">✕</span><div class="sh-tx"><b>Nadie puntúa</b><small>Ronda terminada</small></div><button class="btn" id="shgo">${last?"Ver clasificación":"Siguiente ronda"}</button>`); document.getElementById("shgo").onclick=nextRound; armNext(); }); });
     if(st.over&&!local) document.getElementById("res").innerHTML=resBox(st.score>0&&(st.cap||st.score>=rec()), st.cap?"¡Perfecto!":`Racha de ${st.score}`, "");
     GAME={id, timeout(){ if(!st.over&&!st.rev) guess(0); }};
   };
@@ -940,7 +940,7 @@ function cartasLocal(){
       const w=cdWinners(k, st.plays); w.forEach(j=>st.sc[j]++); st.rev={plays:st.plays.slice(), w, k}; render(); });
     on("go",()=>{ clearInterval(window.CDT); st.rev=null; st.plays=[]; st.who=0; st.round++; if(st.round>=CD_N) return finish(); render(); });
     if(st.rev) cdAuto();
-    on("cdend",()=>{ if(confirm("¿Terminar la ronda sin puntos?")) finish(true); });
+    on("cdend",()=>askEnd(()=>finish(true)));
     GAME={id:"cartas", timeout(){}};
   };
   const finish = (abort) => {
@@ -1424,6 +1424,13 @@ const armNext = () => {
 };
 const nextRound = () => { clearInterval(window.LNX); sheetOff(); PARTY.r++; PARTY.playing=false; saveParty(); location.hash = PARTY.r>=PARTY.rounds ? "fiesta-fin" : "fiesta-turno"; };
 const showSheet = (cls, html) => { sheetOff(); document.body.classList.add("pdone"); const d=document.createElement("div"); d.id="sheet"; d.className="sheet "+cls; d.innerHTML=`<div class="sh-bg"></div><div class="sh-in">${html}</div>`; document.body.appendChild(d); return d; };
+/* confirmación dentro de la web (no el aviso del sistema del móvil) */
+const askSheet = (msg, ok, onOk, okCls="") => { let d=document.getElementById("ask"); if(d) d.remove(); d=document.createElement("div"); d.id="ask";
+  d.innerHTML=`<div class="ask-bg"></div><div class="ask-in"><p>${msg}</p><div class="row"><button class="btn ghost" data-a="no">Cancelar</button><button class="btn ${okCls}" data-a="ok">${ok}</button></div></div>`;
+  document.body.appendChild(d); const close=()=>d.remove();
+  d.querySelector('[data-a="no"]').onclick=close; d.querySelector(".ask-bg").onclick=close;
+  d.querySelector('[data-a="ok"]').onclick=()=>{ close(); onOk(); }; };
+const askEnd = fn => askSheet("¿Terminar la ronda sin puntos?", "Terminar ronda", fn, "liar");
 const award = (idxs) => { idxs.forEach(i=>{ PARTY.players[i].s++; }); PARTY.players.forEach((p,i)=>p.h.push(idxs.includes(i)?1:0)); saveParty(); };
 const partyResult = (id, win) => {
   if(!partyOn() || !PARTY.playing || id!==PARTY.order[PARTY.r] || LRETO.includes(id)) return false;
@@ -1622,7 +1629,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "01.12-h";
+const APP_V = "01.12-i";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
@@ -1965,7 +1972,7 @@ function onlineQdm(){
       ${over?"":QCLK("qclk")}
       ${q.bidder===me&&!over?`<div id="srch"></div>${q.miss?`<p class="qmiss">✕ ${esc(qLabel(q.miss))} no cuenta</p>`:""}`:(q.miss&&!over?`<p class="qmiss">✕ ${esc(qLabel(q.miss))} no cuenta</p>`:"")}
       ${qdmFound(q.found, q.need)}`}`;
-  document.getElementById("back").onclick=()=>{ if(confirm("¿Salir de la sala?")) onlLeave(); };
+  document.getElementById("back").onclick=()=>askSheet("¿Salir de la sala?", "Salir", onlLeave, "liar");
   const send=m=>{ m.r=q.r; if(ONL.role==="host") onlQdmEvent(0,m); else onlSend(ONL.conn,m); };
   const nEl=document.getElementById("qn"); let n=nEl?+nEl.textContent:0;
   on("mn",()=>{ n=Math.max(lo,n-1); ONL.qN=n; nEl.textContent=n; });
@@ -2020,7 +2027,7 @@ function onlineChain(){
   app.innerHTML = chView({kind:c.sub, T, used:c.used, over:c.over, canType:mine, mine, canGive:mine, turnName:c.over?null:ONL.players[c.turn].n,
     miss:c.miss&&c.miss.by===me?`${qLabel(c.miss.v)} ${c.miss.why}`:null,
     alive:ONL.players.map((p,i)=>({n:p.n, on:!!c.alive[i]&&p.on&&!p.ret, turn:i===c.turn&&!c.over, dead:!!(c.ev&&c.ev.by===i&&(c.ev.k==="boom"||c.ev.k==="time"))})), pill:`Ronda <em>${ONL.r+1}</em>/${ONL.rounds}`});
-  document.getElementById("back").onclick=()=>{ if(confirm("¿Salir de la sala?")) onlLeave(); };
+  document.getElementById("back").onclick=()=>askSheet("¿Salir de la sala?", "Salir", onlLeave, "liar");
   const send=m=>{ m.r=c.r; if(ONL.role==="host") onlChEvent(0,m); else onlSend(ONL.conn,m); };
   if(!c.over){ const k=c.r+":"+c.turn+":"+c.used.length+":"+dk.length; if(ONL.chClk!==k){ ONL.chClk=k; ONL.chEnd=Date.now()+c.left; } qdmClock("qclk", ONL.chEnd, null, CH_SEC(c.sub)); } else clearInterval(window.QDMT);
   on("chgive",()=>{ document.getElementById("chgive").disabled=true; send({t:"chgive"}); });
@@ -2065,7 +2072,7 @@ function onlineCartas(){
     reveal:c.rev?Object.assign(c.rev.plays.map((i,j)=>({n:N(j), i, win:c.rev.w.includes(j)})).filter((x,j)=>x.i!=null),{k:c.rev.k}):null,
     msg:c.rev?(c.rev.w.length?`Ronda para ${c.rev.w.map(j=>`<b>${esc(N(j))}</b>`).join(" y ")}`:"Nadie puntúa"):(!mine&&!c.over?`Esperando a ${waiting.length?waiting.map(esc).join(", "):"los demás"}…`:null),
     hand:c.over?null:c.hands[me], used:c.used[me]||[], canPick:mine}) + (mine||(!c.rev&&!c.over)?QCLK("qclk"):"");
-  document.getElementById("back").onclick=()=>{ if(confirm("¿Salir de la sala?")) onlLeave(); };
+  document.getElementById("back").onclick=()=>askSheet("¿Salir de la sala?", "Salir", onlLeave, "liar");
   if(!c.rev&&!c.over){ const key=c.r+":"+c.round; if(ONL.cdClk!==key){ ONL.cdClk=key; ONL.cdEnd=Date.now()+c.left; } qdmClock("qclk", ONL.cdEnd, null, CD_SEC); } else clearInterval(window.QDMT);
   app.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{ app.querySelectorAll("[data-c]").forEach(x=>x.disabled=true); const m={t:"cdp", r:c.r, round:c.round, c:+b.dataset.c}; if(ONL.role==="host") onlCdEvent(0,m); else onlSend(ONL.conn,m); });
   if(c.over) onlBarOff(); else onlBarOn(false);
@@ -2138,7 +2145,7 @@ function onlHandle(m, local){
         const b=document.getElementById("shgo"), go=()=>{ clearInterval(ONL.nxT); if(b) b.disabled=true; onlNextRound(ONL.r+1); };
         ONL.nxT=setInterval(()=>{ left--; const c=document.getElementById("cdn"), g=document.getElementById("gcd"); if(c) c.textContent=left; if(g) g.textContent=`${last?"Clasificación":"Siguiente ronda"} en ${Math.max(0,left)}…`; if(left<=0){ clearInterval(ONL.nxT); if(ONL.role==="host") go(); } }, 1000);
         if(b) b.onclick=go;
-        const ab=document.getElementById("abort"); if(ab) ab.onclick=()=>{ clearInterval(ONL.nxT); if(confirm("¿Terminar la partida para todos y volver a la sala?")) onlAbort(); };
+        const ab=document.getElementById("abort"); if(ab) ab.onclick=()=>{ clearInterval(ONL.nxT); askSheet("¿Terminar la partida para todos y volver a la sala?", "Terminar", onlAbort, "liar"); };
         const pz=document.getElementById("pz"); if(pz) pz.onclick=()=>{ clearInterval(ONL.nxT); const c=document.getElementById("cdn"); if(c) c.textContent=""; pz.disabled=true; pz.classList.add("on"); pz.innerHTML=PZ_ICON+"En pausa"; onlBroadcast({t:"pause"}); };
       }, m.duel?600:250);
       break; }
@@ -2220,7 +2227,7 @@ function onlineCoop(){
     <p class="hint">${esc(c.msg||"")}</p>
     <div class="coopsc">${ONL.players.map((p,i)=>p.on?`<span class="${i===ONL.me?"me":""}">${esc(p.n)} <b>${cnt[i]||0}</b></span>`:"").join("")}</div>
     <div id="srch">${!over&&ONL.mySel==null?`<p class="cap">Toca una casilla para rellenarla.</p>`:""}</div>`;
-  document.getElementById("back").onclick=()=>{ if(confirm("¿Salir de la sala?")) onlLeave(); };
+  document.getElementById("back").onclick=()=>askSheet("¿Salir de la sala?", "Salir", onlLeave, "liar");
   const send=m=>{ if(ONL.role==="host"){ if(m.t==="csel") onlCoopSel(0,m.r,m.k); else onlCoopPick(0,m.r,m.k,m.i); } else onlSend(ONL.conn,m); };
   app.querySelectorAll(".xcell[data-k]").forEach(b=>b.onclick=()=>{ const k=+b.dataset.k; ONL.mySel = ONL.mySel===k?null:k; send({t:"csel", r:c.r, k:ONL.mySel==null?-1:ONL.mySel}); onlineCoop(); });
   if(!over && ONL.mySel!=null){ const used=new Set(c.cells.filter(Boolean).map(x=>x.p)); const k=ONL.mySel;
@@ -2265,9 +2272,9 @@ function onlGiveUp(){
 }
 function onlQuit(){
   if(!ONL) return;
-  if(!confirm(ONL.role==="host"?"¿Terminar la partida para todos y volver a la sala?":"¿Abandonar la partida y volver a la sala?")) return;
-  if(ONL.role==="host") return onlAbort();
-  onlFlag(true); onlSend(ONL.conn,{t:"quit"}); ONL.retired=true; ONL.playing=false; onlBarOff(); sheetOff(); location.hash="online-sala";
+  askSheet(ONL.role==="host"?"¿Terminar la partida para todos y volver a la sala?":"¿Abandonar la partida y volver a la sala?", ONL.role==="host"?"Terminar":"Abandonar", ()=>{
+    if(ONL.role==="host") return onlAbort();
+    onlFlag(true); onlSend(ONL.conn,{t:"quit"}); ONL.retired=true; ONL.playing=false; onlBarOff(); sheetOff(); location.hash="online-sala"; }, "liar");
 }
 function onlGaveBadge(){
   let b=document.getElementById("ogave");
@@ -2352,7 +2359,7 @@ function onlineDuel(){
         <ol class="dt">${tr.slice().reverse().map(t=>t.i<0?`<li class="x"><span>⏱ Sin tiempo</span><b>✕</b></li>`:P[t.i]?`<li class="${t.ok?"":"x"}"><span>${esc(P[t.i].n)}</span>${t.ok?`<b>−${P[t.i].g}</b>`:`<b class="ov"><span>${P[t.i].g}</span><i>✕</i></b>`}</li>`:"").join("")}</ol>
       </section>`; }).join("")}</div>
     ${d.over?"":gave?`<p class="dturn">Te has rendido en este duelo</p>`:d.left[me]===0?`<p class="dturn"><b>¡Clavado en ${myT}!</b> Esperando a los demás…</p>`:!mine?`<p class="dturn">Ya no puedes igualar los ${best} intentos. Esperando…</p>`:`<p class="dturn">${best!=null?`Para empatar te quedan <b>${best-myT}</b> intento${best-myT===1?"":"s"}`:`Llevas <b>${myT}</b> intento${myT===1?"":"s"}`}</p><div id="srch"></div>`}`;
-  document.getElementById("back").onclick=()=>{ if(confirm("¿Salir de la sala?")) onlLeave(); };
+  document.getElementById("back").onclick=()=>askSheet("¿Salir de la sala?", "Salir", onlLeave, "liar");
   if(mine){ const q=playerSearch(document.getElementById("srch"), i=>{ if(ONL.role==="host") onlDuelPick(0, d.r, i); else onlSend(ONL.conn,{t:"pick", r:d.r, i}); }, new Set((d.used||[]).flat()));
     if(keep){ q.value=keep.v; q.dispatchEvent(new Event("input")); if(keep.f) q.focus({preventScroll:true}); } }
   if(d.over || !mine) { if(d.over||gave) onlBarOff(); else onlBarOn(false); clearInterval(OT.iv); }
