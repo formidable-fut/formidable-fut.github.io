@@ -1408,6 +1408,23 @@ let PARTY = store.get("party", null);
 if(PARTY && !PARTY.v2) PARTY = null;
 const saveParty = () => store.set("party", PARTY);
 const partyOn = () => PARTY && PARTY.active;
+const famOf = id => /^reto-/.test(id)?"reto":/^cuad-/.test(id)?"cuad":/^conexion/.test(id)?"conexion":id;
+const MODE_GAP = 15;
+function mkOrder(pool, rounds){
+  const fams={}; pool.forEach(id=>(fams[famOf(id)]=fams[famOf(id)]||[]).push(id));
+  const F=Object.keys(fams), multi=f=>fams[f].length>1, last={}, lastId={}, order=[]; let bag=[];
+  const ok=(f,r)=>!multi(f)||last[f]==null||r-last[f]>=MODE_GAP;
+  for(let r=0;r<rounds;r++){
+    if(!bag.length) bag=shuffle(F.slice());
+    let i=bag.findIndex(f=>ok(f,r));
+    if(i<0){ bag=shuffle(F.slice()); i=bag.findIndex(f=>ok(f,r)); }
+    if(i<0){ i=0; bag.forEach((f,k)=>{ if((last[f]??-1)<(last[bag[i]]??-1)) i=k; }); }
+    const f=bag.splice(i,1)[0], ms=fams[f].filter(x=>x!==lastId[f]), id=(ms.length?ms:fams[f])[Math.floor(Math.random()*(ms.length||fams[f].length))];
+    if(multi(f)) bag=bag.filter(x=>x!==f);
+    last[f]=r; lastId[f]=id; order.push(id);
+  }
+  return order;
+}
 const LRETO = ["reto-1000","reto-2000","reto-3000","reto-4000"], BIDG = ["qdm"], TURNG = ["pingpong","letra","mina","mm","cartas"];
 const SHOUT_G = () => SHOUT.map(id=>{ const c=GAMES.find(x=>x.id==="conexion"); return id==="conexion"?{...c,t:"Conexión · 2 equipos"}:id==="conexion3"?{...c,id,t:"Conexión · 3 equipos"}:GAMES.find(x=>x.id===id); }).filter(Boolean);
 const partyGame = id => { if(id==="conexion3") return {...GAMES.find(x=>x.id==="conexion"), id, kit:id, t:"Conexión · 3 equipos"}; if(LRETO.includes(id)){ const g=GAMES.find(x=>x.id==="reto-1000"); const t=LEVELS_1000[LRETO.indexOf(id)].t; return {...g, id, kit:"reto-1000", t:"Reto "+t, s:"Por turnos · gana quien lo supere con más goles"}; } const g=GAMES.find(x=>x.id===id); return g?{...g, kit:id}:null; };
@@ -1486,8 +1503,7 @@ function partySetup(){
     on("go",()=>{
       const pls = names.map((n,i)=>({n:(n.trim()||`Jugador ${i+1}`), s:0, h:[]}));
       store.set("party-cfg2",{names, games:[...games], rounds});
-      const pool=[...games], order=[]; let bag=[];
-      for(let r=0;r<rounds;r++){ if(!bag.length) bag=shuffle(pool.slice()); order.push(bag.pop()); }
+      const order=mkOrder([...games], rounds);
       PARTY={v2:true, active:true, players:pls, rounds, order, r:0, playing:false}; saveParty();
       location.hash="fiesta-turno";
     });
@@ -1611,7 +1627,7 @@ function partyEnd(){
     <ol class="rank">${rk.map(p=>`<li><span class="m">${p.pl<3?`<span class="flag">${medal[p.pl]}</span>`:p.pl+1}</span><span class="n">${esc(p.n)}</span><span class="hs">${p.h.map(x=>`<i class="${x?"y":""}"></i>`).join("")}</span><b>${p.s}</b></li>`).join("")}</ol>
     <div class="row" style="margin-top:16px"><button class="btn" id="again">Revancha</button><button class="btn ghost" id="out">Salir</button></div>`;
   bindBack();
-  on("again",()=>{ PARTY.players.forEach(p=>{p.s=0;p.h=[];}); const pool=[...new Set(PARTY.order)]; let bag=[]; PARTY.order=PARTY.order.map(()=>{ if(!bag.length) bag=shuffle(pool.slice()); return bag.pop(); }); PARTY.r=0; PARTY.active=true; PARTY.playing=false; saveParty(); location.hash="fiesta-turno"; });
+  on("again",()=>{ PARTY.players.forEach(p=>{p.s=0;p.h=[];}); PARTY.order=mkOrder([...new Set(PARTY.order)], PARTY.order.length); PARTY.r=0; PARTY.active=true; PARTY.playing=false; saveParty(); location.hash="fiesta-turno"; });
   on("out",()=>{ PARTY=null; store.set("party",null); location.hash=""; });
   PARTY.active=false; saveParty();
 }
@@ -1629,7 +1645,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "01.12-n";
+const APP_V = "01.12-o";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
@@ -1744,7 +1760,7 @@ function onlHostRecv(conn, m){
 function onlStart(){
   if(!ONL||ONL.role!=="host") return;
   const pool=ONL.cfg.games.slice(); if(!pool.length) return;
-  let bag=[]; ONL.order=[]; for(let r=0;r<ONL.cfg.rounds;r++){ if(!bag.length) bag=shuffle(pool.slice()); ONL.order.push(bag.pop()); }
+  ONL.order=mkOrder(pool, ONL.cfg.rounds);
   ONL.started=true; ONL.players.forEach(p=>{p.s=0;p.h=[];});
   onlNextRound(0);
 }
