@@ -528,7 +528,7 @@ function top5(){
   const id="top5", local=partyOn()&&PARTY.playing&&PARTY.order[PARTY.r]===id;
   const onl=typeof ONL!=="undefined"&&ONL&&ONL.kind==="t5"&&(ONL.playing||!ONL.over);
   let st;
-  const gen = () => { const S=t5Topic(T5[Math.floor(Math.random()*T5.length)]); return {S, slots:Array(5).fill(null), tries:[], fails:0, done:false, tally:{}, ask:null}; };
+  const gen = () => { const S=t5Topic(T5[Math.floor(Math.random()*T5.length)]); return {S, slots:Array(5).fill(null), tries:[], fails:0, done:false, tally:{}, ask:null, buzz:null, lock:[]}; };
   const lim = () => local ? 999 : 3;
   const filled = () => st.slots.filter(x=>x!=null).length;
   const prog = () => { if(onl && typeof onlSendProg==="function") onlSendProg({filled:filled(), left:Math.max(0,3-st.fails), done:!!st.done}); };
@@ -540,17 +540,22 @@ function top5(){
       return `<li><span class="tn">${k+1}</span><b>····</b></li>`; }).join("");
     app.innerHTML = top("Top 5", local?`Ronda <em>${PARTY.r+1}</em>/${PARTY.rounds}`:streakPill(id)) + `
       <div class="board qtop"><p class="qk">Top 5</p><h2 class="qt">${esc(S.t)}</h2></div>
-      <p class="rule">${local?"Decid en voz alta los que sepáis; si vale, tocad quién lo ha dicho. Gana quien más acierte.":`Di los 5. ${lim()>3?"":"<b>3 fallos</b> como mucho. "}Si hay empate en el 5º puesto, vale cualquiera de ellos.`}</p>
+      <p class="rule">${local?"Pulsa tu nombre antes que nadie y escribe tu respuesta. Si fallas, no puedes volver a pulsar hasta que fallen los demás; si aciertas, sigues pudiendo pulsar. Gana quien más acierte.":`Di los 5. ${lim()>3?"":"<b>3 fallos</b> como mucho. "}Si hay empate en el 5º puesto, vale cualquiera de ellos.`}</p>
       <ol class="trl t5l">${rows}</ol>
       <div id="res"></div>
       ${st.ask!=null?`<div class="qask"><b>¿Quién ha dicho ${esc(S.label(S.top[st.ask.j]))}?</b><div class="who">${pls.map((p,i)=>`<button data-w="${i}">${esc(p.n)}</button>`).join("")}</div></div>`:""}
-      ${!st.done&&st.ask==null?`<div id="srch"></div>`:""}${st.miss?`<p class="qmiss">✕ ${esc(st.miss)}</p>`:""}
+      ${local&&!st.done&&st.buzz==null?`<div class="t5bz">${pls.map((p,i)=>`<button data-bz="${i}" ${st.lock.includes(i)?"disabled":""}>${esc(p.n)}</button>`).join("")}</div>`:""}
+      ${local&&!st.done&&st.buzz!=null?`<div class="qstart">Responde <b>${esc(pls[st.buzz].n)}</b></div>`:""}
+      ${!st.done&&st.ask==null&&(!local||st.buzz!=null)?`<div id="srch"></div>`:""}
+      ${local&&!st.done&&st.buzz!=null?`<div class="row" style="margin-top:10px"><button class="btn liar" id="bzno">No lo sé · Fallo</button></div>`:""}${st.miss?`<p class="qmiss">✕ ${esc(st.miss)}</p>`:""}
       ${!local&&!st.done?`<p class="cap">Fallos: ${st.fails}/3</p>`:""}
       ${local&&Object.keys(st.tally).length?`<ol class="mini-rank">${pls.map((p,i)=>`<li><span>${esc(p.n)}</span><b>${st.tally[i]||0}</b></li>`).join("")}</ol>`:""}
       <div class="row" style="margin-top:14px">${st.done?(local||onl?"":`<button class="btn" id="next">Siguiente</button>`):`<button class="btn ghost" id="give">${local?"Terminar ronda":"Me rindo"}</button>`}</div>`;
     bindBack();
     if(st.done&&!local) document.getElementById("res").innerHTML=resBox(st.win, st.win?"¡Top 5 completo!":`${filled()} de 5`, "");
-    if(!st.done&&st.ask==null){ const used=new Set(); const q=qdmSearch(document.getElementById("srch"), {ty:S.ty}, pick, used); }
+    if(!st.done&&st.ask==null&&(!local||st.buzz!=null)){ const used=new Set(); const q=qdmSearch(document.getElementById("srch"), {ty:S.ty}, pick, used); if(local) q.focus({preventScroll:true}); }
+    app.querySelectorAll("[data-bz]").forEach(b=>b.onclick=()=>{ const i=+b.dataset.bz; if(st.lock.includes(i)) return; st.buzz=i; st.miss=null; render(); });
+    on("bzno",()=>bzFail(null));
     app.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{ const w=+b.dataset.w; st.tally[w]=(st.tally[w]||0)+1; st.who=st.who||{}; st.who[st.ask.k]=w; st.ask=null; if(filled()>=5) return finish(true); render(); });
     on("next",()=>{ st=gen(); render(); });
     on("give",()=>finish(false));
@@ -563,8 +568,15 @@ function top5(){
       showSheet(w.length?"ok":"bad", `<span class="sh-ic">${w.length?"✓":"✕"}</span><div class="sh-tx"><b>${w.length?`Punto para ${w.map(i=>esc(pls[i].n)).join(" y ")}`:"Nadie puntúa"}</b><small>${filled()} de 5 entre todos</small></div><button class="btn" id="shgo">${last?"Ver clasificación":"Siguiente ronda"}</button>`);
       document.getElementById("shgo").onclick=nextRound; armNext(); return; }
   };
+  const bzFail = msg => { const i=st.buzz; st.buzz=null; st.miss=msg?`${PARTY.players[i].n}: ${msg}`:`${PARTY.players[i].n} falla`; if(!st.lock.includes(i)) st.lock.push(i); if(st.lock.length>=PARTY.players.length) st.lock=[]; render(); };
   const pick = v => {
     const S=st.S, j=S.idx(v), lab=qLabel(v);
+    if(local){ if(st.buzz==null) return; const i=st.buzz;
+      if(j>=0 && st.slots.includes(j)) return bzFail(`${lab} ya estaba`);
+      const k = j>=0 ? t5Place(S, st.slots, j) : -1;
+      if(k<0) return bzFail(j>=0?`${lab} está empatado y ese puesto ya está`:`${lab} no está en el top 5`);
+      st.slots[k]=j; st.tally[i]=(st.tally[i]||0)+1; st.who=st.who||{}; st.who[k]=i; st.buzz=null; st.miss=null;
+      if(filled()>=5) return finish(true); return render(); }
     if(j>=0 && st.slots.includes(j)){ st.miss=`${lab} ya está`; return render(); }
     const k = j>=0 ? t5Place(S, st.slots, j) : -1;
     if(j>=0 && k<0){ st.miss=`${lab} está empatado, pero ese puesto ya lo tienes`; return render(); }
@@ -1650,7 +1662,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "01.12-s";
+const APP_V = "01.12-t";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);

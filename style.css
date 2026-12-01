@@ -684,6 +684,10 @@ body.inonl #give{display:none!important}
 .qclk.hurry b{color:#d0202f}.qclk.hurry i{background:#d0202f}
 .qend{font-family:var(--hf);font-size:30px;text-transform:uppercase;text-align:center;margin:12px 0;color:#d0202f}
 .qmiss{margin:8px 0 0;color:#d0202f;font-weight:700}
+.t5bz{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.t5bz button{min-height:72px;border:0;border-radius:20px;background:var(--cb,#a3284f);color:var(--cf,#fff);font:800 17px var(--ui);text-transform:uppercase;box-shadow:0 6px 0 rgba(0,0,0,.18);transition:transform .08s}
+.t5bz button:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.t5bz button:disabled{opacity:.3;box-shadow:none}
 .qmiss.okc{color:#1f9d4f}
 .row.chv{margin:14px 0;gap:10px}
 .btn.chya{flex:2;min-height:84px;background:#1f9d4f!important;color:#fff!important;font-size:24px;letter-spacing:.05em;border-radius:24px}
