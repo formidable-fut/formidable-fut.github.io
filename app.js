@@ -662,7 +662,7 @@ function chFx(o){
 function chView(o){
   return top(CH[o.kind].t, o.pill) + `
     <div class="board qtop"><p class="qk">${o.kind==="mina"?`El tema · <span class="mn">💣 ${o.T.nm} mina${o.T.nm===1?"":"s"}</span>`:"El tema"}</p><h2 class="qt">${esc(o.T.t)}</h2>${o.T.hint?`<p class="mhint">💡 ${esc(o.T.hint)}</p>`:""}</div>
-    ${o.alive?`<div class="chal">${o.alive.map(a=>`<span class="${a.on?"":"out"} ${a.turn?"turn":""} ${a.dead?"dead":""}">${esc(a.n)}</span>`).join("")}</div>`:""}
+    ${o.alive?`<div class="chal">${o.alive.map(a=>`<span class="${a.on?"":"out"} ${a.turn?"now":""} ${a.dead?"dead":""}">${esc(a.n)}</span>`).join("")}</div>`:""}
     ${o.turnName!=null?`<div class="qstart${o.mine?" me":""}">${o.mine?"Te toca, ":"Turno de "}<b>${esc(o.turnName)}</b></div>`:""}
     ${o.over?"":QCLK("qclk")}
     ${o.canType?`<div id="srch"></div>`:""}
@@ -753,7 +753,7 @@ function mm(){
   const render = () => {
     const q=st.seq[st.k], rv=st.rev;
     app.innerHTML = top("Mayor o menor", local?`Ronda <em>${PARTY.r+1}</em>/${PARTY.rounds}`:`Racha <em>${st.score}</em> · Récord ${rec()}`) + `
-      ${local?`<div class="chal">${pls.map((p,i)=>`<span class="${st.alive[i]?"":"out"} ${i===st.turn&&!st.over?"turn":""}">${esc(p.n)}</span>`).join("")}</div>${st.over?"":`<div class="qstart">Turno de <b>${esc(pls[st.turn].n)}</b></div>`}`:""}
+      ${local?`<div class="chal">${pls.map((p,i)=>`<span class="${st.alive[i]?"":"out"} ${i===st.turn&&!st.over?"now":""}">${esc(p.n)}</span>`).join("")}</div>${st.over?"":`<div class="qstart">Turno de <b>${esc(pls[st.turn].n)}</b></div>`}`:""}
       <div class="mmq"><small>¿El segundo tiene más o menos…</small><b>${esc(q.t)}</b></div>
       <div class="mm">${card(q.a,q.k,true)}<span class="amp">vs</span>${card(q.b,q.k,!!rv||st.over)}</div>
       ${rv?`<p class="mmr ${rv.ok?"ok":"ko"}">${rv.ok?"✓ ¡Bien!":"✕ Fallo"}</p>`:""}
@@ -883,10 +883,10 @@ function cdView(o){
   const cur=o.cats[o.round];
   return top("Players vs", o.pill) + `
     <div class="cdcats">${o.cats.map((k,j)=>`<span class="${j<o.round?"done":j===o.round?"on":""}">${esc(cdCat(k).t)}</span>`).join("")}</div>
-    ${o.score?`<div class="chal">${o.score.map(x=>`<span class="${x.me?"turn":""}">${esc(x.n)} <b>${x.s}</b></span>`).join("")}</div>`:""}
+    ${o.score?`<div class="chal">${o.score.map(x=>`<span class="${x.me?"now":""}">${esc(x.n)} <b>${x.s}</b></span>`).join("")}</div>`:""}
     ${cur&&!o.over?`<div class="mmq"><small>Ronda ${o.round+1} de ${CD_N} · gana quien tenga más…</small><b>${esc(cdCat(cur).t)}</b></div>`:""}
     ${o.msg?`<div class="qstart">${o.msg}</div>`:""}
-    ${o.reveal?`<div class="cdrev">${o.reveal.map(x=>`<div class="cdc ${x.win?"win":""}"><div><small>${esc(x.n)}</small><b>${x.i==null?"—":esc(P[x.i].n)}</b></div><span class="cv">${x.i==null?"—":esc(cdShow(o.reveal.k||cur,x.i))}</span></div>`).join("")}</div>`:""}
+    ${o.reveal?`<div class="cdrev">${o.reveal.map(x=>`<div class="cdc ${x.win?"win":""}"><small>${esc(x.n)}</small><b>${x.i==null?"—":esc(P[x.i].n)}</b><span class="cv">${x.i==null?"—":esc(cdShow(o.reveal.k||cur,x.i))}</span></div>`).join("")}</div>`:""}
     ${o.btn?`<div class="row" style="margin-top:12px">${o.btn}</div>`:""}
     ${o.hand?`<p class="cap">${o.canPick?"Elige la carta que juegas en este tema (cada carta solo se usa una vez):":"Tus cartas:"}</p>
       <div class="cdhand">${o.hand.map(i=>{ const u=o.used.includes(i); return `<button class="cdcard ${u?"used":""}" data-c="${i}" ${u||!o.canPick?"disabled":""}><span class="flag">${(D.nats[P[i].nat]||{}).f||""}</span><b>${esc(P[i].n)}</b><small>${POS[P[i].pos]}</small></button>`; }).join("")}</div>`:""}
@@ -1622,7 +1622,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "01.12-e";
+const APP_V = "01.12-f";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);

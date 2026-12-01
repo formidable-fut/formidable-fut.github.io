@@ -714,7 +714,7 @@ body.inonl #give{display:none!important}
 
 .chal{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
 .chal span{padding:5px 11px;border-radius:999px;background:var(--card);font-weight:700;font-size:14px;box-shadow:inset 0 0 0 1.5px var(--line,rgba(0,0,0,.12))}
-.chal span.turn{box-shadow:inset 0 0 0 2px #6b3fa0;color:#6b3fa0}
+.chal span.now{box-shadow:inset 0 0 0 2px #6b3fa0;color:#6b3fa0}
 .chal span.out{opacity:.45;text-decoration:line-through}
 .qtop .mn{letter-spacing:0;text-transform:none;font-weight:700}
 #boom{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:rgba(208,32,47,.92);animation:bm .25s ease-out;pointer-events:none}
@@ -792,9 +792,10 @@ body::before{content:"";position:absolute;top:0;left:0;width:380px;height:380px;
 .cdcard:active{transform:scale(.97)}
 .cdcard.used{opacity:.35;box-shadow:inset 0 0 0 1.5px var(--line,rgba(0,0,0,.12));text-decoration:line-through}
 .cdcard:disabled:not(.used){cursor:default;box-shadow:inset 0 0 0 1.5px var(--line,rgba(0,0,0,.12))}
-.cdrev{display:flex;flex-direction:column;gap:6px;margin-top:10px}
-.cdc{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border-radius:14px;padding:8px 12px;box-shadow:inset 0 0 0 1.5px var(--line,rgba(0,0,0,.12))}
-.cdc small{display:block;font-weight:700;font-size:12px;opacity:.65}
-.cdc b{display:block;font-size:15px;line-height:1.15}
-.cdc .cv{font-family:var(--hf);font-size:24px;line-height:1;white-space:nowrap}
-.cdc.win{box-shadow:inset 0 0 0 2.5px #2f9a5a}.cdc.win .cv{color:#2f9a5a}
+.cdrev{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-top:10px}
+.cdc{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:3px;background:var(--card);border-radius:16px;padding:10px 8px;box-shadow:inset 0 0 0 1.5px var(--line,rgba(0,0,0,.12))}
+.cdc small{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.6}
+.cdc b{font-size:14px;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cdc .cv{font-family:var(--hf);font-size:28px;line-height:1;margin-top:2px}
+.cdc.win{background:color-mix(in srgb,#2f9a5a 12%,var(--card));box-shadow:inset 0 0 0 2px #2f9a5a}.cdc.win .cv{color:#2f9a5a}
+.cdc.win::after{content:"✓";position:absolute;top:6px;right:9px;font-weight:900;color:#2f9a5a;font-size:13px}
