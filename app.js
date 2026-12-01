@@ -46,7 +46,7 @@ const GAMES = [
   {id:"colores", c:"#1688c9", s:"Adivina el equipo", ci:"#ffffff", t:"Colores", d:"Uno o dos colores: di un equipo que se identifique con ellos.", ic:"col"},
   {id:"comparador", c:"#0d8f86", s:"Atributo a atributo", ci:"#ffffff", t:"Comparador", d:"Cada intento revela lo que comparte con el jugador secreto.", ic:"cmp"},
   {id:"mm", c:"#1f6f8b", s:"¿Más o menos?", ci:"#ffffff", t:"Mayor o menor", d:"Dos jugadores y una estadística. ¿El segundo tiene más o menos que el primero?", ic:"updown"},
-  {id:"cartas", c:"#0e7a6f", s:"5 cartas, 5 temas", ci:"#ffffff", t:"Cartas", d:"Te tocan 5 futbolistas. En cada tema juegas uno: gana quien tenga más. Cada carta, una sola vez.", ic:"cards"},
+  {id:"cartas", c:"#0e7a6f", s:"5 cartas, 5 temas", ci:"#ffffff", t:"Players vs", d:"Te tocan 5 futbolistas. En cada tema juegas uno: gana quien tenga más. Cada carta, una sola vez.", ic:"cards"},
   {id:"letra", c:"#7a5c00", s:"Empiezan por…", ci:"#ffffff", t:"Letra", d:"Sale una letra: di jugadores que empiecen por ella (nombre o apellido por el que se le conoce).", ic:"abc"},
   {id:"pingpong", c:"#1d7a4a", s:"Por turnos, 30 s", ci:"#ffffff", t:"Ping Pong", d:"Un equipo histórico o una lista. Por turnos, di un jugador; si se te acaba el tiempo, fuera.", ic:"pp"},
   {id:"mina", c:"#3b3b3b", s:"Cuidado dónde pisas", ci:"#ffffff", t:"Mina", d:"Un tema con jugadores prohibidos escondidos. Por turnos; si dices una mina, ¡boom!", ic:"mine"},
@@ -881,7 +881,7 @@ const cdWinners = (k, plays) => { const vs=plays.map(i=>i==null?-Infinity:cdCat(
 const cdCpuPick = (hand, used, k, rng=Math.random) => { const av=hand.filter(i=>!used.includes(i)).sort((a,b)=>cdCat(k).v(P[b])-cdCat(k).v(P[a])); return rng()<.7||av.length<2?av[0]:av[1+Math.floor(rng()*(av.length-1))]; };
 function cdView(o){
   const cur=o.cats[o.round];
-  return top("Cartas", o.pill) + `
+  return top("Players vs", o.pill) + `
     <div class="cdcats">${o.cats.map((k,j)=>`<span class="${j<o.round?"done":j===o.round?"on":""}">${esc(cdCat(k).t)}</span>`).join("")}</div>
     ${o.score?`<div class="chal">${o.score.map(x=>`<span class="${x.me?"turn":""}">${esc(x.n)} <b>${x.s}</b></span>`).join("")}</div>`:""}
     ${cur&&!o.over?`<div class="mmq"><small>Ronda ${o.round+1} de ${CD_N} · gana quien tenga más…</small><b>${esc(cdCat(cur).t)}</b></div>`:""}
@@ -1622,7 +1622,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "01.12-d";
+const APP_V = "01.12-e";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
@@ -1659,7 +1659,7 @@ const OG = (()=>{ const m={};
   m.top5={route:"top5", kind:"t5", t:"Top 5", kit:"top5"};
   ["pingpong","letra","mina"].forEach(id=>m[id]={route:"online-chain", kind:"chain", sub:id, t:CH[id].t, kit:id});
   m.mm={route:"mm", kind:"mmr", t:"Mayor o menor", kit:"mm"};
-  m.cartas={route:"online-cartas", kind:"cards", t:"Cartas", kit:"cartas"};
+  m.cartas={route:"online-cartas", kind:"cards", t:"Players vs", kit:"cartas"};
   RETO_OG.forEach((id,lv)=>m[id]={route:"reto-1000", kind:"reto", lv, t:"Reto "+LEVELS_1000[lv].t, chip:String(LEVELS_1000[lv].t), kit:"reto-1000"});
   m["cuad-vs"]={route:"cuadricula", kind:"cvs", t:"Cuadrícula VS", chip:"VS", kit:"cuadricula"};
   m["cuad-coop"]={route:"online-coop", kind:"coop", t:"Cuadrícula Coop", chip:"Coop", kit:"cuadricula"};
@@ -2055,7 +2055,7 @@ function onlCdEvent(i, m){
 function onlCdCheck(){ const c=ONL.cd; if(!c||c.over) return; if(!c.rev && ONL.players.every((p,j)=>!onlActive(j)||c.plays[j]!=null)) return cdResolve(); cdBroadcast(); }
 function onlineCartas(){
   if(!ONL||ONL.kind!=="cards"){ location.hash=ONL?"online-sala":"online"; return; }
-  const c=ONL.cdState; if(!c){ app.innerHTML=top("Cartas","")+`<p class="wait">Repartiendo…</p>`; return; }
+  const c=ONL.cdState; if(!c){ app.innerHTML=top("Players vs","")+`<p class="wait">Repartiendo…</p>`; return; }
   const me=ONL.me, k=c.cats[c.round], N=j=>(ONL.players[j]||{n:"?"}).n;
   const [cb,cf]=CARD_KIT.cartas; app.style.setProperty("--cb",cb); app.style.setProperty("--cf",cf);
   const mine=!c.rev&&!c.over&&!c.picked[me];
