@@ -1498,11 +1498,14 @@ const mixHash = id => LRETO.includes(id) ? "reto-1000" : id;
 const mixCur = () => MIX.order[MIX.r];
 function mixGo(){
   const id=mixCur(); if(LRETO.includes(id)) store.set("reto:lv", LRETO.indexOf(id));
+  if(partyOn()&&PARTY.playing){ PARTY.playing=false; saveParty(); }
   MIX.playing=true; saveMix(); const h=mixHash(id);
   if(location.hash.slice(1)===h) route(); else location.hash=h;
 }
 const mixResult = (id, win) => {
-  if(!mixOn() || !MIX.playing || partyOn()&&PARTY.playing || ONL) return;
+  if(!mixOn() || !MIX.playing || location.hash.slice(1)!==mixHash(mixCur())) return;
+  if(partyOn()&&PARTY.playing&&PARTY.order[PARTY.r]===id) return;
+  if(typeof ONL!=="undefined"&&ONL&&ONL.game===id&&(ONL.playing||!ONL.over)) return;
   const cur=mixCur(); if(id!==cur && !(LRETO.includes(cur) && /^reto-/.test(id))) return;
   MIX.playing=false; MIX.res.push(!!win); saveMix();
   const last=MIX.r>=MIX.rounds-1, ok=MIX.res.filter(Boolean).length;
@@ -1724,7 +1727,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "01.12-v";
+const APP_V = "01.12-w";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
