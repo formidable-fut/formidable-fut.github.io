@@ -173,7 +173,7 @@ const SUN='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-wid
 const MOON='<svg viewBox="0 0 20 20" fill="currentColor"><path d="M16.5 12.6A7 7 0 0 1 7.4 3.5a7 7 0 1 0 9.1 9.1z"/></svg>';
 const theme = () => document.documentElement.dataset.theme;
 const modeBtn = () => `<button class="mode" id="mode" aria-label="Cambiar modo día/noche">${theme()==="dark"?SUN+"Día":MOON+"Noche"}</button>`;
-document.addEventListener("click", e => { const m=e.target.closest&&e.target.closest("#tomp"); if(m){ const t=document.getElementById("amigos"); if(t) t.scrollIntoView({behavior:"smooth",block:"start"}); return; } const b=e.target.closest&&e.target.closest("#mode"); if(!b) return; const t=theme()==="dark"?"light":"dark"; document.documentElement.dataset.theme=t; store.set("theme",t); b.outerHTML=modeBtn(); });
+document.addEventListener("click", e => { const m=e.target.closest&&e.target.closest("#tomp,#tomix"); if(m){ const t=document.getElementById(m.id==="tomix"?"mixta":"amigos"); if(t) t.scrollIntoView({behavior:"smooth",block:"start"}); return; } const b=e.target.closest&&e.target.closest("#mode"); if(!b) return; const t=theme()==="dark"?"light":"dark"; document.documentElement.dataset.theme=t; store.set("theme",t); b.outerHTML=modeBtn(); });
 function home(){
   const arr='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const card=(g,k)=>{ const [cb,cf,tg]=CARD_KIT[g.id], st=store.get("streak:"+g.id,0);
@@ -183,11 +183,12 @@ function home(){
     <div class="row"><span>Minijuegos de fútbol · 25/26</span>${modeBtn()}</div>
     <h1 class="fit fill"><span class="fit-in">Formidable<i></i></span></h1>
     <nav class="dots" aria-label="Ir a un juego">${GAMES.map(g=>`<a href="#${g.id}" aria-label="${esc(g.t)}" style="--cb:${CARD_KIT[g.id][0]};--cf:${CARD_KIT[g.id][1]}"><svg viewBox="0 0 48 48">${ICONS[g.ic]}</svg></a>`).join("")}</nav>
+    <button class="mpbtn" id="tomix"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 4.8c1.1 1.6 2.3 2.6 4.3 2.6H21M3 17h3.5c2 0 3.2-1 4.3-2.6M13.2 9.6C14.3 8 15.5 7 17.5 7H21M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5"/></svg>Partida mixta<span>1 jugador</span><svg class="dn2" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M5 11l5 5 5-5"/></svg></button>
     <button class="mpbtn" id="tomp"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5M14.5 14.6c.8-.4 1.6-.6 2.5-.6 2.4 0 4.1 1.4 4.6 4"/></svg>Jugar con amigos<span>Online · Local</span><svg class="dn2" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M5 11l5 5 5-5"/></svg></button>
   </header>
   <div class="sec"><h2>Juegos</h2><span>Elige y juega</span></div>
   <section class="cards">${GAMES.map(card).join("")}</section>
-  <div class="sec"><h2>Partida mixta</h2><span>1 jugador</span></div>
+  <div class="sec" id="mixta"><h2>Partida mixta</h2><span>1 jugador</span></div>
   ${mixOn()&&MIX.r<MIX.rounds?`<a class="mp cont" href="#mezcla"><span class="mp-ic">▶</span><span><b>Continuar partida mixta</b><small>Ronda ${MIX.r+1}/${MIX.rounds} · ${esc(partyGame(mixCur()).t)}</small></span></a>`:""}
   <a class="mp" href="#mezcla"><span class="mp-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 4.8c1.1 1.6 2.3 2.6 4.3 2.6H21M3 17h3.5c2 0 3.2-1 4.3-2.6M13.2 9.6C14.3 8 15.5 7 17.5 7H21M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5"/></svg></span><span><b>Mezcla</b><small>Elige juegos y rondas · salen al azar</small></span><svg class="mp-ar" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
   <div class="sec" id="amigos"><h2>Multijugador</h2><span>Online o en local</span></div>
@@ -1723,7 +1724,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "01.12-u";
+const APP_V = "01.12-v";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
