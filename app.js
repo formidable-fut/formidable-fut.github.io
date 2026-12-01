@@ -892,8 +892,8 @@ function cdView(o){
       <div class="cdhand">${o.hand.map(i=>{ const u=o.used.includes(i); return `<button class="cdcard ${u?"used":""}" data-c="${i}" ${u||!o.canPick?"disabled":""}><span class="flag">${(D.nats[P[i].nat]||{}).f||""}</span><b>${esc(P[i].n)}</b><small>${POS[P[i].pos]}</small></button>`; }).join("")}</div>`:""}
     ${o.over?`<div id="res"></div>`:""}`;
 }
-/* cuenta atrás de 5 s en el botón de «Siguiente tema» */
-const cdAuto = () => { clearInterval(window.CDT); const b=document.getElementById("go"); if(!b) return; const base=b.textContent; let n=5; b.textContent=`${base} (${n})`;
+/* cuenta atrás de 7 s en el botón de «Siguiente tema» */
+const cdAuto = () => { clearInterval(window.CDT); const b=document.getElementById("go"); if(!b) return; const base=b.textContent; let n=7; b.textContent=`${base} (${n})`;
   window.CDT=setInterval(()=>{ const x=document.getElementById("go"); if(!x){ clearInterval(window.CDT); return; } n--; if(n<=0){ clearInterval(window.CDT); x.click(); } else x.textContent=`${base} (${n})`; }, 1000); };
 function cartas(){
   const id="cartas", local=partyOn()&&PARTY.playing&&PARTY.order[PARTY.r]===id;
@@ -1622,7 +1622,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "01.12-f";
+const APP_V = "01.12-g";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
