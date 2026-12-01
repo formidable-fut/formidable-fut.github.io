@@ -1069,7 +1069,7 @@ function exacto(){
       ${!st.done&&st.left>0?`<p class="hint">${exactN?`En la base hay ${exactN} jugador${exactN===1?"":"es"} con exactamente ${st.left} goles.`:`Nadie en la base tiene exactamente ${st.left} goles: necesitarás más de uno.`}</p>`:""}
       <div class="bar" style="margin-top:12px"><i style="width:${100-st.left/st.target*100}%"></i></div></div>
       <div id="res"></div><div id="srch"></div>
-      <ul class="tries">${st.tries.slice().reverse().map(t=>`<li class="${t.ok?"ok":""}">${esc(P[t.i].n)} <small>${t.ok?`−${P[t.i].g} goles`:(P[t.i].g===0?"0 goles: no resta nada":`${P[t.i].g} goles: te pasas`)}</small></li>`).join("")}</ul>
+      <ul class="tries">${st.tries.slice().reverse().map(t=>`<li class="${t.ok?"ok":""}">${esc(P[t.i].n)} <small>${t.ok?`−${P[t.i].g} goles`:(P[t.i].g===0?"0 goles: no resta nada":`<b class="ov"><span>${P[t.i].g} goles: te pasas</span><i>no cuenta</i></b>`)}</small></li>`).join("")}</ul>
       <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Nuevo número</button>`:`<button class="btn ghost" id="give">Me rindo</button>`}</div>`;
     bindBack();
     if(st.done){
@@ -1727,7 +1727,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "01.12-y";
+const APP_V = "01.12-z";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);

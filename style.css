@@ -557,6 +557,14 @@ body.inonl #give{display:none!important}
 .dt li:first-child b.ov i{animation:ovB 2.2s both}
 .dt li:not(:first-child) b.ov span{opacity:0}
 .dt li:not(:first-child) b.ov i{opacity:1}
+.tries li b.ov{position:relative;display:inline-grid;justify-items:end;font-weight:inherit}
+.tries li b.ov>*{grid-area:1/1}
+.tries li b.ov span{color:var(--bad)}
+.tries li b.ov i{font-style:normal;opacity:0}
+.tries li:first-child b.ov span{animation:ovA 2.2s both}
+.tries li:first-child b.ov i{animation:ovB 2.2s both}
+.tries li:not(:first-child) b.ov span{opacity:0}
+.tries li:not(:first-child) b.ov i{opacity:1}
 @keyframes ovA{0%,85%{opacity:1}100%{opacity:0}}
 @keyframes ovB{0%,85%{opacity:0}100%{opacity:1}}
 .tries li.to{color:var(--mute)}
