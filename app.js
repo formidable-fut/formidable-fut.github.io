@@ -706,7 +706,7 @@ function chainGame(kind){
     if(!st.over&&voice){ makeSearch(document.getElementById("srch"), qdmUniverse()[st.T.ty].filter(e=>!e.v.startsWith("x:")), v=>{ st.chk={v, ok:st.T.ok(v)}; render(); }, "Fact Checker", kind==="letra"||st.desc&&st.desc.k==="let"?3:2, kind==="letra"||!!(st.desc&&st.desc.k==="let")); qdmClock("qclk", st.end, timeUp, CH_SEC(kind)); }
     else if(!st.over){ const q=chSearch(document.getElementById("srch"), kind, pick, new Set(st.used), st.desc, st.T.ty); setTimeout(()=>q.focus({preventScroll:true}), Math.max(0,st.hold-Date.now())); qdmClock("qclk", st.end, timeUp, CH_SEC(kind)); }
     else clearInterval(window.QDMT);
-    if(st.over&&!local){ const rest=st.T.ans.filter(v=>!st.used.includes(v)&&!st.T.mines.has(v)); document.getElementById("res").innerHTML=resBox(st.win, st.win?"¡Los has dicho todos!":st.why, `${st.score} dicho${st.score===1?"":"s"}.${rest.length?` Faltaban, por ejemplo: ${rest.sort(()=>Math.random()-.5).slice(0,4).map(v=>esc(qLabel(v))).join(", ")}.`:""}`); }
+    if(st.over&&!local){ const rest=st.T.ans.filter(v=>!st.used.includes(v)&&!st.T.mines.has(v)); document.getElementById("res").innerHTML=resBox(st.win, st.win?"¡Los has dicho todos!":st.why, `${st.score} dicho${st.score===1?"":"s"}.${kind==="mina"&&st.T.mines.size?` Minas prohibidas: ${[...st.T.mines].map(v=>esc(qLabel(v))).join(", ")}.`:rest.length?` Faltaban, por ejemplo: ${rest.sort(()=>Math.random()-.5).slice(0,4).map(v=>esc(qLabel(v))).join(", ")}.`:""}`); }
     on("next",()=>{ start(); render(); });
     on("chya",()=>{ if(st.over||Date.now()<st.hold) return; st.said++; st.chk=null; st.dead=-1; nextTurn(); arm(0); render(); });
     on("chrep",()=>{ if(st.over||Date.now()<st.hold) return; st.chk=null; kill("Repetido"); });
@@ -1727,7 +1727,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "01.12-x";
+const APP_V = "01.12-y";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
