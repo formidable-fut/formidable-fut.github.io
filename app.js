@@ -597,8 +597,13 @@ function chTopic(d){
   else if(d.k==="let"){ t=`Jugadores que empiecen por la ${d.l}`; const l=d.l.toLowerCase(); ok=v=>{ const p=P_(v); return !!p && chInitials(p.n).includes(l); }; }
   else if(d.k==="nat"){ t=`Jugadores de ${(D.nats[d.n]||{}).n||d.n}`; ok=v=>{ const p=P_(v); return !!p && p.nat===d.n; }; }
   else if(d.k==="club"){ t=`Jugadores que hayan pasado por ${clubDe(d.c)}`; ok=v=>{ const p=P_(v); return !!p && p.c.includes(d.c); }; }
+  else if(d.k==="ql"){ /* listas cerradas: campeones de Europa, del Mundial, de la Euro… (equipos o selecciones) */
+    const L=QL[d.id], set=new Set(L.l), UU=qdmUniverse()[L.ty]; const okq=v=>set.has(v.slice(2));
+    return {t:L.t, ty:L.ty, ok:okq, ans:UU.filter(e=>okq(e.v)).map(e=>e.v), mines:new Set(), nm:0, hint:""}; }
+  else if(d.k==="qd"){ /* temas de «¿Quién da más?», reproducibles con su semilla */
+    const T=qdmTopic(mulberry(d.s)); return {...T, mines:new Set(), nm:0, hint:""}; }
   const pool = d.k==="let" ? U.filter(e=>e.v.startsWith("p:")) : U;
-  return {t, ok, ans:pool.filter(e=>ok(e.v)).map(e=>e.v), mines:new Set(d.mines||[]), nm:(d.mines||[]).length, hint:d.hint||""};
+  return {t, ty:"p", ok, ans:pool.filter(e=>ok(e.v)).map(e=>e.v), mines:new Set(d.mines||[]), nm:(d.mines||[]).length, hint:d.hint||""};
 }
 const POP_C = new Set(["rma","fcb","atm","mun","mci","liv","ars","che","tot","bay","bvb","juv","int","mil","psg","rom","nap","ben","por","aja","sev","val","new","lev"]);
 const POP_N = new Set(["ESP","ARG","BRA","FRA","ITA","GER","ENG","POR","NED","BEL","URU","CRO"]);
@@ -607,7 +612,16 @@ const CH_LET = () => "ABCDEFGHIJKLMNOPRSTVWZ".split("").filter(l=>chTopic({k:"le
 function chDesc(kind, rng){
   const pick=a=>a[Math.floor(rng()*a.length)];
   if(kind==="letra") return {k:"let", l:pick(CH_LET())};
-  if(kind==="pingpong"){ const sq=CH_SQ.filter(s=>chTopic({k:"sq",c:s[0],y:s[1]}).ans.length>=8).map(s=>({k:"sq",c:s[0],y:s[1]})); const st=Object.keys(CH_ST).map(id=>({k:"st",id})); return pick(rng()<.65?sq:st); }
+  if(kind==="pingpong"){
+    const sq=CH_SQ.filter(s=>chTopic({k:"sq",c:s[0],y:s[1]}).ans.length>=8).map(s=>({k:"sq",c:s[0],y:s[1]})), st=Object.keys(CH_ST).map(id=>({k:"st",id}));
+    const ql=["wc","euro","ca","afr","fin","big","ucl","liga","prem"].map(id=>({k:"ql",id}));
+    const x=rng();
+    if(x<.35) return pick(sq);            /* plantillas históricas */
+    if(x<.55) return pick(st);            /* campeones del Mundo y Balón de Oro */
+    if(x<.75) return pick(ql);            /* campeones: clubes y selecciones */
+    for(let n=0;n<20;n++){ const d={k:"qd", s:Math.floor(rng()*1e9)}; if(chTopic(d).ans.length>=8) return d; }  /* temas variados: nacionalidad en un club, dos clubes, goleadores… */
+    return pick(sq);
+  }
   // mina: tema sencillo + minas ocultas
   const opts=[...CH_LET().map(l=>({k:"let",l})), ...Object.keys(D.nats).filter(n=>P.filter(p=>p.nat===n).length>=12).map(n=>({k:"nat",n})), ...CK.filter(c=>byClub[c]&&byClub[c].size>=14).map(c=>({k:"club",c}))];
   const d=wpick(opts, o=>o.k==="let"?1.2:o.k==="nat"?(POP_N.has(o.n)?3:.35):(POP_C.has(o.c)?2.5:.25), rng), T=chTopic(d), k=Math.max(2, Math.round(T.ans.length*(0.18+rng()*0.04))), sh=T.ans.slice(); /* ~20 % del tema son minas */
@@ -625,8 +639,8 @@ function chDesc(kind, rng){
   if(pool.length){ const h=pool[Math.floor(rng()*pool.length)]; d.hint=h.txt(h.n); }
   return d;
 }
-const chSearch = (el, kind, onPick, used, desc) => { const u = kind==="letra" || !!(desc&&desc.k==="let");
-  return makeSearch(el, qdmUniverse().p.filter(e=>!(u&&e.v.startsWith("x:")) && !(used&&used.has(e.v))), onPick, "Escribe un jugador…", u?3:2, u); };
+const chSearch = (el, kind, onPick, used, desc, ty="p") => { const u = kind==="letra" || !!(desc&&desc.k==="let");
+  return makeSearch(el, qdmUniverse()[ty].filter(e=>!(u&&e.v.startsWith("x:")) && !(used&&used.has(e.v))), onPick, ty==="p"?"Escribe un jugador…":ty==="n"?"Escribe una selección…":"Escribe un club…", u?3:2, u); };
 const boomFx = html => { let b=document.getElementById("boom"); if(b) b.remove(); b=document.createElement("div"); b.id="boom"; b.innerHTML=`<div class="bm-in">${html}</div>`; document.body.appendChild(b); setTimeout(()=>{ if(b.parentNode) b.remove(); }, 2600); };
 const onlToastLike = html => { let t=document.getElementById("otoast"); if(t) t.remove(); t=document.createElement("div"); t.id="otoast"; t.innerHTML=`<span>${html}</span>`; document.body.appendChild(t); setTimeout(()=>{ if(t.parentNode) t.remove(); }, 3000); };
 /* aviso a pantalla completa: eliminación (rojo, parpadeo) y/o tema nuevo en grande con cuenta atrás de 3 s */
@@ -669,7 +683,7 @@ function chainGame(kind){
       pill: local?`Ronda <em>${PARTY.r+1}</em>/${PARTY.rounds}`:`Llevas <em>${st.score}</em> · Récord ${rec()}`}) +
       (st.over&&!local?`<div id="res"></div><div class="row" style="margin-top:14px"><button class="btn" id="next">Otra</button></div>`:"");
     bindBack();
-    if(!st.over){ const q=chSearch(document.getElementById("srch"), kind, pick, new Set(st.used), st.desc); setTimeout(()=>q.focus({preventScroll:true}), Math.max(0,st.hold-Date.now())); qdmClock("qclk", st.end, timeUp, CH_SEC(kind)); }
+    if(!st.over){ const q=chSearch(document.getElementById("srch"), kind, pick, new Set(st.used), st.desc, st.T.ty); setTimeout(()=>q.focus({preventScroll:true}), Math.max(0,st.hold-Date.now())); qdmClock("qclk", st.end, timeUp, CH_SEC(kind)); }
     else clearInterval(window.QDMT);
     if(st.over&&!local){ const rest=st.T.ans.filter(v=>!st.used.includes(v)&&!st.T.mines.has(v)); document.getElementById("res").innerHTML=resBox(st.win, st.win?"¡Los has dicho todos!":st.why, `${st.score} dicho${st.score===1?"":"s"}.${rest.length?` Faltaban, por ejemplo: ${rest.sort(()=>Math.random()-.5).slice(0,4).map(v=>esc(qLabel(v))).join(", ")}.`:""}`); }
     on("next",()=>{ start(); render(); });
@@ -1509,7 +1523,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "30.11-zw";
+const APP_V = "01.12-a";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
@@ -1901,7 +1915,7 @@ function onlineChain(){
   const send=m=>{ m.r=c.r; if(ONL.role==="host") onlChEvent(0,m); else onlSend(ONL.conn,m); };
   if(!c.over){ const k=c.r+":"+c.turn+":"+c.used.length+":"+dk.length; if(ONL.chClk!==k){ ONL.chClk=k; ONL.chEnd=Date.now()+c.left; } qdmClock("qclk", ONL.chEnd, null, CH_SEC(c.sub)); } else clearInterval(window.QDMT);
   on("chgive",()=>{ document.getElementById("chgive").disabled=true; send({t:"chgive"}); });
-  if(mine){ const s=chSearch(document.getElementById("srch"), c.sub, v=>send({t:"chk", v}), new Set(c.used), c.desc); if(keep&&keep.v){ s.value=keep.v; s.dispatchEvent(new Event("input")); } s.focus({preventScroll:true}); }
+  if(mine){ const s=chSearch(document.getElementById("srch"), c.sub, v=>send({t:"chk", v}), new Set(c.used), c.desc, T.ty); if(keep&&keep.v){ s.value=keep.v; s.dispatchEvent(new Event("input")); } s.focus({preventScroll:true}); }
   if(c.ev && c.ev.n!==ONL.chEv){ ONL.chEv=c.ev.n; const who=ONL.players[c.ev.by]?esc(ONL.players[c.ev.by].n):"", tp=c.ev.nt&&!c.over&&chAlive2(c)>1?T.t:null;
     if(c.ev.k==="boom"||c.ev.k==="time"||c.ev.k==="give") chFx({bad:true, head:c.ev.by===me?"Has sido <em>ELIMINADO</em>":outH(ONL.players[c.ev.by]?ONL.players[c.ev.by].n:""), topic:tp, newT:true});
     else if(c.ev.k==="new") chFx({head:"Tema agotado", topic:T.t, newT:true});
