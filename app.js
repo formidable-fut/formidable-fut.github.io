@@ -886,12 +886,15 @@ function cdView(o){
     ${o.score?`<div class="chal">${o.score.map(x=>`<span class="${x.me?"turn":""}">${esc(x.n)} <b>${x.s}</b></span>`).join("")}</div>`:""}
     ${cur&&!o.over?`<div class="mmq"><small>Ronda ${o.round+1} de ${CD_N} · gana quien tenga más…</small><b>${esc(cdCat(cur).t)}</b></div>`:""}
     ${o.msg?`<div class="qstart">${o.msg}</div>`:""}
-    ${o.reveal?`<div class="cdrev">${o.reveal.map(x=>`<div class="cdc ${x.win?"win":""}"><small>${esc(x.n)}</small><b>${x.i==null?"—":esc(P[x.i].n)}</b><span class="cv">${x.i==null?"sin carta":esc(cdShow(o.reveal.k||cur,x.i))}</span></div>`).join("")}</div>`:""}
+    ${o.reveal?`<div class="cdrev">${o.reveal.map(x=>`<div class="cdc ${x.win?"win":""}"><div><small>${esc(x.n)}</small><b>${x.i==null?"—":esc(P[x.i].n)}</b></div><span class="cv">${x.i==null?"—":esc(cdShow(o.reveal.k||cur,x.i))}</span></div>`).join("")}</div>`:""}
+    ${o.btn?`<div class="row" style="margin-top:12px">${o.btn}</div>`:""}
     ${o.hand?`<p class="cap">${o.canPick?"Elige la carta que juegas en este tema (cada carta solo se usa una vez):":"Tus cartas:"}</p>
       <div class="cdhand">${o.hand.map(i=>{ const u=o.used.includes(i); return `<button class="cdcard ${u?"used":""}" data-c="${i}" ${u||!o.canPick?"disabled":""}><span class="flag">${(D.nats[P[i].nat]||{}).f||""}</span><b>${esc(P[i].n)}</b><small>${POS[P[i].pos]}</small></button>`; }).join("")}</div>`:""}
-    ${o.over?`<div id="res"></div>`:""}
-    <div class="row" style="margin-top:14px">${o.btn||""}</div>`;
+    ${o.over?`<div id="res"></div>`:""}`;
 }
+/* cuenta atrás de 5 s en el botón de «Siguiente tema» */
+const cdAuto = () => { clearInterval(window.CDT); const b=document.getElementById("go"); if(!b) return; const base=b.textContent; let n=5; b.textContent=`${base} (${n})`;
+  window.CDT=setInterval(()=>{ const x=document.getElementById("go"); if(!x){ clearInterval(window.CDT); return; } n--; if(n<=0){ clearInterval(window.CDT); x.click(); } else x.textContent=`${base} (${n})`; }, 1000); };
 function cartas(){
   const id="cartas", local=partyOn()&&PARTY.playing&&PARTY.order[PARTY.r]===id;
   return local ? cartasLocal() : cartasSolo();
@@ -909,7 +912,8 @@ function cartasSolo(){
     bindBack();
     app.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{ const i=+b.dataset.c, cpu=cdCpuPick(st.hands[1], st.used[1], k);
       st.used[0].push(i); st.used[1].push(cpu); const w=cdWinners(k,[i,cpu]); w.forEach(j=>st.sc[j]++); st.rev={plays:[i,cpu], w, k}; render(); });
-    on("go",()=>{ st.rev=null; st.round++; if(st.round>=CD_N){ st.over=true; bumpStreak(id, st.sc[0]>st.sc[1]); } render(); });
+    on("go",()=>{ clearInterval(window.CDT); st.rev=null; st.round++; if(st.round>=CD_N){ st.over=true; bumpStreak(id, st.sc[0]>st.sc[1]); } render(); });
+    if(st.rev) cdAuto();
     on("next",()=>{ start(); render(); });
     if(st.over) document.getElementById("res").innerHTML=resBox(st.sc[0]>st.sc[1], st.sc[0]>st.sc[1]?"¡Ganaste a Formidabot!":st.sc[0]===st.sc[1]?"Empate":"Gana Formidabot", `${st.sc[0]} – ${st.sc[1]}`);
     GAME={id, timeout(){}};
@@ -934,7 +938,8 @@ function cartasLocal(){
     app.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{ const i=+b.dataset.c; st.plays[st.who]=i; st.used[st.who].push(i); st.show=false;
       if(st.who<n-1){ st.who++; return render(); }
       const w=cdWinners(k, st.plays); w.forEach(j=>st.sc[j]++); st.rev={plays:st.plays.slice(), w, k}; render(); });
-    on("go",()=>{ st.rev=null; st.plays=[]; st.who=0; st.round++; if(st.round>=CD_N) return finish(); render(); });
+    on("go",()=>{ clearInterval(window.CDT); st.rev=null; st.plays=[]; st.who=0; st.round++; if(st.round>=CD_N) return finish(); render(); });
+    if(st.rev) cdAuto();
     on("cdend",()=>{ if(confirm("¿Terminar la ronda sin puntos?")) finish(true); });
     GAME={id:"cartas", timeout(){}};
   };
@@ -1617,7 +1622,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "01.12-c";
+const APP_V = "01.12-d";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
