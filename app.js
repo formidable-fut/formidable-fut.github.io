@@ -877,7 +877,7 @@ function cdDeal(n, rng=Math.random){
 }
 /* gana la ronda quien tenga el valor más alto (empate: puntúan todos los empatados) */
 const cdWinners = (k, plays) => { const vs=plays.map(i=>i==null?-Infinity:cdCat(k).v(P[i])), mx=Math.max(...vs); return mx===-Infinity?[]:vs.map((v,j)=>v===mx?j:-1).filter(j=>j>=0); };
-/* la máquina: casi siempre juega su carta más fuerte para el tema, a veces se la guarda */
+/* Formidabot: casi siempre juega su carta más fuerte para el tema, a veces se la guarda */
 const cdCpuPick = (hand, used, k, rng=Math.random) => { const av=hand.filter(i=>!used.includes(i)).sort((a,b)=>cdCat(k).v(P[b])-cdCat(k).v(P[a])); return rng()<.7||av.length<2?av[0]:av[1+Math.floor(rng()*(av.length-1))]; };
 function cdView(o){
   const cur=o.cats[o.round];
@@ -901,9 +901,9 @@ function cartasSolo(){
   const start = () => { const d=cdDeal(2); st={hands:d.hands, cats:d.cats, used:[[],[]], round:0, sc:[0,0], rev:null, over:false}; };
   const render = () => {
     const k=st.cats[st.round];
-    const reveal = st.rev ? Object.assign(st.rev.plays.map((i,j)=>({n:j?"Máquina":"Tú", i, win:st.rev.w.includes(j)})), {k:st.rev.k}) : null;
-    app.innerHTML = cdView({cats:st.cats, round:st.over?CD_N:st.round, over:st.over, pill:streakPill(id), score:[{n:"Tú",s:st.sc[0],me:1},{n:"Máquina",s:st.sc[1]}],
-      reveal, msg:st.rev?(st.rev.w.length===2?"Empate: punto para los dos":st.rev.w[0]===0?"¡Ronda para ti!":"Ronda para la máquina"):null,
+    const reveal = st.rev ? Object.assign(st.rev.plays.map((i,j)=>({n:j?"Formidabot":"Tú", i, win:st.rev.w.includes(j)})), {k:st.rev.k}) : null;
+    app.innerHTML = cdView({cats:st.cats, round:st.over?CD_N:st.round, over:st.over, pill:streakPill(id), score:[{n:"Tú",s:st.sc[0],me:1},{n:"Formidabot",s:st.sc[1]}],
+      reveal, msg:st.rev?(st.rev.w.length===2?"Empate: punto para los dos":st.rev.w[0]===0?"¡Ronda para ti!":"Ronda para Formidabot"):null,
       hand:st.over?null:st.hands[0], used:st.used[0], canPick:!st.rev&&!st.over,
       btn: st.over?`<button class="btn" id="next">Otra partida</button>`:st.rev?`<button class="btn" id="go">${st.round>=CD_N-1?"Ver resultado":"Siguiente tema"}</button>`:""});
     bindBack();
@@ -911,7 +911,7 @@ function cartasSolo(){
       st.used[0].push(i); st.used[1].push(cpu); const w=cdWinners(k,[i,cpu]); w.forEach(j=>st.sc[j]++); st.rev={plays:[i,cpu], w, k}; render(); });
     on("go",()=>{ st.rev=null; st.round++; if(st.round>=CD_N){ st.over=true; bumpStreak(id, st.sc[0]>st.sc[1]); } render(); });
     on("next",()=>{ start(); render(); });
-    if(st.over) document.getElementById("res").innerHTML=resBox(st.sc[0]>st.sc[1], st.sc[0]>st.sc[1]?"¡Ganaste a la máquina!":st.sc[0]===st.sc[1]?"Empate":"Gana la máquina", `${st.sc[0]} – ${st.sc[1]}`);
+    if(st.over) document.getElementById("res").innerHTML=resBox(st.sc[0]>st.sc[1], st.sc[0]>st.sc[1]?"¡Ganaste a Formidabot!":st.sc[0]===st.sc[1]?"Empate":"Gana Formidabot", `${st.sc[0]} – ${st.sc[1]}`);
     GAME={id, timeout(){}};
   };
   start(); render();
@@ -1617,7 +1617,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "01.12-b";
+const APP_V = "01.12-c";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);

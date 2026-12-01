@@ -783,7 +783,8 @@ body::before{content:"";position:absolute;top:0;left:0;width:380px;height:380px;
 .cdcats span{padding:5px 10px;border-radius:999px;font-size:13px;font-weight:700;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--line,rgba(0,0,0,.12));opacity:.75}
 .cdcats span.on{background:var(--cb);color:var(--cf);box-shadow:none;opacity:1}
 .cdcats span.done{opacity:.4;text-decoration:line-through}
-.cdhand{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}
+.cdhand{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.cdhand .cdcard:last-child:nth-child(odd){grid-column:1/-1;align-items:center;text-align:center}
 .cdcard{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:0;border-radius:16px;padding:12px;background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 2px var(--cb,#0b6a60);font:inherit;cursor:pointer}
 .cdcard b{font-size:16px;line-height:1.15}
 .cdcard small{opacity:.7;font-size:13px}
