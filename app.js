@@ -1409,7 +1409,7 @@ let PARTY = store.get("party", null);
 if(PARTY && !PARTY.v2) PARTY = null;
 const saveParty = () => store.set("party", PARTY);
 const partyOn = () => PARTY && PARTY.active;
-const famOf = id => /^reto-/.test(id)?"reto":/^cuad-/.test(id)?"cuad":/^conexion/.test(id)?"conexion":id;
+const famOf = id => /^reto-/.test(id)?"reto":/^cuad-/.test(id)?"cuad":id;
 const MODE_GAP = 15;
 function mkOrder(pool, rounds){
   const fams={}; pool.forEach(id=>(fams[famOf(id)]=fams[famOf(id)]||[]).push(id));
@@ -1646,7 +1646,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "01.12-p";
+const APP_V = "01.12-q";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
