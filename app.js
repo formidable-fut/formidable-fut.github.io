@@ -73,7 +73,7 @@ const ICONS = {
   pp:'<circle cx="16" cy="18" r="9"/><path d="M22 25l8 8"/><circle class="a" cx="36" cy="14" r="4"/>',
   mine:'<path d="M24 7.5L42.5 39.5h-37z"/><path class="a" d="M24 18.5v11" stroke-width="3.4"/><path class="a" d="M24 34.2v.3" stroke-width="4"/>',
   quote:'<path d="M10 30c0-8 4-13 10-14M26 30c0-8 4-13 10-14"/><path class="a" d="M10 30h8v8h-8zM26 30h8v8h-8z"/>',
-  cards:'<mask id="vsm"><rect width="48" height="48" fill="#fff"/><g fill="none" stroke="#000" stroke-width="5"><g transform="rotate(-12 12 26)"><rect x="3.5" y="14" width="17" height="24" rx="3.5"/><path d="M8 21l4 10 4-10"/></g><g transform="rotate(12 36 26)"><rect x="27.5" y="14" width="17" height="24" rx="3.5"/><path d="M39.5 21.5c-.8-1-2-1.5-3.4-1.5-1.9 0-3.3 1.1-3.3 2.6 0 3.3 7.2 1.9 7.2 5.4 0 1.6-1.5 2.8-3.6 2.8-1.6 0-3-.6-3.9-1.8"/></g></g></mask><path class="a" mask="url(#vsm)" stroke-width="1.2" d="M29 3L17.5 23.5h7.5L19 45l12.5-23h-7.5z"/><g transform="rotate(-12 12 26)"><rect x="3.5" y="14" width="17" height="24" rx="3.5"/><rect x="6" y="16.5" width="12" height="19" rx="1.5" stroke-width="1" opacity=".55"/><path d="M8 21l4 10 4-10"/></g><g transform="rotate(12 36 26)"><rect x="27.5" y="14" width="17" height="24" rx="3.5"/><rect x="30" y="16.5" width="12" height="19" rx="1.5" stroke-width="1" opacity=".55"/><path d="M39.5 21.5c-.8-1-2-1.5-3.4-1.5-1.9 0-3.3 1.1-3.3 2.6 0 3.3 7.2 1.9 7.2 5.4 0 1.6-1.5 2.8-3.6 2.8-1.6 0-3-.6-3.9-1.8"/></g>',
+  cards:'<mask id="vsc"><rect width="48" height="48" fill="#fff"/><path d="M29 3L17.5 23.5h7.5L19 45l12.5-23h-7.5z" fill="#000" stroke="#000" stroke-width="5"/></mask><mask id="vsb"><rect width="48" height="48" fill="#fff"/><g stroke="#000" stroke-width="6" fill="none"><path transform="rotate(-14 15 26)" d="M11 21l4 10 4-10"/><path transform="rotate(14 33 26)" d="M36.5 21.5c-.8-1-2-1.5-3.4-1.5-1.9 0-3.3 1.1-3.3 2.6 0 3.3 7.2 1.9 7.2 5.4 0 1.6-1.5 2.8-3.6 2.8-1.6 0-3-.6-3.9-1.8"/></g></mask><g mask="url(#vsc)"><g transform="rotate(-14 15 26)"><rect x="6.5" y="14" width="17" height="24" rx="3.5"/><rect x="9" y="16.5" width="12" height="19" rx="1.5" stroke-width="1" opacity=".55"/></g><g transform="rotate(14 33 26)"><rect x="24.5" y="14" width="17" height="24" rx="3.5"/><rect x="27" y="16.5" width="12" height="19" rx="1.5" stroke-width="1" opacity=".55"/></g></g><path class="a" mask="url(#vsb)" stroke-width="1.2" d="M29 3L17.5 23.5h7.5L19 45l12.5-23h-7.5z"/><path transform="rotate(-14 15 26)" d="M11 21l4 10 4-10"/><path transform="rotate(14 33 26)" d="M36.5 21.5c-.8-1-2-1.5-3.4-1.5-1.9 0-3.3 1.1-3.3 2.6 0 3.3 7.2 1.9 7.2 5.4 0 1.6-1.5 2.8-3.6 2.8-1.6 0-3-.6-3.9-1.8"/>',
   col:'<circle cx="18" cy="24" r="11"/><circle class="a" cx="30" cy="24" r="11"/>'
 };
 
@@ -1629,7 +1629,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "01.12-j";
+const APP_V = "01.12-k";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
