@@ -684,6 +684,8 @@ body.inonl #give{display:none!important}
 .qclk.hurry b{color:#d0202f}.qclk.hurry i{background:#d0202f}
 .qend{font-family:var(--hf);font-size:30px;text-transform:uppercase;text-align:center;margin:12px 0;color:#d0202f}
 .qmiss{margin:8px 0 0;color:#d0202f;font-weight:700}
+.qmiss.okc{color:#1f9d4f}
+.btn.chya{display:block;width:100%;margin:14px 0;min-height:84px;background:#1f9d4f!important;color:#fff!important;font-size:26px;letter-spacing:.06em;border-radius:24px}
 .qfound .qc{margin:12px 0 6px;font-family:var(--hf);font-size:24px}
 .qfound .qc b{font-size:34px}
 .qf{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}

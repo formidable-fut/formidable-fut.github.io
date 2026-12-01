@@ -666,30 +666,33 @@ function chView(o){
     ${o.alive?`<div class="chal">${o.alive.map(a=>`<span class="${a.on?"":"out"} ${a.turn?"now":""} ${a.dead?"dead":""}">${esc(a.n)}</span>`).join("")}</div>`:""}
     ${o.turnName!=null?`<div class="qstart${o.mine?" me":""}">${o.mine?"Te toca, ":"Turno de "}<b>${esc(o.turnName)}</b></div>`:""}
     ${o.over?"":QCLK("qclk")}
+    ${o.voice&&!o.over?`<button class="btn chya" id="chya">¡YA!</button>`:""}
     ${o.canType?`<div id="srch"></div>`:""}
-    ${o.miss?`<p class="qmiss">✕ ${esc(o.miss)}</p>`:""}
+    ${o.miss?`<p class="qmiss">✕ ${esc(o.miss)}</p>`:""}${o.chk?`<p class="qmiss${o.chk.ok?" okc":""}">${o.chk.ok?"✓":"✕"} ${esc(qLabel(o.chk.v))} ${o.chk.ok?"vale":"no vale"}</p>`:""}
     ${o.canGive||o.canEnd?`<div class="row" style="margin-top:12px">${o.canGive?`<button class="btn ghost" id="chgive">Me rindo</button>`:""}${o.canEnd?`<button class="btn ghost" id="chend">Terminar ronda</button>`:""}</div>`:""}
-    <div class="qfound"><p class="qc"><b>${o.used.length}</b> dichos${o.kind==="mina"?"":` · quedan ${Math.max(0,o.T.ans.length-o.used.length-o.T.nm)} en la base`}</p><ul class="qf">${o.used.slice().reverse().map(v=>`<li>${esc(qLabel(v))}</li>`).join("")}</ul></div>`;
+    ${o.voice?`<div class="qfound"><p class="qc"><b>${o.said}</b> dicho${o.said===1?"":"s"} en alto</p></div>`:`<div class="qfound"><p class="qc"><b>${o.used.length}</b> dichos${o.kind==="mina"?"":` · quedan ${Math.max(0,o.T.ans.length-o.used.length-o.T.nm)} en la base`}</p><ul class="qf">${o.used.slice().reverse().map(v=>`<li>${esc(qLabel(v))}</li>`).join("")}</ul></div>`}`;
 }
 function chainGame(kind){
   const id=kind, local=partyOn()&&PARTY.playing&&PARTY.order[PARTY.r]===id;
-  const pls=local?PARTY.players:null;
+  const pls=local?PARTY.players:null, voice=local&&kind==="letra";
   let st;
   const newTopic = () => { st.desc=chDesc(kind, Math.random); st.T=chTopic(st.desc); st.used=[]; st.miss=null; };
   const left = () => st.T.ans.filter(v=>!st.used.includes(v)&&!st.T.mines.has(v)).length;
   const arm = hold => { st.hold=Date.now()+hold; st.end=st.hold+CH_SEC(kind)*1000; };
-  const start = () => { st={alive:local?pls.map(()=>true):null, turn:local?Math.floor(Math.random()*pls.length):0, score:0, over:false, dead:-1}; newTopic(); arm(chFx({topic:st.T.t})); };
+  const start = () => { st={alive:local?pls.map(()=>true):null, turn:local?Math.floor(Math.random()*pls.length):0, score:0, said:0, chk:null, over:false, dead:-1}; newTopic(); arm(chFx({topic:st.T.t})); };
   const rec = () => store.get("rec:"+id,0);
   const render = () => {
     const alive = local ? pls.map((p,i)=>({n:p.n, on:st.alive[i], turn:i===st.turn&&!st.over, dead:i===st.dead})) : null;
-    app.innerHTML = chView({kind, T:st.T, used:st.used, miss:st.miss, over:st.over, canType:!st.over, alive, turnName:local&&!st.over?pls[st.turn].n:null, canGive:!st.over, canEnd:local&&!st.over,
+    app.innerHTML = chView({kind, T:st.T, used:st.used, miss:st.miss, over:st.over, canType:!st.over, alive, turnName:local&&!st.over?pls[st.turn].n:null, canGive:!st.over, canEnd:local&&!st.over, voice, said:st.said, chk:voice?st.chk:null,
       pill: local?`Ronda <em>${PARTY.r+1}</em>/${PARTY.rounds}`:`Llevas <em>${st.score}</em> · Récord ${rec()}`}) +
       (st.over&&!local?`<div id="res"></div><div class="row" style="margin-top:14px"><button class="btn" id="next">Otra</button></div>`:"");
     bindBack();
-    if(!st.over){ const q=chSearch(document.getElementById("srch"), kind, pick, new Set(st.used), st.desc, st.T.ty); setTimeout(()=>q.focus({preventScroll:true}), Math.max(0,st.hold-Date.now())); qdmClock("qclk", st.end, timeUp, CH_SEC(kind)); }
+    if(!st.over&&voice){ makeSearch(document.getElementById("srch"), qdmUniverse()[st.T.ty].filter(e=>!e.v.startsWith("x:")), v=>{ st.chk={v, ok:st.T.ok(v)}; render(); }, "Fact Checker", 3, true); qdmClock("qclk", st.end, timeUp, CH_SEC(kind)); }
+    else if(!st.over){ const q=chSearch(document.getElementById("srch"), kind, pick, new Set(st.used), st.desc, st.T.ty); setTimeout(()=>q.focus({preventScroll:true}), Math.max(0,st.hold-Date.now())); qdmClock("qclk", st.end, timeUp, CH_SEC(kind)); }
     else clearInterval(window.QDMT);
     if(st.over&&!local){ const rest=st.T.ans.filter(v=>!st.used.includes(v)&&!st.T.mines.has(v)); document.getElementById("res").innerHTML=resBox(st.win, st.win?"¡Los has dicho todos!":st.why, `${st.score} dicho${st.score===1?"":"s"}.${rest.length?` Faltaban, por ejemplo: ${rest.sort(()=>Math.random()-.5).slice(0,4).map(v=>esc(qLabel(v))).join(", ")}.`:""}`); }
     on("next",()=>{ start(); render(); });
+    on("chya",()=>{ if(st.over||Date.now()<st.hold) return; st.said++; st.chk=null; st.dead=-1; nextTurn(); arm(0); render(); });
     on("chgive",()=>{ if(st.over) return; if(!local){ clearInterval(window.QDMT); return soloEnd(false, "Te has rendido"); } if(Date.now()<st.hold) return; kill(); });
     on("chend",()=>{ if(!st.over) askEnd(()=>{ if(!st.over) endLocal([], "Ronda terminada"); }); });
     GAME={id, timeout(){}};
@@ -1646,7 +1649,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "01.12-q";
+const APP_V = "01.12-r";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
