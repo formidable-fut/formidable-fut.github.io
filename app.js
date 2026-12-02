@@ -108,7 +108,7 @@ const LIGA_EN = {"Superliga griega":"Greek Super League","Liga rusa":"Russian Pr
 const LANG = (()=>{ const s=store.get("lang",null); if(s==="es"||s==="en") return s; const n=(navigator.language||"es").toLowerCase(); return /^(es|ca|gl|eu)/.test(n) ? "es" : "en"; })();
 document.documentElement.lang = LANG;
 const L = (es, en) => LANG==="en" ? en : es;
-const langBtn = () => `<button class="lang" type="button" aria-label="${LANG==="en"?"Cambiar a español":"Switch to English"}">${LANG==="en"?"ES":"EN"}</button>`;
+const langBtn = () => `<button class="lang" type="button" aria-label="${LANG==="en"?"Cambiar a español":"Switch to English"}">${LANG==="en"?"🇪🇸 ES":"🇬🇧 EN"}</button>`;
 document.addEventListener("click", e => { const b=e.target.closest && e.target.closest(".lang"); if(!b) return; store.set("lang", LANG==="en"?"es":"en"); location.reload(); });
 if(LANG==="en") Object.assign(POS, {POR:"Goalkeeper", DEF:"Defender", MED:"Midfielder", DEL:"Forward"});
 const TR = LANG!=="en" ? null : (()=>{ const all=Object.entries(I18N_EN).filter(([k,v])=>k!==v);
@@ -1938,7 +1938,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "02.12-b";
+const APP_V = "02.12-c";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
