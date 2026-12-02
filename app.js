@@ -21,6 +21,8 @@ function adsFill(){
     const ins=document.createElement("ins"); ins.className="adsbygoogle"; ins.style.display="block"; ins.dataset.adClient=SITE.adsClient; ins.dataset.adSlot=slot; ins.dataset.adFormat="auto"; ins.dataset.fullWidthResponsive="true"; el.appendChild(ins);
     try{ (window.adsbygoogle=window.adsbygoogle||[]).push({}); }catch(e){} });
 }
+function gFoot(){ let f=document.getElementById("gfoot"); if(!f){ f=document.createElement("footer"); f.id="gfoot"; f.className="sfoot gfoot"; app.after(f); }
+  f.innerHTML=`<nav><a href="#legal">Aviso legal</a><a href="#privacidad">Privacidad</a><a href="#cookies">Cookies</a>${langBtn()}</nav><p>© ${new Date().getFullYear()} ${esc(SITE.name)} · Juego no oficial</p>`; }
 const siteFoot = () => `<footer class="sfoot">${kofiBox()}<nav><a href="#legal">Aviso legal</a><a href="#privacidad">Privacidad</a><a href="#cookies">Cookies</a>${langBtn()}</nav><p>© ${new Date().getFullYear()} ${esc(SITE.name)}. Juego no oficial, sin relación con clubes, ligas ni federaciones. Los nombres de futbolistas y clubes se usan solo como datos informativos.</p></footer>`;
 const FOTOS_LOCALES = {};
 const FOTO_API = { base: "", url: p => null };
@@ -99,7 +101,7 @@ const I18N_EN = {
 // multijugador local
 "+ Añadir jugador":"+ Add player","Tu nombre":"Your name","¿Cómo te llamas?":"What's your name?","Duelo por turnos":"Turn-based duel","Duelo sin ganador":"Duel with no winner","Duelo · Goles exactos":"Duel · Exact goals","Por turnos":"In turns","Jugad juntos":"Play together","1 de 6":"1 of 6","Mismo número para todos. Por turnos, cada uno dice un jugador y se restan sus goles. Gana quien clave el 0 con menos jugadores.":"Same number for everyone. In turns, each person names a player and his goals are subtracted. Whoever hits 0 with the fewest players wins.",". Por turnos: di un jugador y se restan sus goles. Si te pasas, no cuenta pero gastas turno.":". In turns: name a player and his goals are subtracted. If you go over, it doesn't count but you lose your turn.",". Todos a la vez: gana quien clave el 0 en":". All at once: whoever hits 0 in","El más cerca del 0":"Closest to 0","ha clavado el 0":"hit 0 exactly","Nadie llega al objetivo":"Nobody reaches the target","Por turnos · gana quien lo supere con más goles":"In turns · whoever beats it with the most goals wins","jugadores al azar para cada uno · gana quien lo supere con más goles":"random players each · whoever beats it with the most goals wins","Cada uno tiene sus propios jugadores y casillas. Por turnos, colocad un jugador cada vez. Gana quien supere el objetivo; si lo superan varios, el que más goles sume.":"Everyone has their own players and slots. In turns, place one player at a time. Whoever beats the target wins; if several do, the one with the most goals.","todos a la vez · gana quien clave el 0 en menos intentos":"all at once · whoever hits 0 in the fewest attempts wins","todos a la vez, en pantalla dividida":"all at once, on a split screen","uno a uno · si se te acaba el tiempo o pisas una mina, fuera · Mayor o menor: gana la mejor racha":"one at a time · run out of time or step on a mine and you're out · Higher or lower: best streak wins","Te has rendido en este duelo":"You gave up this duel","· te has retirado":"· you've retired","· terminado":"· finished","· ha jugado en":"· played for","Ya no puedes igualar los":"You can no longer match the","Esperando a ver si alguien lo iguala…":"Waiting to see if anyone matches it…","¿Abandonar la partida y volver a la sala?":"Leave the match and go back to the room?","¿Terminar la partida para todos y volver a la sala?":"End the match for everyone and go back to the room?","Terminar partida y volver a la sala":"End match and go back to the room","Elige los juegos y cuántas rondas. Te irán saliendo al azar, uno tras otro.":"Pick the games and how many rounds. They'll come up at random, one after another.","Rondas":"Rounds","de 5 entre todos":"of 5 together","un jugador que ya haya dicho alguien.":"a player someone has already said.","cerca o en parte,":"close or in part,","como mucho.":"at most.","y con":"and with","los demás":"the others","los dos":"both","lo ha adivinado":"guessed it","ha completado el Top 5":"completed the Top 5","ha completado la cuadrícula":"completed the grid","ha abandonado la partida":"left the match","se quedó en":"stopped at","Ronda":"Round","ronda":"round","Partida":"Match","llevas":"you have",
 // online
-"Sala online":"Online room","Crear sala":"Create room","Unirme con código":"Join with a code","Código":"Code","Código de sala":"Room code","Copiar enlace":"Copy link","Únete a mi sala:":"Join my room:","Buscando la sala":"Looking for the room","No encuentro la sala":"Can't find the room",". Comprueba el código y que el anfitrión tenga la sala abierta en pantalla.":". Check the code and that the host has the room open on screen.","Ese código no es válido. Son 6 caracteres, sin I, L, O ni 0/1.":"That code isn't valid. It's 6 characters, without I, L, O or 0/1.","Sala abierta · deja esta pantalla abierta mientras se unen":"Room open · keep this screen open while people join","Esperando a que el anfitrión empiece…":"Waiting for the host to start…","Esperando a los demás…":"Waiting for the others…","Esperando a que acaben los demás…":"Waiting for the others to finish…","Esperando a que terminen los demás…":"Waiting for the others to finish…","Esperando a que termine la partida. Podrás jugar la siguiente.":"Waiting for the match to end. You'll be able to play the next one.","Esperando a":"Waiting for","intentos. Esperando…":"attempts. Waiting…","El anfitrión ha cerrado la sala.":"The host closed the room.","El anfitrión puede empezar otra":"The host can start another","Se ha perdido la conexión con la sala.":"The connection to the room was lost.","Reconectando… vuelve a esta pantalla":"Reconnecting… come back to this screen","No hay conexión con el servidor de salas. Inténtalo en un momento.":"No connection to the room server. Try again in a moment.","La partida ya ha empezado":"The match has already started","La sala está llena":"The room is full","Demasiados mensajes":"Too many messages","Versión distinta: recarga la página":"Different version: reload the page","Error al crear la sala:":"Error creating the room:","Error al unirse:":"Error joining:","¿Salir de la sala?":"Leave the room?","Solo en la web pública":"Public website only","El online funciona en la versión publicada en internet de Formidable.fut.":"Online play works on the published web version of Formidable.fut.","Cada uno en su móvil. Crea una sala y pasa el código (o el enlace) a tus amigos.":"Everyone on their own phone. Create a room and send the code (or the link) to your friends.","Comprobando quién ha sido el primero…":"Checking who was first…","En pausa: el anfitrión pasará de ronda":"Paused: the host will move to the next round","Aún no han jugado.":"They haven't played yet.","Online · Local":"Online · Local","Cada uno su cuadrícula · gana quien la complete antes":"Everyone their own grid · first to complete it wins","La misma cuadrícula entre todos · puntúa quien más casillas rellene":"One shared grid · whoever fills the most squares scores","La misma cuadrícula entre todos · si la completáis, punto para cada uno":"One shared grid · complete it and everyone gets a point","VS: cada uno la suya · Coop: juntos · Coop VS: juntos, puntúa quien más rellene":"VS: everyone their own · Coop: together · Coop VS: together, whoever fills the most scores","Ves en directo la casilla que ha elegido tu compañero (marco naranja con su nombre).":"You see live the square your teammate picked (orange frame with their name).","una partida normal de 1 jugador para resolverla en equipo, sin puntos":"a normal 1-player game to solve as a team, no points","No se completó.":"Not completed.","Cuadrícula · Coop":"Grid · Coop","Cuadrícula · Coop VS":"Grid · Coop VS","Cuadrícula VS":"Grid VS","Cuadrícula Coop":"Grid Coop","Cuadrícula Coop VS":"Grid Coop VS","Juego online":"Online game","Versión":"Version","Jugar":"Play","uno a uno; si fallas o se te acaba el tiempo, fuera":"one at a time; miss or run out of time and you're out","Club":"Club","intentos":"attempts"
+"Sala online":"Online room","Crear sala":"Create room","Unirme con código":"Join with a code","Código":"Code","Código de sala":"Room code","Copiar enlace":"Copy link","Únete a mi sala:":"Join my room:","Buscando la sala":"Looking for the room","No encuentro la sala":"Can't find the room",". Comprueba el código y que el anfitrión tenga la sala abierta en pantalla.":". Check the code and that the host has the room open on screen.","Ese código no es válido. Son 6 caracteres, sin I, L, O ni 0/1.":"That code isn't valid. It's 6 characters, without I, L, O or 0/1.","Sala abierta · deja esta pantalla abierta mientras se unen":"Room open · keep this screen open while people join","Esperando a que el anfitrión empiece…":"Waiting for the host to start…","Esperando a los demás…":"Waiting for the others…","Esperando a que acaben los demás…":"Waiting for the others to finish…","Esperando a que terminen los demás…":"Waiting for the others to finish…","Esperando a que termine la partida. Podrás jugar la siguiente.":"Waiting for the match to end. You'll be able to play the next one.","Esperando a":"Waiting for","intentos. Esperando…":"attempts. Waiting…","El anfitrión ha cerrado la sala.":"The host closed the room.","El anfitrión puede empezar otra":"The host can start another","Se ha perdido la conexión con la sala.":"The connection to the room was lost.","Reconectando… vuelve a esta pantalla":"Reconnecting… come back to this screen","No hay conexión con el servidor de salas. Inténtalo en un momento.":"No connection to the room server. Try again in a moment.","La partida ya ha empezado":"The match has already started","La sala está llena":"The room is full","Demasiados mensajes":"Too many messages","Versión distinta: recarga la página":"Different version: reload the page","Error al crear la sala:":"Error creating the room:","Error al unirse:":"Error joining:","¿Salir de la sala?":"Leave the room?","Solo en la web pública":"Public website only","El online funciona en la versión publicada en internet de Formidable.fut.":"Online play works on the published web version of Formidable.fut.","Cada uno en su móvil. Crea una sala y pasa el código (o el enlace) a tus amigos.":"Everyone on their own phone. Create a room and send the code (or the link) to your friends.","Comprobando quién ha sido el primero…":"Checking who was first…","En pausa: el anfitrión pasará de ronda":"Paused: the host will move to the next round","Aún no han jugado.":"They haven't played yet.","Online · Local":"Online · Local","Cada uno su cuadrícula · gana quien la complete antes":"Everyone their own grid · first to complete it wins","La misma cuadrícula entre todos · puntúa quien más casillas rellene":"One shared grid · whoever fills the most squares scores","La misma cuadrícula entre todos · si la completáis, punto para cada uno":"One shared grid · complete it and everyone gets a point","VS: cada uno la suya · Coop: juntos · Coop VS: juntos, puntúa quien más rellene":"VS: everyone their own · Coop: together · Coop VS: together, whoever fills the most scores","Ves en directo la casilla que ha elegido tu compañero (marco naranja con su nombre).":"You see live the square your teammate picked (orange frame with their name).","una partida normal de 1 jugador para resolverla en equipo, sin puntos":"a normal 1-player game to solve as a team, no points","No se completó.":"Not completed.","Cuadrícula · Coop":"Grid · Coop","Cuadrícula · Coop VS":"Grid · Coop VS","Cuadrícula VS":"Grid VS","Cuadrícula Coop":"Grid Coop","Cuadrícula Coop VS":"Grid Coop VS","Juego online":"Online game","Verde: retos con 3 o más aciertos (mantienen la racha). Marcado: el de hoy.":"Green: challenges with 3 or more correct (they keep your streak). Outlined: today's.","· Juego no oficial":"· Unofficial game","Carrera":"Career","Asistencias":"Assists","Atributos":"Attributes","Abandonar":"Leave","Compartir":"Share","Con":"With","Cuenta":"Counts","Duelo":"Duel","ELIMINADO":"OUT","Empate":"Tie","Empieza":"Starts","Era":"It was","Fallos:":"Misses:","Gana":"Wins","Goles":"Goals","Llevabas":"You had","Llevas":"You have","Mina:":"Mine:","Modo":"Mode","Nacimiento":"Born","Nacionalidad":"Nationality","Nacionalidad:":"Nationality:","Objetivo":"Target","Objetivo:":"Target:","Partidos":"Appearances","Pausar":"Pause","Pujar":"Bid","Rendirse":"Give up","Repetido":"Repeated","Retirado":"Retired","Reto":"Challenge","Rivales":"Opponents","Rondas:":"Rounds:","Solo":"Only","Soy":"I'm","Subasta":"Auction","Sumaste":"You scored","Terminar":"End","Unirme":"Join","Ups":"Oops","Verde":"Green","Catar":"Qatar","Checoslovaquia":"Czechoslovakia","Finlandia":"Finland","Grecia":"Greece","Irak":"Iraq","Irlanda":"Ireland","Islandia":"Iceland","días":"days","COLORES":"COLOURS","COMPARADOR":"COMPARER","COMPATRIOTA":"COMPATRIOT","CONEXIÓN":"CONNECTION","CUADRÍCULA":"GRID","EXACTO":"EXACT","OCULTO":"HIDDEN","PISTAS":"CLUES","RETO":"CHALLENGE","Te faltan":"You still need","En la base hay":"The database has","Hoy":"Today","Anteriores":"Previous","Estadísticas":"Stats","Racha mantenida":"Streak kept","Racha perdida: necesitas 3 o más":"Streak lost: you need 3 or more","Cinco minijuegos, los mismos para todo el mundo. Un intento al día. Con 3 aciertos o más mantienes la racha.":"Five minigames, the same for everyone. One attempt a day. Get 3 or more right to keep your streak.","Todavía no hay retos anteriores. Vuelve mañana.":"No previous challenges yet. Come back tomorrow.","Juega los retos que te perdiste. Cuentan para tus estadísticas la primera vez, pero no para la racha.":"Play the challenges you missed. They count towards your stats the first time, but not your streak.","Jugar":"Play","Retos jugados":"Challenges played","Media por reto":"Average per challenge","Juegos ganados":"Games won","Acierto":"Win rate","Retos con 3+":"Challenges with 3+","Racha · mejor":"Streak · best","Aciertos por reto":"Correct answers per challenge","Continuar reto #":"Continue challenge #","Reto #":"Challenge #","Versión":"Version","Jugar":"Play","uno a uno; si fallas o se te acaba el tiempo, fuera":"one at a time; miss or run out of time and you're out","Club":"Club","intentos":"attempts"
 };
 const NAT_EN = {ESP:"Spain",ARG:"Argentina",POR:"Portugal",BRA:"Brazil",FRA:"France",ENG:"England",GER:"Germany",ITA:"Italy",NED:"Netherlands",BEL:"Belgium",CRO:"Croatia",URU:"Uruguay",COL:"Colombia",SWE:"Sweden",POL:"Poland",EGY:"Egypt",SEN:"Senegal",NOR:"Norway",KOR:"South Korea",CIV:"Ivory Coast",CMR:"Cameroon",UKR:"Ukraine",WAL:"Wales",CZE:"Czechia",LBR:"Liberia",ALG:"Algeria",GAB:"Gabon",NGA:"Nigeria",MAR:"Morocco",USA:"United States",CAN:"Canada",SLO:"Slovenia",DEN:"Denmark",SRB:"Serbia",GEO:"Georgia",TUR:"Turkey",CHI:"Chile",MEX:"Mexico",JPN:"Japan",BIH:"Bosnia",SUI:"Switzerland",CRC:"Costa Rica",TOG:"Togo",GHA:"Ghana",BUL:"Bulgaria",AUT:"Austria",HUN:"Hungary",SCO:"Scotland",ECU:"Ecuador",GUI:"Guinea",ARM:"Armenia",SVK:"Slovakia",KOS:"Kosovo",COD:"DR Congo",NZL:"New Zealand",RUS:"Russia",IRL:"Ireland",ROU:"Romania",FIN:"Finland",MLI:"Mali",IRN:"Iran",IND:"India",MAS:"Malaysia",UAE:"United Arab Emirates",NIR:"Northern Ireland"};
 const CLUB_EN = {"Atlético de Madrid":"Atlético Madrid","Inter de Milán":"Inter Milan","Bayern de Múnich":"Bayern Munich","Hertha Berlín":"Hertha Berlin","Olympique de Lyon":"Olympique Lyonnais","Olympique de Marsella":"Olympique de Marseille","AS Mónaco":"AS Monaco"};
@@ -119,7 +121,7 @@ const trText = t => { const s=t.trim(); if(!s || !/[a-záéíóúñ]/i.test(s)) 
 const TR_RULES = [
   [/\bJugador (\d+) de (\d+)/g,"Player $1 of $2"],[/^Jugador (\d+)$/,"Player $1"],[/\bRonda (\d+) de (\d+)/g,"Round $1 of $2"],[/^(\d+) de (\d+)$/,"$1 of $2"],
   [/^Era (.+)$/,"It was $1"],[/Llevabas (\d+) de (\d+) goles\./,"You had $1 of $2 goals."],[/^Versión /,"Version "],[/\bde (\d{4}) a (\d{4})\b/g,"from $1 to $2"],[/\bde (\d{4}) a hoy\b/g,"from $1 to today"],
-  [/\(con /g,"(with "],[/\bare de /g,"are from "],[/\bis de /g,"is from "],[/ en (?=[A-Z0-9])/g," at "],[/ (el|la|los|las) (?=[A-Z0-9])/g," "],[/(\S) y (?=\S)/g,"$1 & "],
+  [/\(con /g,"(with "],[/ en (?=the )/g," for "],[/ en $/," at "],[/\bRonda (\d+)/g,"Round $1"],[/ vale$/," is valid"],[/\bpuntos\b/g,"points"],[/\bpunto\b/g,"point"],[/\bSubasta\b/g,"Auction"],[/\bare de /g,"are from "],[/\bis de /g,"is from "],[/ en (?=[A-Z0-9])/g," at "],[/ (el|la|los|las) (?=[A-Z0-9])/g," "],[/(\S) y (?=\S)/g,"$1 & "],
   [/\bdos clubes\b/g,"two clubs"],[/\btres clubes\b/g,"three clubs"],[/\ben la base\b/g,"in the database"],[/^En la base hay\b/,"The database has"],[/^Objetivo\b/,"Target"],
   [/\bgoles\b/g,"goals"],[/\bGoles\b/g,"Goals"],[/\bjugadores\b/g,"players"],[/\bjugador\b/g,"player"],[/\bintentos\b/g,"attempts"],[/\bintento\b/g,"attempt"],[/\bfallos\b/g,"misses"],[/\bfallo\b/g,"miss"],
   [/\bclubes\b/g,"clubs"],[/\bdichos\b/g,"said"],[/\bdicho\b/g,"said"],[/\bpartidos\b/g,"matches"],[/\btítulos\b/g,"titles"],[/\bronda\b/g,"round"]];
@@ -1654,58 +1656,108 @@ function legalPage(kind){
 }
 /* ---------- Reto diario: 5 minijuegos iguales para todos cada día ---------- */
 const DAILY_POOL = ["conexion","compatriota","mote","trayectoria","companeros","oculto","pistas","impostor","colores","comparador","top5","exacto"];
-const DAILY_START = "2026-12-02";
+const DAILY_START = "2026-11-01";
+const DAILY_KEEP = 3; // aciertos mínimos para mantener la racha
 const madridDate = (d=new Date()) => new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Madrid"}).format(d);
+const dayShift = (ds, n) => madridDate(new Date(Date.parse(ds+"T12:00:00Z")+n*864e5));
 const dayNum = ds => Math.round((Date.parse(ds+"T12:00:00Z")-Date.parse(DAILY_START+"T12:00:00Z"))/864e5)+1;
 const strHash = str => { let h=2166136261; for(const ch of str){ h^=ch.charCodeAt(0); h=Math.imul(h,16777619); } return h>>>0; };
-let DAILY = store.get("daily", null);
-const saveDaily = () => store.set("daily", DAILY);
-const dailyToday = () => { const d=madridDate(); if(!DAILY||DAILY.date!==d){ const r=mulberry(strHash("ffut-dia-"+d)), pool=DAILY_POOL.slice();
-    for(let i=pool.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [pool[i],pool[j]]=[pool[j],pool[i]]; }
-    DAILY={date:d, order:pool.slice(0,5), r:0, res:[], playing:false, done:false}; saveDaily(); } return DAILY; };
-const dailyOnFor = h => !!(DAILY && DAILY.playing && !DAILY.done && DAILY.date===madridDate() && h===DAILY.order[DAILY.r]);
-const dailySeed = () => strHash(`ffut-dia-${DAILY.date}-${DAILY.r}-${DAILY.order[DAILY.r]}`);
-const dailyEmoji = () => DAILY.res.map(x=>x?"🟩":"🟥").join("");
-function dailyGo(){
+const makeDay = d => { const r=mulberry(strHash("ffut-dia-"+d)), pool=DAILY_POOL.slice();
+  for(let i=pool.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [pool[i],pool[j]]=[pool[j],pool[i]]; }
+  return {date:d, order:pool.slice(0,5), r:0, res:[], playing:false, done:false}; };
+let DAILY = store.get("daily", null), ARC = store.get("daily-arc", null), DTAB = "hoy", DLAST = null;
+const saveDaily = () => { store.set("daily", DAILY); store.set("daily-arc", ARC); };
+const dailyToday = () => { const d=madridDate(); if(!DAILY||DAILY.date!==d){ DAILY=makeDay(d); saveDaily(); } return DAILY; };
+const curSess = () => (ARC && ARC.playing && !ARC.done) ? ARC : DAILY;
+const dailyOnFor = h => { const S=curSess(); return !!(S && S.playing && !S.done && h===S.order[S.r] && (S!==DAILY || S.date===madridDate())); };
+const dailySeed = () => { const S=curSess(); return strHash(`ffut-dia-${S.date}-${S.r}-${S.order[S.r]}`); };
+const emojiOf = res => res.map(x=>x?"🟩":"🟥").join("");
+const dailyHist = () => store.get("daily-hist", {});
+const dailyStreak = () => store.get("daily-streak", {last:null, n:0, best:0});
+const dailyStreakNow = () => { const s=dailyStreak(), t=madridDate(); return (s.last===t||s.last===dayShift(t,-1)) ? s.n : 0; };
+function dailyGo(S){
   if(partyOn()&&PARTY.playing){ PARTY.playing=false; saveParty(); }
   if(typeof MIX!=="undefined"&&MIX&&MIX.playing){ MIX.playing=false; saveMix(); }
-  DAILY.playing=true; saveDaily(); const h=DAILY.order[DAILY.r];
+  if(S===DAILY && ARC) ARC.playing=false;
+  if(S!==DAILY && DAILY) DAILY.playing=false;
+  S.playing=true; saveDaily(); const h=S.order[S.r];
   if(location.hash.slice(1)===h) route(); else location.hash=h;
 }
+function dailyFinish(S){
+  const score=S.res.filter(Boolean).length, h=dailyHist();
+  if(S===DAILY){ const st=dailyStreak();
+    if(st.last!==S.date){ st.n = score>=DAILY_KEEP ? ((st.last===dayShift(S.date,-1) && st.n>0) ? st.n+1 : 1) : 0; st.best=Math.max(st.best||0, st.n); st.last=S.date; store.set("daily-streak", st); }
+    if(h[S.date]==null){ h[S.date]=score; store.set("daily-hist", h); }
+    DTAB="hoy";
+  } else {
+    if(h[S.date]==null){ h[S.date]=score; store.set("daily-hist", h); const a=store.get("daily-arcres",{}); a[S.date]=S.res; store.set("daily-arcres", a); }
+    DTAB="arc"; DLAST={date:S.date, res:S.res.slice()};
+  }
+  S.done=true; S.playing=false; saveDaily();
+  if(location.hash.slice(1)==="diario") route(); else location.hash="diario";
+}
 const dailyResult = (id, win) => {
-  if(!dailyOnFor(location.hash.slice(1)) || id!==DAILY.order[DAILY.r]) return false;
-  DAILY.playing=false; DAILY.res.push(!!win); saveDaily();
-  const last=DAILY.r>=DAILY.order.length-1;
-  setTimeout(()=>{ showSheet(win?"ok":"bad", `<span class="sh-ic">${win?"✓":"✕"}</span><div class="sh-tx"><b>${win?"¡Superado!":"Fallado"}</b><small>Reto diario ${DAILY.r+1}/${DAILY.order.length} · ${dailyEmoji()}</small></div><button class="btn" id="shgo">${last?"Ver resultado":"Siguiente"}</button>`);
-    document.getElementById("shgo").onclick=()=>{ sheetOff(); DAILY.r++; if(DAILY.r>=DAILY.order.length){ DAILY.done=true; dailyStreakUp(); saveDaily(); location.hash="diario"; } else { saveDaily(); dailyGo(); } }; }, 600);
+  const S=curSess(); if(!dailyOnFor(location.hash.slice(1)) || id!==S.order[S.r]) return false;
+  S.playing=false; S.res.push(!!win); saveDaily();
+  const last=S.r>=S.order.length-1, tag=S===DAILY?L("Reto diario","Daily challenge"):`#${dayNum(S.date)}`;
+  setTimeout(()=>{ showSheet(win?"ok":"bad", `<span class="sh-ic">${win?"✓":"✕"}</span><div class="sh-tx"><b>${win?"¡Superado!":"Fallado"}</b><small>${tag} ${S.r+1}/${S.order.length} · ${emojiOf(S.res)}</small></div><button class="btn" id="shgo">${last?"Ver resultado":"Siguiente"}</button>`);
+    document.getElementById("shgo").onclick=()=>{ sheetOff(); S.r++; if(S.r>=S.order.length) dailyFinish(S); else { saveDaily(); dailyGo(S); } }; }, 600);
   return true;
 };
-const dailyStreak = () => store.get("daily-streak", {last:null, n:0, best:0});
-function dailyStreakUp(){ const s=dailyStreak(), d=DAILY.date, y=madridDate(new Date(Date.parse(d+"T12:00:00Z")-864e5));
-  if(s.last===d) return; s.n = s.last===y ? s.n+1 : 1; s.best=Math.max(s.best||0, s.n); s.last=d; store.set("daily-streak", s);
-  const h=store.get("daily-hist",{}); h[d]=DAILY.res.filter(Boolean).length; store.set("daily-hist", h); }
-const dailyStreakNow = () => { const s=dailyStreak(), t=madridDate(), y=madridDate(new Date(Date.parse(t+"T12:00:00Z")-864e5)); return (s.last===t||s.last===y) ? s.n : 0; };
 const untilMidnight = () => { const p=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Madrid",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date()).split(":").map(Number);
-  let left=86400-(p[0]*3600+p[1]*60+p[2]); const hh=Math.floor(left/3600), mm=Math.floor(left%3600/60), ss=left%60; return `${String(hh).padStart(2,"0")}:${String(mm).padStart(2,"0")}:${String(ss).padStart(2,"0")}`; };
-const dailyShareText = () => `Formidable.fut · ${L("Reto diario","Daily challenge")} #${dayNum(DAILY.date)}\n${dailyEmoji()} ${DAILY.res.filter(Boolean).length}/${DAILY.order.length}${dailyStreakNow()>1?`\n🔥 ${L(`Racha de ${dailyStreakNow()} días`,`${dailyStreakNow()}-day streak`)}`:""}\n${location.origin}${location.pathname}`;
+  const left=86400-(p[0]*3600+p[1]*60+p[2]), hh=Math.floor(left/3600), mm=Math.floor(left%3600/60), ss=left%60; return `${String(hh).padStart(2,"0")}:${String(mm).padStart(2,"0")}:${String(ss).padStart(2,"0")}`; };
+const dailyShareText = () => `Formidable.fut · ${L("Reto diario","Daily challenge")} #${dayNum(DAILY.date)}\n${emojiOf(DAILY.res)} ${DAILY.res.filter(Boolean).length}/${DAILY.order.length}${dailyStreakNow()>1?`\n🔥 ${L(`Racha de ${dailyStreakNow()} días`,`${dailyStreakNow()}-day streak`)}`:""}\n${location.origin}${location.pathname}`;
+const fmtDay = ds => new Intl.DateTimeFormat(LANG==="en"?"en-GB":"es-ES",{day:"numeric",month:"short",timeZone:"UTC"}).format(new Date(ds+"T12:00:00Z"));
+function dailyTabHoy(){
+  const ok=DAILY.res.filter(Boolean).length;
+  const list=DAILY.order.map((id,k)=>{ const g=GAMES.find(x=>x.id===id), r=DAILY.res[k], now=k===DAILY.r&&!DAILY.done;
+    return `<li class="${r===true?"ok":r===false?"ko":now?"now":""}"><span class="m">${k+1}</span><span class="n">${esc(g.t)}</span><b>${r===true?"✓":r===false?"✕":now?"▶":""}</b></li>`; }).join("");
+  return `${DAILY.done?`<div class="podium"><p class="t-k">Hoy</p><h2 class="fit"><span class="fit-in">${ok} de ${DAILY.order.length}</span></h2><p class="dyem">${emojiOf(DAILY.res)}</p><p class="dykeep">${ok>=DAILY_KEEP?"Racha mantenida":"Racha perdida: necesitas 3 o más"}</p></div>`
+      :`<p class="rule">Cinco minijuegos, los mismos para todo el mundo. Un intento al día. Con 3 aciertos o más mantienes la racha.</p>`}
+    <div class="dystats"><div><b>${dailyStreakNow()}</b><small>Racha</small></div><div><b>${dailyStreak().best||0}</b><small>Mejor racha</small></div><div><b id="dycd">${untilMidnight()}</b><small>Siguiente reto</small></div></div>
+    <ol class="rank dylist">${list}</ol>
+    <div class="row" style="margin-top:16px">${DAILY.done?`<button class="btn start" id="dyshare">Compartir resultado</button>`:`<button class="btn start" id="dygo">${DAILY.r>0?`Continuar · ${DAILY.r+1}/${DAILY.order.length}`:"Empezar reto"} <span aria-hidden="true">▶</span></button>`}</div>`;
+}
+function dailyTabArc(){
+  const h=dailyHist(), today=madridDate(), days=[]; for(let d=dayShift(today,-1); d>=DAILY_START && days.length<90; d=dayShift(d,-1)) days.push(d);
+  const pend = ARC && !ARC.done && ARC.r>0 ? `<a class="mp cont" href="javascript:void 0" id="arccont"><span class="mp-ic">▶</span><span><b>Continuar reto #${dayNum(ARC.date)}</b><small>${ARC.r+1}/${ARC.order.length} · ${fmtDay(ARC.date)}</small></span></a>` : "";
+  const last = DLAST ? `<div class="podium dyarc"><p class="t-k">Reto #${dayNum(DLAST.date)} · ${fmtDay(DLAST.date)}</p><h2 class="fit"><span class="fit-in">${DLAST.res.filter(Boolean).length} de ${DLAST.res.length}</span></h2><p class="dyem">${emojiOf(DLAST.res)}</p></div>` : "";
+  if(!days.length) return `${last}<p class="rule">Todavía no hay retos anteriores. Vuelve mañana.</p>`;
+  return `${last}${pend}<p class="rule">Juega los retos que te perdiste. Cuentan para tus estadísticas la primera vez, pero no para la racha.</p>
+    <div class="arcgrid">${days.map(d=>{ const sc=h[d]; return `<button class="arcd ${sc==null?"new":sc>=DAILY_KEEP?"win":"lose"}" data-day="${d}"><span class="an">#${dayNum(d)}</span><span class="ad2">${fmtDay(d)}</span><b>${sc==null?"Jugar":`${sc}/5`}</b></button>`; }).join("")}</div>`;
+}
+function dailyTabStats(){
+  const h=dailyHist(), vals=Object.values(h), n=vals.length, won=vals.reduce((a,b)=>a+b,0), dist=[0,0,0,0,0,0]; vals.forEach(v=>dist[Math.max(0,Math.min(5,v))]++);
+  const mx=Math.max(1,...dist), keep=vals.filter(v=>v>=DAILY_KEEP).length, todayS=h[madridDate()];
+  return `<div class="dygrid">
+      <div><b>${n}</b><small>Retos jugados</small></div>
+      <div><b>${n?(won/n).toFixed(1).replace(".",LANG==="en"?".":","):"0"}<i>/5</i></b><small>Media por reto</small></div>
+      <div><b>${won}<i>/${n*5}</i></b><small>Juegos ganados</small></div>
+      <div><b>${n?Math.round(won/(n*5)*100):0}<i>%</i></b><small>Acierto</small></div>
+      <div><b>${keep}</b><small>Retos con 3+</small></div>
+      <div><b>${dailyStreakNow()}<i> · ${dailyStreak().best||0}</i></b><small>Racha · mejor</small></div>
+    </div>
+    <h3 class="ph">Aciertos por reto</h3>
+    <div class="dist">${[5,4,3,2,1,0].map(k=>`<div class="dr${k>=DAILY_KEEP?" win":" lose"}${todayS===k?" today":""}"><span class="dk">${k}</span><div class="db"><i class="${dist[k]?"":"z"}" style="width:${dist[k]?Math.max(8,dist[k]/mx*90):0}%"></i><b>${dist[k]}</b></div></div>`).join("")}</div>
+    <p class="foot">Verde: retos con ${DAILY_KEEP} o más aciertos (mantienen la racha). Marcado: el de hoy.</p>`;
+}
 function dailyPage(){
   dailyToday(); clearInterval(window.DTMR);
-  const n=dayNum(DAILY.date), ok=DAILY.res.filter(Boolean).length, st=dailyStreak();
-  const list=DAILY.order.map((id,k)=>{ const g=GAMES.find(x=>x.id===id), r=DAILY.res[k];
-    return `<li class="${r===true?"ok":r===false?"ko":k===DAILY.r&&!DAILY.done?"now":""}"><span class="m">${k+1}</span><span class="n">${esc(g.t)}</span><b>${r===true?"✓":r===false?"✕":k===DAILY.r&&!DAILY.done?"▶":""}</b></li>`; }).join("");
-  app.innerHTML = top("Reto diario", `#${n}`) + `
-    ${DAILY.done?`<div class="podium"><p class="t-k">Hoy</p><h2 class="fit"><span class="fit-in">${ok} de ${DAILY.order.length}</span></h2><p class="dyem">${dailyEmoji()}</p></div>`
-      :`<p class="rule">Cinco minijuegos, los mismos para todo el mundo. Un intento al día. Comparte tu resultado y mantén la racha.</p>`}
-    <div class="dystats"><div><b>${dailyStreakNow()}</b><small>Racha</small></div><div><b>${st.best||0}</b><small>Mejor racha</small></div><div><b id="dycd">${untilMidnight()}</b><small>Siguiente reto</small></div></div>
-    <ol class="rank dylist">${list}</ol>
-    <div class="row" style="margin-top:16px">${DAILY.done?`<button class="btn start" id="dyshare">Compartir resultado</button>`:`<button class="btn start" id="dygo">${DAILY.r>0?`Continuar · ${DAILY.r+1}/${DAILY.order.length}`:"Empezar reto"} <span aria-hidden="true">▶</span></button>`}</div>
+  const tabs=[["hoy","Hoy"],["arc","Anteriores"],["stats","Estadísticas"]];
+  app.innerHTML = top("Reto diario", `#${dayNum(DAILY.date)}`) + `
+    <div class="seg dytabs">${tabs.map(([k,t])=>`<button data-tab="${k}" class="${DTAB===k?"on":""}">${t}</button>`).join("")}</div>
+    ${DTAB==="arc"?dailyTabArc():DTAB==="stats"?dailyTabStats():dailyTabHoy()}
     ${adSlot("daily")}${kofiBox()}`;
   bindBack();
-  on("dygo",()=>dailyGo());
+  app.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{ DTAB=b.dataset.tab; if(DTAB!=="arc") DLAST=null; dailyPage(); });
+  on("dygo",()=>dailyGo(DAILY));
+  on("arccont",()=>dailyGo(ARC));
+  app.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>{ DLAST=null; ARC=makeDay(b.dataset.day); dailyGo(ARC); });
   on("dyshare",async()=>{ const t=dailyShareText();
     try{ if(navigator.share){ await navigator.share({text:t}); return; } }catch(e){ if(e&&e.name==="AbortError") return; }
-    try{ await navigator.clipboard.writeText(t); onlToast("Resultado copiado"); }catch(e){ onlToast("No se pudo copiar"); } });
-  window.DTMR=setInterval(()=>{ const el=document.getElementById("dycd"); if(!el){ clearInterval(window.DTMR); return; } el.textContent=untilMidnight(); if(madridDate()!==DAILY.date){ clearInterval(window.DTMR); dailyPage(); } }, 1000);
+    try{ await navigator.clipboard.writeText(t); onlToast(L("Resultado copiado","Result copied")); }catch(e){ onlToast(L("No se pudo copiar","Couldn't copy")); } });
+  if(DTAB==="hoy") window.DTMR=setInterval(()=>{ const el=document.getElementById("dycd"); if(!el){ clearInterval(window.DTMR); return; } el.textContent=untilMidnight(); if(madridDate()!==DAILY.date){ clearInterval(window.DTMR); dailyPage(); } }, 1000);
+  requestAnimationFrame(fitAll);
 }
 function mixGo(){
   const id=mixCur(); if(LRETO.includes(id)) store.set("reto:lv", LRETO.indexOf(id));
@@ -1938,7 +1990,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "02.12-c";
+const APP_V = "02.12-e";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
@@ -2690,7 +2742,7 @@ function onlineEnd(){
 }
 
 const ROUTES = {cartas, "online-cartas":onlineCartas, mote, "online-chain":onlineChain, pingpong:()=>chainGame("pingpong"), letra:()=>chainGame("letra"), mina:()=>chainGame("mina"), mm, "online-qdm":onlineQdm, qdm, top5, "online-coop":onlineCoop, online:onlineHome, "online-sala":onlineLobby, "online-duelo":onlineDuel, "online-fin":onlineEnd, fiesta:partySetup, mezcla:mixSetup, diario:dailyPage, legal:()=>legalPage("legal"), privacidad:()=>legalPage("privacidad"), cookies:()=>legalPage("cookies"), "mezcla-fin":mixEnd, "fiesta-turno":partyTurn, "fiesta-duelo":partyDuel, "fiesta-reto":partyReto, "fiesta-fin":partyEnd, compatriota:()=>pairGame("compatriota"), conexion:()=>pairGame("conexion"), conexion3:()=>pairGame("conexion3"), trayectoria, companeros, "reto-1000":reto, exacto, pistas, impostor, comparador, oculto, cuadricula, colores};
-const route = () => { const h=location.hash.slice(1); GAME={}; document.body.classList.remove("chainon"); const inP=(partyOn()&&PARTY.playing&&h===PARTY.order[PARTY.r]) || (ONL&&ONL.game===h&&(ONL.playing||ONL.over)); if(!inP) sheetOff(); document.body.classList.toggle("inparty", !!inP); const inD=typeof dailyOnFor==="function"&&dailyOnFor(h)&&!inP; document.body.classList.toggle("inmix", inD || (typeof mixOn==="function"&&mixOn()&&MIX.r<MIX.rounds&&h===mixHash(mixCur())&&!inP)); const inO=!!(ONL&&((h===ONL.game&&(ONL.playing||ONL.over))||h==="online-duelo"||h==="online-coop")); document.body.classList.toggle("inonl", inO); if(!inO&&typeof onlBarOff==="function") onlBarOff(); if(typeof onlGaveBadge==="function") setTimeout(onlGaveBadge,0); window.scrollTo(0,0); app.className = ROUTES[h] ? "wrap game" : "wrap home"; const g=GAMES.find(x=>x.id===h);  app.dataset.game = h||"home"; if(g&&typeof CARD_KIT!=="undefined"){app.style.setProperty("--cb",CARD_KIT[h][0]);app.style.setProperty("--cf",CARD_KIT[h][1]);} app.style.setProperty("--gc", g?g.c:"#3e63dd"); app.style.setProperty("--gcd", g?g.ci:"#46a302"); if(ONL_SEED!=null && ONL && h===ONL.game){ const orig=Math.random; Math.random=mulberry(ONL_SEED); ONL_SEED=null; try{ ROUTES[h](); } finally { Math.random=orig; } } else if(inD){ const orig=Math.random; Math.random=mulberry(dailySeed()); try{ ROUTES[h](); } finally { Math.random=orig; } } else (ROUTES[h]||home)(); requestAnimationFrame(fitAll); if(typeof adsFill==="function") setTimeout(adsFill,0); };
+const route = () => { const h=location.hash.slice(1); GAME={}; document.body.classList.remove("chainon"); const inP=(partyOn()&&PARTY.playing&&h===PARTY.order[PARTY.r]) || (ONL&&ONL.game===h&&(ONL.playing||ONL.over)); if(!inP) sheetOff(); document.body.classList.toggle("inparty", !!inP); const inD=typeof dailyOnFor==="function"&&dailyOnFor(h)&&!inP; document.body.classList.toggle("inmix", inD || (typeof mixOn==="function"&&mixOn()&&MIX.r<MIX.rounds&&h===mixHash(mixCur())&&!inP)); const inO=!!(ONL&&((h===ONL.game&&(ONL.playing||ONL.over))||h==="online-duelo"||h==="online-coop")); document.body.classList.toggle("inonl", inO); if(!inO&&typeof onlBarOff==="function") onlBarOff(); if(typeof onlGaveBadge==="function") setTimeout(onlGaveBadge,0); window.scrollTo(0,0); app.className = ROUTES[h] ? "wrap game" : "wrap home"; const g=GAMES.find(x=>x.id===h);  app.dataset.game = h||"home"; if(g&&typeof CARD_KIT!=="undefined"){app.style.setProperty("--cb",CARD_KIT[h][0]);app.style.setProperty("--cf",CARD_KIT[h][1]);} app.style.setProperty("--gc", g?g.c:"#3e63dd"); app.style.setProperty("--gcd", g?g.ci:"#46a302"); if(ONL_SEED!=null && ONL && h===ONL.game){ const orig=Math.random; Math.random=mulberry(ONL_SEED); ONL_SEED=null; try{ ROUTES[h](); } finally { Math.random=orig; } } else if(inD){ const orig=Math.random; Math.random=mulberry(dailySeed()); try{ ROUTES[h](); } finally { Math.random=orig; } } else (ROUTES[h]||home)(); requestAnimationFrame(fitAll); if(typeof adsFill==="function") setTimeout(adsFill,0); if(typeof gFoot==="function" && !document.getElementById("gfoot")) gFoot(); };
 
 fetch("data.json",{cache:"no-cache"}).then(r=>r.json()).then(d=>{
   D=d; P=d.players; CK=Object.keys(d.clubs);
