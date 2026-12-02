@@ -344,6 +344,19 @@ if(document.fonts){ document.fonts.ready.then(fitAll); document.fonts.addEventLi
 
 /* ---------- 1 y 2: dos clubes ---------- */
 const partyNoLimit = id => typeof PARTY!=="undefined" && partyOn() && PARTY.playing && PARTY.order[PARTY.r]===id;
+/* ---------- Sin repetidos: en la misma partida no se repite pregunta hasta agotar (se reinicia al volver al menú) ---------- */
+const NOREP = {}; let NOREP_OFF = false;
+const repSig = s => { if(!s) return null;
+  if(s.m) return "m:"+s.m[0]; if(s.cs) return "c:"+s.cs.slice().sort().join("|"); if(s.S&&s.S.t) return "s:"+s.S.t; if(s.T&&s.T.t) return "t:"+s.T.t;
+  if(s.c&&s.c.label) return "l:"+s.c.label+"|"+s.odd; if(s.target!=null) return "n:"+s.target; if(s.a!=null&&s.b!=null) return "ab:"+[s.a,s.b].sort().join("|");
+  if(s.pi!=null) return "p:"+s.pi; if(s.ti!=null) return "p:"+s.ti; if(s.cols&&s.rows) return "g:"+JSON.stringify([s.cols.map(c=>c.key),s.rows.map(r=>r.key)]); return null; };
+function uniq(gen){
+  if(NOREP_OFF) return gen();
+  const k=location.hash.slice(1)||"_", seen=(NOREP[k]=NOREP[k]||new Set()); let s;
+  for(let t=0;t<60;t++){ s=gen(); const g=repSig(s); if(g==null) return s; if(!seen.has(g)){ seen.add(g); return s; } }
+  seen.clear(); const g=repSig(s); if(g) seen.add(g); return s;
+}
+const deckIdx = (key, n) => { if(NOREP_OFF) return Math.floor(Math.random()*n); let d=NOREP["deck:"+key]; if(!d||d.n!==n||!d.left.length) d=NOREP["deck:"+key]={n, left:shuffle([...Array(n).keys()])}; return d.left.pop(); };
 function pairGame(mode){
   const id = mode; let st; const n = mode==="conexion3"?3:2;
   const lim = () => partyNoLimit(id) ? 999 : 3;
@@ -371,7 +384,7 @@ function pairGame(mode){
       const others=[...st.ans].filter(i=>!st.tries.some(t=>t.i===i)).map(i=>P[i].n);
       document.getElementById("res").innerHTML = resBox(st.win, st.win?"¡Golazo!":"Fallado", st.win?"":(others.length?`Valía, por ejemplo, <b>${esc(others[Math.floor(Math.random()*others.length)])}</b>.`:""));
     } else playerSearch(document.getElementById("srch"), pick, new Set(st.tries.map(t=>t.i)), mode==="compatriota");
-    on("next",()=>{ st=gen(); render(); });
+    on("next",()=>{ st=uniq(gen); render(); });
     on("give",()=>{ st.done=true; st.win=false; bumpStreak(id,false); render(); });
     app.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{ location.hash = b.dataset.n==="3"?"conexion3":"conexion"; });
     GAME = {id, timeout(){ if(st.done) return; st.tries.push({i:-1, ok:false}); if(st.tries.length>=lim()){ st.done=true; st.win=false; bumpStreak(id,false); } render(); }};
@@ -389,7 +402,7 @@ function pairGame(mode){
     else if(st.tries.length>=lim()){ st.done=true; st.win=false; bumpStreak(id,false); }
     render();
   };
-  st = gen(); render();
+  st=uniq(gen); render();
 }
 
 /* ---------- trayectorias: utilidades ---------- */
@@ -420,7 +433,7 @@ function trayectoria(){
     bindBack();
     if(st.done) document.getElementById("res").innerHTML = resBox(st.win, st.win?"¡Lo tienes!":"Era "+esc(p.n), st.win?`Con ${fails} fallo${fails===1?"":"s"}.`:"");
     else playerSearch(document.getElementById("srch"), pick, new Set(st.tries.map(t=>t.i)));
-    on("next",()=>{ st=gen(); render(); });
+    on("next",()=>{ st=uniq(gen); render(); });
     on("give",()=>{ st.done=true; st.win=false; bumpStreak(id,false); render(); });
     GAME = {id, timeout(){ if(st.done) return; st.tries.push({i:-1, ok:false}); fail(); render(); }};
   };
@@ -434,7 +447,7 @@ function trayectoria(){
     if(ok){ st.done=true; st.win=true; bumpStreak(id,true); } else fail();
     render();
   };
-  st=gen(); render();
+  st=uniq(gen); render();
 }
 
 /* ---------- Compañeros: di uno que haya jugado con los dos ---------- */
@@ -461,7 +474,7 @@ function companeros(){
     if(st.done){ const o=[...st.ans].filter(i=>!st.tries.some(t=>t.i===i)); const x=o.length?o[Math.floor(Math.random()*o.length)]:null;
       document.getElementById("res").innerHTML = resBox(st.win, st.win?"¡Golazo!":"Fallado", st.win?"":(x!=null?`Valía, por ejemplo, <b>${esc(P[x].n)}</b> (con ${esc(P[st.a].n.split(" ").slice(-1)[0])} en ${esc(trClub(teamMates(x,st.a)))} y con ${esc(P[st.b].n.split(" ").slice(-1)[0])} en ${esc(trClub(teamMates(x,st.b)))}).`:"")); }
     else trSearch(document.getElementById("srch"), pick, new Set([st.a, st.b, ...st.tries.map(t=>t.i)]));
-    on("next",()=>{ st=gen(); render(); });
+    on("next",()=>{ st=uniq(gen); render(); });
     on("give",()=>{ st.done=true; st.win=false; bumpStreak(id,false); render(); });
     GAME = {id, timeout(){ if(st.done) return; st.tries.push({i:-1, ok:false}); if(st.tries.length>=lim()){ st.done=true; st.win=false; bumpStreak(id,false); } render(); }};
   };
@@ -473,7 +486,7 @@ function companeros(){
     else if(st.tries.length>=lim()){ st.done=true; st.win=false; bumpStreak(id,false); }
     render();
   };
-  st=gen(); render();
+  st=uniq(gen); render();
 }
 
 /* ---------- ¿Quién da más? ---------- */
@@ -569,9 +582,9 @@ function qdmSolo(){
     bindBack();
     on("mn",()=>{ st.n=Math.max(1,st.n-1); document.getElementById("qn").textContent=st.n; });
     on("pl",()=>{ st.n=Math.min(max,st.n+1); document.getElementById("qn").textContent=st.n; });
-    on("skip",()=>{ st=gen(); render(); });
+    on("skip",()=>{ st=uniq(gen); render(); });
     on("go",()=>{ st.phase="go"; st.end=Date.now()+QDM_S*1000; render(); });
-    on("next",()=>{ st=gen(); render(); });
+    on("next",()=>{ st=uniq(gen); render(); });
     on("give",()=>finish(false));
     if(st.phase==="go"){ qdmClock("qclk", st.end, ()=>finish(false)); const q=qdmSearch(document.getElementById("srch"), T, pick, new Set(st.found)); q.focus({preventScroll:true}); }
     if(st.phase==="done"){ const rest=T.ans.filter(v=>!st.found.includes(v)); document.getElementById("res").innerHTML=resBox(st.win, st.win?"¡Conseguido!":"No llegaste", st.win?"":(rest.length?`Valían, por ejemplo: ${rest.slice(0,40).sort(()=>Math.random()-.5).slice(0,5).map(v=>esc(qLabel(v))).join(", ")}.`:"")); }
@@ -579,7 +592,7 @@ function qdmSolo(){
   const finish = win => { if(st.phase!=="go") return; clearInterval(window.QDMT); st.phase="done"; st.win=win; bumpStreak(id,win); render(); };
   const pick = v => { if(st.T.ok(v)){ st.found.push(v); st.miss=null; if(st.found.length>=st.n) return finish(true); } else st.miss=qLabel(v); render(); };
   GAME = {id, timeout(){}};
-  st=gen(); render();
+  st=uniq(gen); render();
 }
 function qdmLocal(){
   const T=qdmTopic(Math.random), pls=PARTY.players, first=Math.floor(Math.random()*pls.length);
@@ -686,7 +699,7 @@ function top5(){
     app.querySelectorAll("[data-bz]").forEach(b=>b.onclick=()=>{ const i=+b.dataset.bz; if(st.lock.includes(i)) return; st.buzz=i; st.miss=null; render(); });
     on("bzno",()=>bzFail(null));
     app.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{ const w=+b.dataset.w; st.tally[w]=(st.tally[w]||0)+1; st.who=st.who||{}; st.who[st.ask.k]=w; st.ask=null; if(filled()>=5) return finish(true); render(); });
-    on("next",()=>{ st=gen(); render(); });
+    on("next",()=>{ st=uniq(gen); render(); });
     on("give",()=>finish(false));
     GAME={id, timeout(){ if(st.done) return; st.fails++; st.miss="Se acabó el tiempo"; if(st.fails>=lim()) return finish(false); prog(); render(); }};
   };
@@ -713,7 +726,7 @@ function top5(){
     st.tries.push({v, ok:false}); st.fails++; st.miss=`${lab} no está en el top 5`;
     if(st.fails>=lim()) return finish(false); prog(); render();
   };
-  st=gen(); render();
+  st=uniq(gen); render();
 }
 /* ---------- juegos por turnos: Ping Pong, Letra y Mina (motor común) ---------- */
 const CH = {pingpong:{t:"Ping Pong", sec:30}, letra:{t:"Letra", sec:20, min:3}, mina:{t:"Mina", sec:30}};
@@ -979,7 +992,7 @@ const moteOk = (m, v) => { if(m[1]==="p"){ const set=new Set(m[2].map(qn)); if(v
 const moteAns = m => m[2].map(x=>m[1]==="p"?x:qLabel((m[1]==="n"?"n:":"c:")+x)).join(" / ");
 function mote(){
   const id="mote", lim=()=>partyNoLimit(id)?999:1; let st;
-  const gen = () => ({m:MOTES[Math.floor(Math.random()*MOTES.length)], tries:[], done:false});
+  const gen = () => ({m:MOTES[deckIdx("mote", MOTES.length)], tries:[], done:false});
   const Q = {p:"¿Qué jugador es?", c:"¿Qué equipo es?", n:"¿Qué selección es?"};
   const render = () => {
     const m=st.m;
@@ -992,14 +1005,14 @@ function mote(){
     bindBack();
     if(st.done) document.getElementById("res").innerHTML=resBox(st.win, st.win?"¡Correcto!":"Era "+esc(moteAns(m)), "");
     else qdmSearch(document.getElementById("srch"), {ty:m[1]}, pick, new Set(st.tries.map(t=>t.v)));
-    on("next",()=>{ st=gen(); render(); });
+    on("next",()=>{ st=uniq(gen); render(); });
     on("give",()=>{ st.done=true; st.win=false; bumpStreak(id,false); render(); });
     GAME={id, timeout(){ if(st.done) return; st.tries.push({v:null, ok:false}); if(st.tries.length>=lim()){ st.done=true; st.win=false; bumpStreak(id,false); } render(); }, reveal(){ if(!st.done){ st.done=true; st.win=false; render(); } }};
   };
   const pick = v => { const ok=moteOk(st.m, v); st.tries.push({v, ok});
     if(ok){ st.done=true; st.win=true; bumpStreak(id,true); } else if(st.tries.length>=lim()){ st.done=true; st.win=false; bumpStreak(id,false); }
     render(); };
-  st=gen(); render();
+  st=uniq(gen); render();
 }
 /* ---------- Cartas: 5 cartas de un solo uso; en cada tema eliges cuál juegas ---------- */
 const CD_CATS = [
@@ -1202,7 +1215,7 @@ function exacto(){
       document.getElementById("res").innerHTML = st.win ? resBox(true,`En ${used} jugadores`, `Con ${fails} fallo${fails===1?"":"s"}. Una solución posible era: ${st.sol.map(i=>`${esc(P[i].n)} (${P[i].g})`).join(" + ")}.`)
         : resBox(false,"Te rendiste", `Una solución posible: ${st.sol.map(i=>`${esc(P[i].n)} (${P[i].g})`).join(" + ")}.`);
     } else playerSearch(document.getElementById("srch"), pick, new Set(st.tries.map(t=>t.i)));
-    on("next",()=>{ st=gen(); render(); });
+    on("next",()=>{ st=uniq(gen); render(); });
     on("give",()=>{ st.done=true; st.win=false; bumpStreak("exacto",false); render(); });
   };
   const pick = i => {
@@ -1211,7 +1224,7 @@ function exacto(){
     if(ok){ st.left-=g; if(st.left===0){ st.done=true; st.win=true; const n=st.tries.filter(t=>t.ok).length; const b=store.get("best:exacto",null); if(!b||n<b) store.set("best:exacto",n); bumpStreak("exacto",true); } }
     render();
   };
-  st=gen(); render();
+  st=uniq(gen); render();
 }
 
 /* ---------- datos derivados de las trayectorias ---------- */
@@ -1235,7 +1248,7 @@ function guessGame(cfg){
     if(cfg.after) cfg.after(st);
     if(st.done) document.getElementById("res").innerHTML = resBox(st.win, st.win?`¡Era ${esc(tp.n)}!`:`Era ${esc(tp.n)}`, st.win?`Acertado en el intento ${st.tries.length}.`:"");
     else playerSearch(document.getElementById("srch"), pick, new Set(st.tries.map(t=>t.i)));
-    on("next",()=>{ st=fresh(); render(); });
+    on("next",()=>{ st=uniq(fresh); render(); });
     on("give",()=>{ st.done=true; st.win=false; bumpStreak(cfg.id,false); render(); });
     GAME = {id:cfg.id, timeout(){ if(st.done) return; st.tries.push({i:-1, ok:false}); if(typeof onlAttempt==="function") onlAttempt(cfg.id, st.tries.length, false); if(st.tries.length>=cfg.max){ st.done=true; st.win=false; bumpStreak(cfg.id,false); } render(); }};
   };
@@ -1245,7 +1258,7 @@ function guessGame(cfg){
     else if(st.tries.length>=cfg.max){ st.done=true; st.win=false; bumpStreak(cfg.id,false); }
     render();
   };
-  st=fresh(); render();
+  st=uniq(fresh); render();
 }
 const fails = st => st.tries.filter(t=>!t.ok).length;
 const famous = minClubs => rnd(FAM.filter(i=>P[i].c.length>=(minClubs||1)));
@@ -1345,10 +1358,10 @@ function impostor(){
       <div class="row">${done?`<button class="btn" id="next">Siguiente</button>`:""}</div>`;
     bindBack();
     app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{ st.pick=+b.dataset.i; LAST_PICK=(b.childNodes[0]&&b.childNodes[0].textContent||b.textContent||"").trim(); bumpStreak(id, st.pick===st.odd); render(); });
-    on("next",()=>{ st=gen(); render(); });
+    on("next",()=>{ st=uniq(gen); render(); });
     GAME = {id, reveal(){ if(st.pick==null){ st.pick=-1; st.rev=true; render(); } }};
   };
-  st=gen(); render();
+  st=uniq(gen); render();
 }
 
 /* ---------- 7: comparador ---------- */
@@ -1394,10 +1407,10 @@ function comparador(){
       <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn ghost" id="give">Me rindo</button>`}</div>`;
     bindBack();
     if(!st.done) playerSearch(document.getElementById("srch"), i=>{ st.tries.push(i); if(i===st.ti){ st.done=true; st.win=true; bumpStreak(id,true);} render(); }, new Set(st.tries));
-    on("next",()=>{ st=fresh(); render(); });
+    on("next",()=>{ st=uniq(fresh); render(); });
     on("give",()=>{ st.done=true; st.win=false; bumpStreak(id,false); render(); });
   };
-  st=fresh(); render();
+  st=uniq(fresh); render();
 }
 
 /* ---------- imagen pixelada (cuando haya foto) ---------- */
@@ -1498,11 +1511,11 @@ function cuadricula(){
         render(); if(msg) document.getElementById("msg").textContent=msg;
       }, used).focus({preventScroll:true});
     }
-    on("next",()=>{ st=gen(); render(); });
+    on("next",()=>{ st=uniq(gen); render(); });
     on("give",()=>{ st.done=true; if(typeof onlCuadProg==="function") onlCuadProg(st); bumpStreak(id,false); render(); });
     GAME = {id, timeout(){ if(st.done) return; st.left--; st.sel=null; if(st.left<=0) st.done=true; if(typeof onlCuadProg==="function") onlCuadProg(st); if(st.done) bumpStreak(id, false); render(); }};
   };
-  st=gen(); render();
+  st=uniq(gen); render();
 }
 
 /* ---------- 10: colores ---------- */
@@ -1538,11 +1551,11 @@ function colores(){
     bindBack();
     if(st.done){ const o=shuffle([...st.ans].filter(k=>!st.tries.some(t=>t.k===k))); document.getElementById("res").innerHTML = resBox(st.win, st.win?"¡Bien visto!":"Fallado", st.win?"":(o.length?`Por ejemplo, valía ${esc(clubN(o[0]))}.`:"")); }
     else clubSearch(document.getElementById("srch"), k=>{ const ok=st.ans.has(k); st.tries.push({k,ok}); if(ok){st.done=true;st.win=true;bumpStreak(id,true);} else if(st.tries.length>=3){st.done=true;st.win=false;bumpStreak(id,false);} render(); }, new Set(st.tries.map(t=>t.k).filter(Boolean)));
-    on("next",()=>{ st=gen(); render(); });
+    on("next",()=>{ st=uniq(gen); render(); });
     on("give",()=>{ st.done=true; st.win=false; bumpStreak(id,false); render(); });
     GAME = {id, timeout(){ if(st.done) return; st.tries.push({k:null, ok:false}); if(st.tries.length>=3){ st.done=true; st.win=false; bumpStreak(id,false); } render(); }};
   };
-  st=gen(); render();
+  st=uniq(gen); render();
 }
 
 /* ---------- router ---------- */
@@ -1994,7 +2007,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "02.12-g";
+const APP_V = "02.12-h";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
@@ -2748,7 +2761,8 @@ function onlineEnd(){
 const ROUTES = {cartas, "online-cartas":onlineCartas, mote, "online-chain":onlineChain, pingpong:()=>chainGame("pingpong"), letra:()=>chainGame("letra"), mina:()=>chainGame("mina"), mm, "online-qdm":onlineQdm, qdm, top5, "online-coop":onlineCoop, online:onlineHome, "online-sala":onlineLobby, "online-duelo":onlineDuel, "online-fin":onlineEnd, fiesta:partySetup, mezcla:mixSetup, diario:dailyPage, legal:()=>legalPage("legal"), privacidad:()=>legalPage("privacidad"), cookies:()=>legalPage("cookies"), "mezcla-fin":mixEnd, "fiesta-turno":partyTurn, "fiesta-duelo":partyDuel, "fiesta-reto":partyReto, "fiesta-fin":partyEnd, compatriota:()=>pairGame("compatriota"), conexion:()=>pairGame("conexion"), conexion3:()=>pairGame("conexion3"), trayectoria, companeros, "reto-1000":reto, exacto, pistas, impostor, comparador, oculto, cuadricula, colores};
 const route = () => { const h=location.hash.slice(1); GAME={};
   if(typeof curSess==="function"){ const S=curSess(); if(S&&S.playing&&!S.done&&h!==S.order[S.r]){ S.playing=false; saveDaily(); } }
-  if(typeof mixOn==="function"&&mixOn()&&MIX.playing&&h!==mixHash(mixCur())){ MIX.playing=false; saveMix(); } document.body.classList.remove("chainon"); const inP=(partyOn()&&PARTY.playing&&h===PARTY.order[PARTY.r]) || (ONL&&ONL.game===h&&(ONL.playing||ONL.over)); if(!inP) sheetOff(); document.body.classList.toggle("inparty", !!inP); const inD=typeof dailyOnFor==="function"&&dailyOnFor(h)&&!inP; document.body.classList.toggle("inmix", inD || (typeof mixOn==="function"&&mixOn()&&MIX.r<MIX.rounds&&h===mixHash(mixCur())&&!inP)); const inO=!!(ONL&&((h===ONL.game&&(ONL.playing||ONL.over))||h==="online-duelo"||h==="online-coop")); document.body.classList.toggle("inonl", inO); if(!inO&&typeof onlBarOff==="function") onlBarOff(); if(typeof onlGaveBadge==="function") setTimeout(onlGaveBadge,0); window.scrollTo(0,0); app.className = ROUTES[h] ? "wrap game" : "wrap home"; const g=GAMES.find(x=>x.id===h);  app.dataset.game = h||"home"; if(g&&typeof CARD_KIT!=="undefined"){app.style.setProperty("--cb",CARD_KIT[h][0]);app.style.setProperty("--cf",CARD_KIT[h][1]);} app.style.setProperty("--gc", g?g.c:"#3e63dd"); app.style.setProperty("--gcd", g?g.ci:"#46a302"); if(ONL_SEED!=null && ONL && h===ONL.game){ const orig=Math.random; Math.random=mulberry(ONL_SEED); ONL_SEED=null; try{ ROUTES[h](); } finally { Math.random=orig; } } else if(inD){ const orig=Math.random; Math.random=mulberry(dailySeed()); try{ ROUTES[h](); } finally { Math.random=orig; } } else (ROUTES[h]||home)(); requestAnimationFrame(fitAll); if(typeof adsFill==="function") setTimeout(adsFill,0); if(typeof gFoot==="function" && !document.getElementById("gfoot")) gFoot(); };
+  if(typeof mixOn==="function"&&mixOn()&&MIX.playing&&h!==mixHash(mixCur())){ MIX.playing=false; saveMix(); }
+  if(!h) for(const k in NOREP) delete NOREP[k]; document.body.classList.remove("chainon"); const inP=(partyOn()&&PARTY.playing&&h===PARTY.order[PARTY.r]) || (ONL&&ONL.game===h&&(ONL.playing||ONL.over)); if(!inP) sheetOff(); document.body.classList.toggle("inparty", !!inP); const inD=typeof dailyOnFor==="function"&&dailyOnFor(h)&&!inP; document.body.classList.toggle("inmix", inD || (typeof mixOn==="function"&&mixOn()&&MIX.r<MIX.rounds&&h===mixHash(mixCur())&&!inP)); const inO=!!(ONL&&((h===ONL.game&&(ONL.playing||ONL.over))||h==="online-duelo"||h==="online-coop")); document.body.classList.toggle("inonl", inO); if(!inO&&typeof onlBarOff==="function") onlBarOff(); if(typeof onlGaveBadge==="function") setTimeout(onlGaveBadge,0); window.scrollTo(0,0); app.className = ROUTES[h] ? "wrap game" : "wrap home"; const g=GAMES.find(x=>x.id===h);  app.dataset.game = h||"home"; if(g&&typeof CARD_KIT!=="undefined"){app.style.setProperty("--cb",CARD_KIT[h][0]);app.style.setProperty("--cf",CARD_KIT[h][1]);} app.style.setProperty("--gc", g?g.c:"#3e63dd"); app.style.setProperty("--gcd", g?g.ci:"#46a302"); if(ONL_SEED!=null && ONL && h===ONL.game){ const orig=Math.random; Math.random=mulberry(ONL_SEED); ONL_SEED=null; try{ ROUTES[h](); } finally { Math.random=orig; } } else if(inD){ const orig=Math.random; Math.random=mulberry(dailySeed()); NOREP_OFF=true; try{ ROUTES[h](); } finally { Math.random=orig; NOREP_OFF=false; } } else (ROUTES[h]||home)(); requestAnimationFrame(fitAll); if(typeof adsFill==="function") setTimeout(adsFill,0); if(typeof gFoot==="function" && !document.getElementById("gfoot")) gFoot(); };
 
 fetch("data.json",{cache:"no-cache"}).then(r=>r.json()).then(d=>{
   D=d; P=d.players; CK=Object.keys(d.clubs);
