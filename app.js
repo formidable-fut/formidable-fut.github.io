@@ -111,7 +111,10 @@ const LANG = (()=>{ const s=store.get("lang",null); if(s==="es"||s==="en") retur
 document.documentElement.lang = LANG;
 const L = (es, en) => LANG==="en" ? en : es;
 const langBtn = () => `<button class="lang" type="button" aria-label="${LANG==="en"?"Cambiar a español":"Switch to English"}">${LANG==="en"?"🇪🇸 ES":"🇬🇧 EN"}</button>`;
-document.addEventListener("click", e => { const b=e.target.closest && e.target.closest(".lang"); if(!b) return; store.set("lang", LANG==="en"?"es":"en"); location.reload(); });
+document.addEventListener("click", e => { const b=e.target.closest && e.target.closest(".lang"); if(!b) return;
+  const go=()=>{ store.set("lang", LANG==="en"?"es":"en"); location.reload(); }, h=location.hash.slice(1);
+  const safe = !h || ["diario","mezcla","mezcla-fin","fiesta","fiesta-turno","fiesta-fin","online","legal","privacidad","cookies"].includes(h);
+  if(safe) go(); else askSheet(L("Cambiar el idioma recarga la página y se perderá la partida en curso.","Changing the language reloads the page and the current game will be lost."), L("Cambiar idioma","Change language"), go); });
 if(LANG==="en") Object.assign(POS, {POR:"Goalkeeper", DEF:"Defender", MED:"Midfielder", DEL:"Forward"});
 const TR = LANG!=="en" ? null : (()=>{ const all=Object.entries(I18N_EN).filter(([k,v])=>k!==v);
   return { ex:new Map(all), pieces:all.filter(([k])=>/\s/.test(k.trim())).sort((a,b)=>b[0].length-a[0].length) }; })();
@@ -356,7 +359,7 @@ function pairGame(mode){
   const render = () => {
     const p = P[st.pi];
     app.innerHTML = top(mode==="compatriota"?"Compatriota":"Conexión", streakPill(id)) +
-      `${mode!=="compatriota"&&!partyNoLimit(id)&&!(typeof ONL!=="undefined"&&ONL&&ONL.playing)?`<div class="seg" style="margin-top:10px">${[2,3].map(k=>`<button class="${k===n?"on":""}" data-n="${k}">${k} equipos</button>`).join("")}</div>`:""}
+      `${mode!=="compatriota"&&!partyNoLimit(id)&&!(typeof ONL!=="undefined"&&ONL&&ONL.playing)?`<div class="seg modeseg" style="margin-top:10px">${[2,3].map(k=>`<button class="${k===n?"on":""}" data-n="${k}">${k} equipos</button>`).join("")}</div>`:""}
       <p class="rule">${mode==="compatriota"?"Di un jugador de la <b>misma nacionalidad</b> que haya jugado en estos dos clubes.":`Di un jugador que haya jugado en estos ${n===3?"tres":"dos"} clubes.`} ${lim()>3?"Sin límite de intentos.":"Tres intentos."}</p>
       <div class="board">${mode==="compatriota"?`<div class="player">${photo(p)}${pn(p)}${st.done?`<div class="nat">${natTxt(p.nat)}</div>`:""}</div>`:""}
       <div class="clubs${n===3?" c3":""}">${st.cs.map(clubChip).join('<span class="amp">+</span>')}</div></div>
@@ -1135,7 +1138,7 @@ function reto(){
     if(!done && !st.cand) deal();
     const started = st.k>0;
     app.innerHTML = top("Reto "+L.t, streakPill(id)) +
-      `${onl?"":`<div class="seg" role="group" aria-label="Objetivo">${LEVELS_1000.map((x,j)=>`<button class="${j===lv?"on":""}" data-lv="${j}">${x.t}</button>`).join("")}</div>`}
+      `${onl?"":`<div class="seg modeseg" role="group" aria-label="Objetivo">${LEVELS_1000.map((x,j)=>`<button class="${j===lv?"on":""}" data-lv="${j}">${x.t}</button>`).join("")}</div>`}
       <p class="rule">${L.d} Pon cada jugador en una casilla (solo cuentan esos goles) y suma <b>${L.t}+</b>.</p>
       <div class="board rb"><div class="rtop">${!done&&L.k===1?(()=>{const c=P[st.sel];return `<div class="rp fresh"><div class="pname one" style="--full:${c.n.length}">${esc(c.n)}</div><div class="nat">${natTxt(c.nat)} · ${POS[c.pos]}</div></div>`;})():`<div class="rp"><p class="cap">${done?"Final":`Jugador ${st.k+1}/${SLOTS.length}: ${st.sel==null?"elige uno":"elige casilla"}`}</p></div>`}
         <div class="score"><span class="big" id="tot">${anim?anim.from:st.total}</span><span class="of">/${L.t}</span></div></div>
@@ -1990,7 +1993,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "02.12-e";
+const APP_V = "02.12-f";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
@@ -2742,7 +2745,9 @@ function onlineEnd(){
 }
 
 const ROUTES = {cartas, "online-cartas":onlineCartas, mote, "online-chain":onlineChain, pingpong:()=>chainGame("pingpong"), letra:()=>chainGame("letra"), mina:()=>chainGame("mina"), mm, "online-qdm":onlineQdm, qdm, top5, "online-coop":onlineCoop, online:onlineHome, "online-sala":onlineLobby, "online-duelo":onlineDuel, "online-fin":onlineEnd, fiesta:partySetup, mezcla:mixSetup, diario:dailyPage, legal:()=>legalPage("legal"), privacidad:()=>legalPage("privacidad"), cookies:()=>legalPage("cookies"), "mezcla-fin":mixEnd, "fiesta-turno":partyTurn, "fiesta-duelo":partyDuel, "fiesta-reto":partyReto, "fiesta-fin":partyEnd, compatriota:()=>pairGame("compatriota"), conexion:()=>pairGame("conexion"), conexion3:()=>pairGame("conexion3"), trayectoria, companeros, "reto-1000":reto, exacto, pistas, impostor, comparador, oculto, cuadricula, colores};
-const route = () => { const h=location.hash.slice(1); GAME={}; document.body.classList.remove("chainon"); const inP=(partyOn()&&PARTY.playing&&h===PARTY.order[PARTY.r]) || (ONL&&ONL.game===h&&(ONL.playing||ONL.over)); if(!inP) sheetOff(); document.body.classList.toggle("inparty", !!inP); const inD=typeof dailyOnFor==="function"&&dailyOnFor(h)&&!inP; document.body.classList.toggle("inmix", inD || (typeof mixOn==="function"&&mixOn()&&MIX.r<MIX.rounds&&h===mixHash(mixCur())&&!inP)); const inO=!!(ONL&&((h===ONL.game&&(ONL.playing||ONL.over))||h==="online-duelo"||h==="online-coop")); document.body.classList.toggle("inonl", inO); if(!inO&&typeof onlBarOff==="function") onlBarOff(); if(typeof onlGaveBadge==="function") setTimeout(onlGaveBadge,0); window.scrollTo(0,0); app.className = ROUTES[h] ? "wrap game" : "wrap home"; const g=GAMES.find(x=>x.id===h);  app.dataset.game = h||"home"; if(g&&typeof CARD_KIT!=="undefined"){app.style.setProperty("--cb",CARD_KIT[h][0]);app.style.setProperty("--cf",CARD_KIT[h][1]);} app.style.setProperty("--gc", g?g.c:"#3e63dd"); app.style.setProperty("--gcd", g?g.ci:"#46a302"); if(ONL_SEED!=null && ONL && h===ONL.game){ const orig=Math.random; Math.random=mulberry(ONL_SEED); ONL_SEED=null; try{ ROUTES[h](); } finally { Math.random=orig; } } else if(inD){ const orig=Math.random; Math.random=mulberry(dailySeed()); try{ ROUTES[h](); } finally { Math.random=orig; } } else (ROUTES[h]||home)(); requestAnimationFrame(fitAll); if(typeof adsFill==="function") setTimeout(adsFill,0); if(typeof gFoot==="function" && !document.getElementById("gfoot")) gFoot(); };
+const route = () => { const h=location.hash.slice(1); GAME={};
+  if(typeof curSess==="function"){ const S=curSess(); if(S&&S.playing&&!S.done&&h!==S.order[S.r]){ S.playing=false; saveDaily(); } }
+  if(typeof mixOn==="function"&&mixOn()&&MIX.playing&&h!==mixHash(mixCur())){ MIX.playing=false; saveMix(); } document.body.classList.remove("chainon"); const inP=(partyOn()&&PARTY.playing&&h===PARTY.order[PARTY.r]) || (ONL&&ONL.game===h&&(ONL.playing||ONL.over)); if(!inP) sheetOff(); document.body.classList.toggle("inparty", !!inP); const inD=typeof dailyOnFor==="function"&&dailyOnFor(h)&&!inP; document.body.classList.toggle("inmix", inD || (typeof mixOn==="function"&&mixOn()&&MIX.r<MIX.rounds&&h===mixHash(mixCur())&&!inP)); const inO=!!(ONL&&((h===ONL.game&&(ONL.playing||ONL.over))||h==="online-duelo"||h==="online-coop")); document.body.classList.toggle("inonl", inO); if(!inO&&typeof onlBarOff==="function") onlBarOff(); if(typeof onlGaveBadge==="function") setTimeout(onlGaveBadge,0); window.scrollTo(0,0); app.className = ROUTES[h] ? "wrap game" : "wrap home"; const g=GAMES.find(x=>x.id===h);  app.dataset.game = h||"home"; if(g&&typeof CARD_KIT!=="undefined"){app.style.setProperty("--cb",CARD_KIT[h][0]);app.style.setProperty("--cf",CARD_KIT[h][1]);} app.style.setProperty("--gc", g?g.c:"#3e63dd"); app.style.setProperty("--gcd", g?g.ci:"#46a302"); if(ONL_SEED!=null && ONL && h===ONL.game){ const orig=Math.random; Math.random=mulberry(ONL_SEED); ONL_SEED=null; try{ ROUTES[h](); } finally { Math.random=orig; } } else if(inD){ const orig=Math.random; Math.random=mulberry(dailySeed()); try{ ROUTES[h](); } finally { Math.random=orig; } } else (ROUTES[h]||home)(); requestAnimationFrame(fitAll); if(typeof adsFill==="function") setTimeout(adsFill,0); if(typeof gFoot==="function" && !document.getElementById("gfoot")) gFoot(); };
 
 fetch("data.json",{cache:"no-cache"}).then(r=>r.json()).then(d=>{
   D=d; P=d.players; CK=Object.keys(d.clubs);
