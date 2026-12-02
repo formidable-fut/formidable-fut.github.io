@@ -24,6 +24,7 @@ function adsFill(){
 function gFoot(){ let f=document.getElementById("gfoot"); if(!f){ f=document.createElement("footer"); f.id="gfoot"; f.className="sfoot gfoot"; app.after(f); }
   f.innerHTML=`<nav><a href="#legal">Aviso legal</a><a href="#privacidad">Privacidad</a><a href="#cookies">Cookies</a>${langBtn()}</nav><p>© ${new Date().getFullYear()} ${esc(SITE.name)} · Juego no oficial</p>`; }
 const siteFoot = () => `<footer class="sfoot">${kofiBox()}<nav><a href="#legal">Aviso legal</a><a href="#privacidad">Privacidad</a><a href="#cookies">Cookies</a>${langBtn()}</nav><p>© ${new Date().getFullYear()} ${esc(SITE.name)}. Juego no oficial, sin relación con clubes, ligas ni federaciones. Los nombres de futbolistas y clubes se usan solo como datos informativos.</p></footer>`;
+const ARRW = '<svg class="arw" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const FOTOS_LOCALES = {};
 const FOTO_API = { base: "", url: p => null };
 const fotoDe = p => p.foto || FOTOS_LOCALES[p.n] || (FOTO_API.base ? FOTO_API.url(p) : null);
@@ -310,11 +311,11 @@ function home(){
   <div class="sec"><h2>Juegos</h2><span>Elige y juega</span></div>
   <section class="cards">${GAMES.map(card).join("")}</section>
   <div class="sec" id="mixta"><h2>Partida mixta</h2><span>1 jugador</span></div>
-  ${mixOn()&&MIX.r<MIX.rounds?`<a class="mp cont" href="#mezcla"><span class="mp-ic">▶</span><span><b>Continuar partida mixta</b><small>Ronda ${MIX.r+1}/${MIX.rounds} · ${esc(partyGame(mixCur()).t)}</small></span></a>`:""}
+  ${mixOn()&&MIX.r<MIX.rounds?`<a class="mp cont" href="#mezcla"><span class="mp-ic">${ARRW}</span><span><b>Continuar partida mixta</b><small>Ronda ${MIX.r+1}/${MIX.rounds} · ${esc(partyGame(mixCur()).t)}</small></span></a>`:""}
   <a class="mp" href="#mezcla"><span class="mp-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 4.8c1.1 1.6 2.3 2.6 4.3 2.6H21M3 17h3.5c2 0 3.2-1 4.3-2.6M13.2 9.6C14.3 8 15.5 7 17.5 7H21M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5"/></svg></span><span><b>Mezcla</b><small>Elige juegos y rondas · salen al azar</small></span><svg class="mp-ar" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
   <div class="sec" id="amigos"><h2>Multijugador</h2><span>Online o en local</span></div>
-  ${partyOn()&&PARTY.r<PARTY.rounds?`<a class="mp cont" href="#fiesta-turno"><span class="mp-ic">▶</span><span><b>Continuar partida</b><small>Ronda ${PARTY.r+1}/${PARTY.rounds} · ${esc(curGame().t)}</small></span></a>`:""}
-  ${ONL?`<a class="mp cont" href="#online-sala"><span class="mp-ic">▶</span><span><b>Volver a la sala</b><small>Código ${esc(ONL.code)}</small></span></a>`:""}
+  ${partyOn()&&PARTY.r<PARTY.rounds?`<a class="mp cont" href="#fiesta-turno"><span class="mp-ic">${ARRW}</span><span><b>Continuar partida</b><small>Ronda ${PARTY.r+1}/${PARTY.rounds} · ${esc(curGame().t)}</small></span></a>`:""}
+  ${ONL?`<a class="mp cont" href="#online-sala"><span class="mp-ic">${ARRW}</span><span><b>Volver a la sala</b><small>Código ${esc(ONL.code)}</small></span></a>`:""}
   <a class="mp onl" href="#online"><span class="mp-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.8 3.8 5.8 3.8 9s-1.2 6.2-3.8 9c-2.6-2.8-3.8-5.8-3.8-9S9.4 5.8 12 3z"/></svg></span><span><b>Online</b><small>Cada uno en su móvil · sala con código</small></span><svg class="mp-ar" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
   <a class="mp" href="#fiesta"><span class="mp-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5M14.5 14.6c.8-.4 1.6-.6 2.5-.6 2.4 0 4.1 1.4 4.6 4"/></svg></span><span><b>Local</b><small>Un solo móvil · en voz alta, por turnos o en duelo</small></span><svg class="mp-ar" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
   <p class="foot">Datos curados a mano hasta mediados de 2026. Cifras oficiales aproximadas (club + selección); "?" donde no hay dato fiable. Si ves un dato mal, dímelo y lo corrijo.</p>
@@ -1714,16 +1715,16 @@ const fmtDay = ds => new Intl.DateTimeFormat(LANG==="en"?"en-GB":"es-ES",{day:"n
 function dailyTabHoy(){
   const ok=DAILY.res.filter(Boolean).length;
   const list=DAILY.order.map((id,k)=>{ const g=GAMES.find(x=>x.id===id), r=DAILY.res[k], now=k===DAILY.r&&!DAILY.done;
-    return `<li class="${r===true?"ok":r===false?"ko":now?"now":""}"><span class="m">${k+1}</span><span class="n">${esc(g.t)}</span><b>${r===true?"✓":r===false?"✕":now?"▶":""}</b></li>`; }).join("");
+    return `<li class="${r===true?"ok":r===false?"ko":now?"now":""}"><span class="m">${k+1}</span><span class="n">${esc(g.t)}</span><b>${r===true?"✓":r===false?"✕":now?ARRW:""}</b></li>`; }).join("");
   return `${DAILY.done?`<div class="podium"><p class="t-k">Hoy</p><h2 class="fit"><span class="fit-in">${ok} de ${DAILY.order.length}</span></h2><p class="dyem">${emojiOf(DAILY.res)}</p><p class="dykeep">${ok>=DAILY_KEEP?"Racha mantenida":"Racha perdida: necesitas 3 o más"}</p></div>`
       :`<p class="rule">Cinco minijuegos, los mismos para todo el mundo. Un intento al día. Con 3 aciertos o más mantienes la racha.</p>`}
     <div class="dystats"><div><b>${dailyStreakNow()}</b><small>Racha</small></div><div><b>${dailyStreak().best||0}</b><small>Mejor racha</small></div><div><b id="dycd">${untilMidnight()}</b><small>Siguiente reto</small></div></div>
     <ol class="rank dylist">${list}</ol>
-    <div class="row" style="margin-top:16px">${DAILY.done?`<button class="btn start" id="dyshare">Compartir resultado</button>`:`<button class="btn start" id="dygo">${DAILY.r>0?`Continuar · ${DAILY.r+1}/${DAILY.order.length}`:"Empezar reto"} <span aria-hidden="true">▶</span></button>`}</div>`;
+    <div class="row" style="margin-top:16px">${DAILY.done?`<button class="btn start" id="dyshare">Compartir resultado</button>`:`<button class="btn start" id="dygo">${DAILY.r>0?`Continuar · ${DAILY.r+1}/${DAILY.order.length}`:"Empezar reto"} ${ARRW}</button>`}</div>`;
 }
 function dailyTabArc(){
   const h=dailyHist(), today=madridDate(), days=[]; for(let d=dayShift(today,-1); d>=DAILY_START && days.length<90; d=dayShift(d,-1)) days.push(d);
-  const pend = ARC && !ARC.done && ARC.r>0 ? `<a class="mp cont" href="javascript:void 0" id="arccont"><span class="mp-ic">▶</span><span><b>Continuar reto #${dayNum(ARC.date)}</b><small>${ARC.r+1}/${ARC.order.length} · ${fmtDay(ARC.date)}</small></span></a>` : "";
+  const pend = ARC && !ARC.done && ARC.r>0 ? `<a class="mp cont" href="javascript:void 0" id="arccont"><span class="mp-ic">${ARRW}</span><span><b>Continuar reto #${dayNum(ARC.date)}</b><small>${ARC.r+1}/${ARC.order.length} · ${fmtDay(ARC.date)}</small></span></a>` : "";
   const last = DLAST ? `<div class="podium dyarc"><p class="t-k">Reto #${dayNum(DLAST.date)} · ${fmtDay(DLAST.date)}</p><h2 class="fit"><span class="fit-in">${DLAST.res.filter(Boolean).length} de ${DLAST.res.length}</span></h2><p class="dyem">${emojiOf(DLAST.res)}</p></div>` : "";
   if(!days.length) return `${last}<p class="rule">Todavía no hay retos anteriores. Vuelve mañana.</p>`;
   return `${last}${pend}<p class="rule">Juega los retos que te perdiste. Cuentan para tus estadísticas la primera vez, pero no para la racha.</p>
@@ -1784,13 +1785,13 @@ function mixSetup(){
   const chip = id => { const g=partyGame(id); return `<button data-g="${id}" class="${games.has(id)?"on":""}" style="--cb:${CARD_KIT[g.kit][0]};--cf:${CARD_KIT[g.kit][1]}">${esc(g.t)}</button>`; };
   const render = () => {
     app.innerHTML = top("Partida mixta", "") + `
-      ${mixOn()&&MIX.r<MIX.rounds?`<a class="mp cont" id="mcont" href="javascript:void 0"><span class="mp-ic">▶</span><span><b>Continuar partida</b><small>Ronda ${MIX.r+1}/${MIX.rounds} · ${esc(partyGame(mixCur()).t)}</small></span></a>`:""}
+      ${mixOn()&&MIX.r<MIX.rounds?`<a class="mp cont" id="mcont" href="javascript:void 0"><span class="mp-ic">${ARRW}</span><span><b>Continuar partida</b><small>Ronda ${MIX.r+1}/${MIX.rounds} · ${esc(partyGame(mixCur()).t)}</small></span></a>`:""}
       <p class="rule">Elige los juegos y cuántas rondas. Te irán saliendo al azar, uno tras otro.</p>
       <h3 class="ph">Rondas</h3>
       <div class="seg">${[5,10,20].map(r=>`<button data-r="${r}" class="${r===rounds?"on":""}">${r}</button>`).join("")}<input class="rcust ${[5,10,20].includes(rounds)?"":"on"}" id="rcust" type="number" inputmode="numeric" min="1" max="99" placeholder="XX" value="${[5,10,20].includes(rounds)?"":rounds}"></div>
       <div class="allnone"><span>Juegos</span><button id="gall">Todos</button><button id="gnone">Ninguno</button></div>
       <div class="gpick">${MIXG().map(chip).join("")}</div>
-      <div class="row" style="margin-top:18px"><button class="btn start" id="go" ${games.size?"":"disabled"}>Empezar partida <span aria-hidden="true">▶</span></button></div>`;
+      <div class="row" style="margin-top:18px"><button class="btn start" id="go" ${games.size?"":"disabled"}>Empezar partida ${ARRW}</button></div>`;
     bindBack();
     on("mcont",()=>mixGo());
     app.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{ rounds=+b.dataset.r; render(); });
@@ -1836,7 +1837,7 @@ function partySetup(){
       <div class="gpick">${GAMES.filter(g=>BIDG.includes(g.id)).map(chip).join("")}</div>
       <h3 class="ph">Duelo por turnos <small>todos a la vez, en pantalla dividida</small></h3>
       <div class="gpick">${GAMES.filter(g=>DUEL.includes(g.id)).map(chip).join("")}${LRETO.map(id=>{ const g=partyGame(id); return `<button data-g="${id}" class="${games.has(id)?"on":""}" style="--cb:${CARD_KIT["reto-1000"][0]};--cf:${CARD_KIT["reto-1000"][1]}">${esc(g.t)}</button>`; }).join("")}</div>
-      <div class="row" style="margin-top:18px"><button class="btn start" id="go" ${games.size?"":"disabled"}>Empezar partida <span aria-hidden="true">▶</span></button></div>
+      <div class="row" style="margin-top:18px"><button class="btn start" id="go" ${games.size?"":"disabled"}>Empezar partida ${ARRW}</button></div>
       <h3 class="ph">Jugad juntos <small>una partida normal de 1 jugador para resolverla en equipo, sin puntos</small></h3>
       <div class="gpick">${["cuadricula","reto-1000","exacto","comparador"].map(id=>{ const g=GAMES.find(x=>x.id===id); return `<a class="gtog" href="#${id}" style="--cb:${CARD_KIT[id][0]};--cf:${CARD_KIT[id][1]}">${esc(g.t)} →</a>`; }).join("")}</div>`;
     bindBack();
@@ -1993,7 +1994,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V = "02.12-f";
+const APP_V = "02.12-g";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
@@ -2693,7 +2694,7 @@ function onlineLobby(){
     <h3 class="ph">Duelo <small>todos a la vez · gana quien clave el 0 en menos intentos</small></h3><div class="gpick">${GAMES.filter(g=>DUEL.includes(g.id)).map(chip).join("")}</div>
     <h3 class="ph">Reto de goles <small>jugadores al azar para cada uno · gana quien lo supere con más goles</small></h3><div class="gpick">${RETO_OG.map(ochip).join("")}</div>
     <h3 class="ph">Cuadrícula <small>VS: cada uno la suya · Coop: juntos · Coop VS: juntos, puntúa quien más rellene</small></h3><div class="gpick">${CUAD_OG.map(ochip).join("")}</div>
-    <div class="row" style="margin-top:18px">${host?`<button class="btn start" id="go" ${ONL.players.filter(p=>p.on).length>=2&&cfg.games.length?"":"disabled"}>Empezar partida <span aria-hidden="true">▶</span></button>`:`<p class="wait">Esperando a que el anfitrión empiece…</p>`}<button class="btn ghost" id="leave">Salir</button></div>`;
+    <div class="row" style="margin-top:18px">${host?`<button class="btn start" id="go" ${ONL.players.filter(p=>p.on).length>=2&&cfg.games.length?"":"disabled"}>Empezar partida ${ARRW}</button>`:`<p class="wait">Esperando a que el anfitrión empiece…</p>`}<button class="btn ghost" id="leave">Salir</button></div>`;
   document.getElementById("back").onclick=()=>onlLeave();
   on("leave",()=>onlLeave());
   on("copy",()=>{ try{ navigator.clipboard.writeText(link); app.querySelector("#copy").textContent="¡Copiado!"; }catch(e){} });
