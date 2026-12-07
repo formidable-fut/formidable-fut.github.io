@@ -823,7 +823,7 @@ function chView(o){
     ${o.voice&&!o.over?`<div class="row chv"><button class="btn chya" id="chya">¡DICHO!</button><button class="btn chrep" id="chrep">¡Repetido!</button></div>`:""}
     ${o.canType?`<div id="srch"></div>`:""}
     ${o.miss?`<p class="qmiss">✕ ${esc(o.miss)}</p>`:""}${o.chk?`<p class="qmiss${o.chk.ok?" okc":""}">${o.chk.ok?"✓":"✕"} ${esc(qLabel(o.chk.v))} ${o.chk.ok?"vale":"no vale"}</p>`:""}
-    ${o.canGive||o.canEnd?`<div class="row" style="margin-top:12px">${o.canGive?`<button class="btn ghost" id="chgive">Me rindo</button>`:""}${o.canEnd?`<button class="btn ghost" id="chend">Terminar ronda</button>`:""}</div>`:""}
+    ${o.canGive||o.canEnd?`<div class="row surrow">${o.canGive?`<button class="btn surr" id="chgive">🏳 Me rindo</button>`:""}${o.canEnd?`<button class="btn surr" id="chend">Terminar ronda</button>`:""}</div>`:""}
     ${o.voice?`<div class="qfound"><p class="qc"><b>${o.said}</b> dicho${o.said===1?"":"s"} en alto</p></div>`:`<div class="qfound"><p class="qc"><b>${o.used.length}</b> dichos${o.kind==="mina"?"":` · quedan ${Math.max(0,o.T.ans.length-o.used.length-o.T.nm)} en la base`}</p><ul class="qf">${o.used.slice().reverse().map(v=>`<li>${esc(qLabel(v))}</li>`).join("")}</ul></div>`}`;
 }
 function chainGame(kind){
@@ -848,7 +848,7 @@ function chainGame(kind){
     on("next",()=>{ start(); render(); });
     on("chya",()=>{ if(st.over||Date.now()<st.hold) return; st.said++; st.chk=null; st.dead=-1; nextTurn(); arm(0); render(); });
     on("chrep",()=>{ if(st.over||Date.now()<st.hold) return; st.chk=null; kill("Repetido"); });
-    on("chgive",()=>{ if(st.over) return; if(!local){ clearInterval(window.QDMT); return soloEnd(false, "Te has rendido"); } if(Date.now()<st.hold) return; kill(); });
+    on("chgive",()=>{ if(st.over) return; askSheet("¿Rendirte? Pierdes esta ronda.", "Me rindo", ()=>{ if(st.over) return; if(!local){ clearInterval(window.QDMT); return soloEnd(false, "Te has rendido"); } if(Date.now()<st.hold) return; kill(); }, "liar"); });
     on("chend",()=>{ if(!st.over) askEnd(()=>{ if(!st.over) endLocal([], "Ronda terminada"); }); });
     GAME={id, timeout(){}};
   };
@@ -1885,7 +1885,7 @@ function partyTurn(){
       <button class="btn t-go" id="go">¡Vamos!</button>
     </div>
     <ol class="mini-rank">${PARTY.players.map(p=>`<li><span>${esc(p.n)}</span><b>${p.s}</b></li>`).join("")}</ol>
-    <div class="row" style="margin-top:14px"><button class="btn ghost" id="quit">Terminar partida</button></div>`;
+    <div class="row" style="margin-top:14px"><button class="btn surr" id="quit">Terminar partida</button></div>`;
   bindBack();
   on("go",()=>{ PARTY.playing=true; saveParty(); location.hash = isReto ? "fiesta-reto" : duel ? "fiesta-duelo" : g.id; });
   on("quit",()=>{ location.hash="fiesta-fin"; });
@@ -2007,7 +2007,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.12-d";
+const APP_V="05.12-e";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
@@ -2620,7 +2620,7 @@ const onlFlag = quit => { if(!ONL||ONL.r<0) return; if(ONL.role==="host") onlBro
 let OT = {end:0, iv:null};
 function onlBarOn(showTimer=true){
   let b=document.getElementById("obar");
-  if(!b){ b=document.createElement("div"); b.id="obar"; b.innerHTML=`<span class="ot"><i></i><b>${TURN_S}</b></span><button id="ogive">Rendirse</button><button id="oquit">Abandonar</button>`; document.body.appendChild(b);
+  if(!b){ b=document.createElement("div"); b.id="obar"; b.innerHTML=`<span class="ot"><i></i><b>${TURN_S}</b></span><button id="ogive">🏳 Rendirse</button><button id="oquit">Abandonar</button>`; document.body.appendChild(b);
     b.querySelector("#ogive").onclick=onlGiveUp; b.querySelector("#oquit").onclick=onlQuit; }
   b.classList.toggle("nt", !showTimer);
 }
