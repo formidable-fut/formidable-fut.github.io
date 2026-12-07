@@ -77,7 +77,7 @@ const I18N_EN = {
 "Reto 1000":"1000 Challenge","Suma goles: de 1000 a 4000":"Add up goals: 1000 to 4000","Coloca 12 jugadores en sus casillas: liga, Champions, selección… De 1000 a 4000 goles.":"Place 12 players in their slots: league, Champions League, national team… From 1000 to 4000 goals.","Reto de goles":"Goals challenge",
 "Conexión (3 equipos)":"Connection (3 clubs)","Conexión · 2 equipos":"Connection · 2 clubs","Conexión · 3 equipos":"Connection · 3 clubs","3 equipos":"3 clubs",
 // botones y estados comunes
-"Me rindo":"I give up","Terminar ronda":"End round","Terminar partida":"End match","Terminar duelo":"End duel","Terminar reto":"End challenge","Otra":"Another","Otra vez":"Again","Otra partida":"Another match","Otra igual":"Same again","Cambiar juegos":"Change games","Nueva cuadrícula":"New grid","Nuevo número":"New number","Nuevo tema":"New topic","Otro tema":"Another topic","Siguiente tema":"Next topic","Siguiente ronda":"Next round","Empezar":"Start","Empezar partida":"Start match","Revancha":"Rematch","Salir":"Leave","Cancelar":"Cancel","Sí":"Yes","No":"No","Todos":"All","Ninguno":"None","Rondas":"Rounds","Jugadores":"Players","Juegos ":"Games ","Ver clasificación":"See standings","Clasificación":"Standings","Resultado":"Result","Ronda terminada":"Round over","Tema agotado":"Topic exhausted","En pausa":"Paused","Preparando…":"Getting ready…","Repartiendo…":"Dealing…","Conectando…":"Connecting…","Conectando con el servidor…":"Connecting to the server…",
+"Me rindo":"I give up","¿Rendirte? Perderás este reto.":"Give up? You'll lose this challenge.","¿Rendirte? Pierdes esta ronda.":"Give up? You lose this round.","¿Terminar sin puntos?":"End without points?","Terminar ronda":"End round","Terminar partida":"End match","Terminar duelo":"End duel","Terminar reto":"End challenge","Otra":"Another","Otra vez":"Again","Otra partida":"Another match","Otra igual":"Same again","Cambiar juegos":"Change games","Nueva cuadrícula":"New grid","Nuevo número":"New number","Nuevo tema":"New topic","Otro tema":"Another topic","Siguiente tema":"Next topic","Siguiente ronda":"Next round","Empezar":"Start","Empezar partida":"Start match","Revancha":"Rematch","Salir":"Leave","Cancelar":"Cancel","Sí":"Yes","No":"No","Todos":"All","Ninguno":"None","Rondas":"Rounds","Jugadores":"Players","Juegos ":"Games ","Ver clasificación":"See standings","Clasificación":"Standings","Resultado":"Result","Ronda terminada":"Round over","Tema agotado":"Topic exhausted","En pausa":"Paused","Preparando…":"Getting ready…","Repartiendo…":"Dealing…","Conectando…":"Connecting…","Conectando con el servidor…":"Connecting to the server…",
 "¡Superado!":"Done!","Fallado":"Missed","¡Correcto!":"Correct!","¡Acertado!":"Got it!","¡Bien visto!":"Well spotted!","¡Clavado!":"Spot on!","¡Conseguido!":"Done it!","¡Copiado!":"Copied!","¡Golazo!":"Golazo!","¡Hecho!":"Done!","¡Lo tienes!":"You got it!","¡Perfecto!":"Perfect!","¡Pillado!":"Caught!","¡Vamos!":"Let's go!","¡Punto para ti!":"Point for you!","¡Ronda para ti!":"Round to you!","¡Reto superado!":"Challenge complete!","¡Top 5 completo!":"Top 5 complete!","¡Cuadrícula completa!":"Grid complete!","¡Cuadrícula completa entre todos!":"Grid completed together!","¡Los has dicho todos!":"You named them all!","¡Ganaste a Formidabot!":"You beat Formidabot!","Gana Formidabot":"Formidabot wins","Ronda para Formidabot":"Round to Formidabot","¡YA!":"DONE!","¡DICHO!":"SAID!","¡Repetido!":"Repeated!","¡Mientes!":"You're lying!","«¡Mientes!»":"«You're lying!»",
 "✓ ¡Bien!":"✓ Nice!","✕ Fallo":"✕ Miss","⏱ Se acabó el tiempo":"⏱ Time's up","Se acabó el tiempo":"Time's up","⏱ Sin tiempo":"⏱ Out of time","⏱ Tiempo":"⏱ Time","▲ Más":"▲ More","▼ Menos":"▼ Less","Te rendiste":"You gave up","Te has rendido":"You gave up","Te has retirado":"You've retired","Te quedaste corto":"You fell short","No llegaste":"You didn't make it","Sin intentos":"No attempts left","No cuenta":"Doesn't count","no cuenta":"doesn't count","no vale":"not valid","ya estaba":"already there","ya está":"is already in","ya se ha dicho":"has already been said","no cumple":"doesn't fit","No se puede repetir":"Can't repeat","Es el mismo jugador":"It's the same player","Ese no era":"That wasn't it","No está en la base (aún).":"Not in the database (yet).","sin dato":"no data","Tú":"You","(tú)":"(you)","Tú tienes":"You have","Récord":"Record","· Récord":"· Record","· Mejor":"· Best","Racha de":"Streak of","🔥 Racha de":"🔥 Streak of","racha":"streak","Mejor":"Best","rondas superadas":"rounds passed","Fin del reto…":"Challenge over…","¿Te rindes en este reto?":"Give up this challenge?","¿Terminar la ronda sin puntos?":"End the round with no points?",
 "Escribe un jugador…":"Type a player…","Escribe un club…":"Type a club…","Escribe un equipo…":"Type a club…","Escribe una selección…":"Type a national team…","Sigue escribiendo… (":"Keep typing… (","Elige…":"Choose…","Elige un jugador":"Pick a player","Elige casilla":"Pick a slot","elige casilla":"pick a slot","elige uno":"pick one","Fact Checker":"Fact Checker","No lo sé · Fallo":"Don't know · Miss","Responde":"Answer","Pulsa tu nombre antes que nadie y escribe tu respuesta. Si fallas, no puedes volver a pulsar hasta que fallen los demás; si aciertas, sigues pudiendo pulsar. Gana quien más acierte.":"Tap your name before anyone else and type your answer. If you miss, you can't tap again until everyone else misses; if you're right, you can keep tapping. Most correct answers wins.",
@@ -222,7 +222,7 @@ const pn = (p, txt) => { const t = txt||p.n; const len=Math.max(6,...t.split(/\s
 const tt = t => { const w=String(t).split(' '); return w.length>1 ? `${esc(w.slice(0,-1).join(' '))} <span class="lt">${esc(w[w.length-1])}</span>` : esc(t); };
 const top = (title, pill) => { const g=GAMES.find(x=>x.id===location.hash.slice(1)); return `<div class="top"><button class="back" id="back" aria-label="Volver"><svg width="18" height="18" viewBox="0 0 20 20"><path d="M13 3L6 10l7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>${g?`<span class="ic" aria-hidden="true" style="--cb:${CARD_KIT[g.id][0]};--cf:${CARD_KIT[g.id][1]}"><svg viewBox="0 0 48 48">${ICONS[g.ic]}</svg></span>`:""}<h2 class="fit"><span class="fit-in">${esc(title)}</span></h2>${pill?`<span class="pill">${pill}</span>`:""}</div>`; };
 const bindBack = () => document.getElementById("back").onclick = () => { location.hash = ""; };
-const on = (id, fn) => { const el=document.getElementById(id); if(el) el.onclick=fn; };
+const on = (id, fn, noAsk) => { const el=document.getElementById(id); if(!el) return; el.onclick = (id==="give"&&!noAsk) ? ()=>askSheet(/Terminar/.test(el.textContent)?"¿Terminar sin puntos?":"¿Rendirte? Perderás este reto.", /Terminar/.test(el.textContent)?"Terminar":"Me rindo", fn, "liar") : fn; };
 const resBox = (win, title, body) => `<div class="res ${win?"ok":"bad"}"><span class="ricon" aria-hidden="true">${win?"✓":"✕"}</span><div><h3>${title}</h3>${body?`<p>${body}</p>`:""}</div></div>`;
 
 let LAST_PICK = "";
@@ -378,7 +378,7 @@ function pairGame(mode){
       <div class="board">${mode==="compatriota"?`<div class="player">${photo(p)}${pn(p)}${st.done?`<div class="nat">${natTxt(p.nat)}</div>`:""}</div>`:""}
       <div class="clubs${n===3?" c3":""}">${st.cs.map(clubChip).join('<span class="amp">+</span>')}</div></div>
       <div id="res"></div><div id="srch"></div>${triesList(st.tries,true,3,st.done)}
-      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn ghost" id="give">Me rindo</button>`}</div>`;
+      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn surr" id="give">🏳 Me rindo</button>`}</div>`;
     bindBack();
     if(st.done){
       const others=[...st.ans].filter(i=>!st.tries.some(t=>t.i===i)).map(i=>P[i].n);
@@ -429,7 +429,7 @@ function trayectoria(){
       <div class="board"><ol class="trl">${p.tr.map((s,j)=>`<li class="${st.shown.has(j)||st.done?"y":""}${st.last===j?" new":""}"><span class="tn">${j+1}</span><b>${esc(trClub(s[0]))}</b><span class="ty">${st.shown.has(j)||st.done?trYears(s):"····"}</span></li>`).join("")}</ol>
       ${st.done?`<div class="trans">${esc(p.n)}</div>`:""}</div>
       <div id="res"></div><div id="srch"></div>${triesList(st.tries,false,0,st.done)}
-      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn ghost" id="give">Me rindo</button>`}</div>`;
+      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn surr" id="give">🏳 Me rindo</button>`}</div>`;
     bindBack();
     if(st.done) document.getElementById("res").innerHTML = resBox(st.win, st.win?"¡Lo tienes!":"Era "+esc(p.n), st.win?`Con ${fails} fallo${fails===1?"":"s"}.`:"");
     else playerSearch(document.getElementById("srch"), pick, new Set(st.tries.map(t=>t.i)));
@@ -469,7 +469,7 @@ function companeros(){
       <p class="rule">Di un jugador que haya coincidido con <b>los dos</b> en algún club o en su selección (a la vez, no en épocas distintas). ${lim()>3?"Sin límite de intentos.":"Tres intentos."}</p>
       <div class="board"><div class="mates">${card(st.a)}<span class="amp">+</span>${card(st.b)}</div></div>
       <div id="res"></div><div id="srch"></div>${triesList(st.tries,true,0,st.done)}
-      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn ghost" id="give">Me rindo</button>`}</div>`;
+      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn surr" id="give">🏳 Me rindo</button>`}</div>`;
     bindBack();
     if(st.done){ const o=[...st.ans].filter(i=>!st.tries.some(t=>t.i===i)); const x=o.length?o[Math.floor(Math.random()*o.length)]:null;
       document.getElementById("res").innerHTML = resBox(st.win, st.win?"¡Golazo!":"Fallado", st.win?"":(x!=null?`Valía, por ejemplo, <b>${esc(P[x].n)}</b> (con ${esc(P[st.a].n.split(" ").slice(-1)[0])} en ${esc(trClub(teamMates(x,st.a)))} y con ${esc(P[st.b].n.split(" ").slice(-1)[0])} en ${esc(trClub(teamMates(x,st.b)))}).`:"")); }
@@ -577,7 +577,7 @@ function qdmSolo(){
       <div class="row" style="margin-top:14px"><button class="btn" id="go">Empezar</button><button class="btn ghost" id="skip">Otro tema</button></div>` : `
       ${st.phase==="go"?QCLK("qclk"):""}
       <p class="rule">Objetivo: <b>${st.n}</b>${T.full?"":". Solo cuentan los que estén en nuestra base."}</p>
-      <div id="res"></div>${st.phase==="go"?`<div id="srch"></div>${st.miss?`<p class="qmiss">✕ ${esc(st.miss)} no cuenta</p>`:""}<div class="row" style="margin-top:12px"><button class="btn ghost" id="give">Me rindo</button></div>`:""}${qdmFound(st.found, st.n)}
+      <div id="res"></div>${st.phase==="go"?`<div id="srch"></div>${st.miss?`<p class="qmiss">✕ ${esc(st.miss)} no cuenta</p>`:""}<div class="row" style="margin-top:12px"><button class="btn surr" id="give">🏳 Me rindo</button></div>`:""}${qdmFound(st.found, st.n)}
       ${st.phase==="done"?`<div class="row" style="margin-top:14px"><button class="btn" id="next">Siguiente</button></div>`:""}`);
     bindBack();
     on("mn",()=>{ st.n=Math.max(1,st.n-1); document.getElementById("qn").textContent=st.n; });
@@ -603,12 +603,12 @@ function qdmLocal(){
       <p class="rule">Empieza <b>${esc(pls[first].n)}</b> diciendo cuántos sabría decir en ${QDM_S} s y seguís en orden. A quien le toca, sube la puja o le dice <b>«¡Mientes!»</b> al anterior, que tendrá que demostrarlo</p>
       <h3 class="ph">¿Quién tiene que demostrarlo?</h3><div class="gpick qwho">${pls.map((p,i)=>`<button data-w="${i}" class="${st.who===i?"on":""}">${esc(p.n)}</button>`).join("")}</div>
       <h3 class="ph">¿Cuántos?</h3><input class="qnum" id="qn" type="number" inputmode="numeric" min="1" max="99" placeholder="0" value="${esc(st.n)}">
-      <div class="row" style="margin-top:14px"><button class="btn" id="go" ${+st.n>0?"":"disabled"}>Empezar</button><button class="btn ghost" id="qend2">Terminar ronda</button></div>` : `
+      <div class="row" style="margin-top:14px"><button class="btn" id="go" ${+st.n>0?"":"disabled"}>Empezar</button><button class="btn surr" id="qend2">Terminar ronda</button></div>` : `
       <p class="rule">${esc(pls[(st.who+1)%pls.length].n)} le ha dicho «¡Mientes!». <b>${esc(pls[st.who].n)}</b> tiene que decir <b>${st.n}</b>${st.phase==="go"?` en ${QDM_S} segundos`:""}. Contadlo en alto; aquí podéis comprobar los dudosos.</p>
       ${st.phase==="go"?QCLK("qclk"):`<div class="qend">⏱ Tiempo</div>`}
       <div id="srch"></div>${T.full?"":`<p class="cap">Si no aparece, no está en nuestra base: decidid vosotros.</p>`}
       <ul class="tries qchk">${st.checked.slice().reverse().map(c=>`<li class="${c.ok?"ok":""}">${esc(qLabel(c.v))} <small>${c.ok?"Cuenta":"No cuenta"}</small></li>`).join("")}</ul>
-      ${st.phase==="go"?`<div class="row" style="margin-top:14px"><button class="btn qya" id="qya">¡YA!</button><button class="btn ghost" id="qend2">Terminar ronda</button></div>`:""}
+      ${st.phase==="go"?`<div class="row" style="margin-top:14px"><button class="btn qya" id="qya">¡YA!</button><button class="btn surr" id="qend2">Terminar ronda</button></div>`:""}
       ${st.phase==="end"?`<div class="qask"><b>¿Lo ha conseguido ${esc(pls[st.who].n)}?</b><small>${st.n} en ${QDM_S} s · podéis seguir comprobando arriba</small><div class="row"><button class="btn" id="qy">Sí</button><button class="btn liar" id="qno">No</button></div></div>`:""}`);
     bindBack();
     app.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{ st.who=+b.dataset.w; app.querySelectorAll("[data-w]").forEach(x=>x.classList.toggle("on", x===b)); });
@@ -692,7 +692,7 @@ function top5(){
       ${local&&!st.done&&st.buzz!=null?`<div class="row" style="margin-top:10px"><button class="btn liar" id="bzno">No lo sé · Fallo</button></div>`:""}${st.miss?`<p class="qmiss">✕ ${esc(st.miss)}</p>`:""}
       ${!local&&!st.done?`<p class="cap">Fallos: ${st.fails}/3</p>`:""}
       ${local&&Object.keys(st.tally).length?`<ol class="mini-rank">${pls.map((p,i)=>`<li><span>${esc(p.n)}</span><b>${st.tally[i]||0}</b></li>`).join("")}</ol>`:""}
-      <div class="row" style="margin-top:14px">${st.done?(local||onl?"":`<button class="btn" id="next">Siguiente</button>`):`<button class="btn ghost" id="give">${local?"Terminar ronda":"Me rindo"}</button>`}</div>`;
+      <div class="row" style="margin-top:14px">${st.done?(local||onl?"":`<button class="btn" id="next">Siguiente</button>`):`<button class="btn surr" id="give">${local?"Terminar ronda":"Me rindo"}</button>`}</div>`;
     bindBack();
     if(st.done&&!local) document.getElementById("res").innerHTML=resBox(st.win, st.win?"¡Top 5 completo!":`${filled()} de 5`, "");
     if(!st.done&&st.ask==null&&(!local||st.buzz!=null)){ const used=new Set(); const q=qdmSearch(document.getElementById("srch"), {ty:S.ty}, pick, used); if(local) q.focus({preventScroll:true}); }
@@ -917,7 +917,7 @@ function mm(){
       <div class="mm">${card(q.a,q.k,true)}<span class="amp">vs</span>${card(q.b,q.k,!!rv||st.over)}</div>
       ${rv?`<p class="mmr ${rv.ok?"ok":"ko"}">${rv.ok?"✓ ¡Bien!":"✕ Fallo"}</p>`:""}
       ${!st.over&&!rv?`<div class="row mmb"><button class="btn" id="mas">▲ Más</button><button class="btn" id="menos">▼ Menos</button></div>`:""}
-      <div id="res"></div>${st.over&&!local&&!onl?`<div class="row" style="margin-top:14px"><button class="btn" id="next">Otra</button></div>`:""}${local&&!st.over?`<div class="row" style="margin-top:14px"><button class="btn ghost" id="mmend">Terminar ronda</button></div>`:""}`;
+      <div id="res"></div>${st.over&&!local&&!onl?`<div class="row" style="margin-top:14px"><button class="btn" id="next">Otra</button></div>`:""}${local&&!st.over?`<div class="row" style="margin-top:14px"><button class="btn surr" id="mmend">Terminar ronda</button></div>`:""}`;
     bindBack();
     on("mas",()=>guess(1)); on("menos",()=>guess(-1)); on("next",()=>{ start(); render(); });
     on("mmend",()=>{ if(st.over) return; askEnd(()=>{ if(st.over) return; st.over=true; render(); PARTY.playing=false; award([]); const last=PARTY.r===PARTY.rounds-1;
@@ -1001,7 +1001,7 @@ function mote(){
       <p class="rule">${lim()>1?"Sin límite de intentos.":"Un solo intento."}</p>
       <div id="res"></div><div id="srch"></div>
       <ul class="tries">${st.tries.map(t=>t.v==null?`<li class="to">${TO_TXT}</li>`:`<li class="${t.ok?"ok":""}">${esc(qLabel(t.v))}</li>`).join("")}</ul>
-      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn ghost" id="give">Me rindo</button>`}</div>`;
+      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn surr" id="give">🏳 Me rindo</button>`}</div>`;
     bindBack();
     if(st.done) document.getElementById("res").innerHTML=resBox(st.win, st.win?"¡Correcto!":"Era "+esc(moteAns(m)), "");
     else qdmSearch(document.getElementById("srch"), {ty:m[1]}, pick, new Set(st.tries.map(t=>t.v)));
@@ -1091,7 +1091,7 @@ function cartasLocal(){
       btn:`<button class="btn" id="go">${st.round>=CD_N-1?"Ver resultado":"Siguiente tema"}</button>`};
     else if(!st.show) o={...o, msg:`Pasa el móvil a <b>${esc(pls[st.who].n)}</b>; que los demás no miren`, btn:`<button class="btn" id="see">Soy ${esc(pls[st.who].n)}: ver mis cartas</button>`};
     else o={...o, msg:`Turno de <b>${esc(pls[st.who].n)}</b>`, hand:st.hands[st.who], used:st.used[st.who], canPick:true};
-    app.innerHTML = cdView(o) + `<div class="row" style="margin-top:8px"><button class="btn ghost" id="cdend">Terminar ronda</button></div>`;
+    app.innerHTML = cdView(o) + `<div class="row" style="margin-top:8px"><button class="btn surr" id="cdend">Terminar ronda</button></div>`;
     bindBack();
     on("see",()=>{ st.show=true; render(); });
     app.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{ const i=+b.dataset.c; st.plays[st.who]=i; st.used[st.who].push(i); st.show=false;
@@ -1163,7 +1163,7 @@ function reto(){
       <div class="opts" id="slots">${SLOTS.map((s,j)=>{ const f=st.fill[j];
         return f ? `<div class="opt sl sl-${s.k} filled${f.v>0?"":" zero"}${f.n?" new":""}">${slotSym(s.k)}<span class="st">${s.t}</span><b>${f.v}</b><small>${esc(P[f.i].n.split(" ").slice(-1)[0])}</small></div>`
           : `<button class="opt sl sl-${s.k}" data-j="${j}" ${done||st.sel==null?"disabled":""} title="${s.d}">${slotSym(s.k)}<span class="st">${s.t}</span></button>`; }).join("")}</div>
-      ${done&&!onl?`<div class="row" style="margin-top:14px"><button class="btn" id="again">Otra vez</button></div>`:""}${!done&&!onl?`<div class="row" style="margin-top:14px"><button class="btn ghost" id="give">Me rindo</button></div>`:""}`;
+      ${done&&!onl?`<div class="row" style="margin-top:14px"><button class="btn" id="again">Otra vez</button></div>`:""}${!done&&!onl?`<div class="row" style="margin-top:14px"><button class="btn surr" id="give">🏳 Me rindo</button></div>`:""}`;
     bindBack();
     app.querySelectorAll("[data-lv]").forEach(b=>b.onclick=()=>{ lv=+b.dataset.lv; store.set("reto:lv",lv); st=fresh(); render(); });
     app.querySelectorAll("#cand button").forEach(b=>b.onclick=()=>{ st.sel=+b.dataset.i; render(); });
@@ -1176,7 +1176,7 @@ function reto(){
       render({from});
     });
     on("again",()=>{ st=fresh(); render(); });
-    on("give",()=>askSheet("¿Te rindes en este reto?","Me rindo",()=>{ st.gave=true; st.cand=null; st.sel=null; bumpStreak(id,false); render(); }));
+    on("give",()=>askSheet("¿Te rindes en este reto?","Me rindo",()=>{ st.gave=true; st.cand=null; st.sel=null; bumpStreak(id,false); render(); }),true);
     if(anim) countUp(document.getElementById("tot"), anim.from, st.total);
   };
   st=fresh(); render();
@@ -1209,7 +1209,7 @@ function exacto(){
       <div class="bar" style="margin-top:12px"><i style="width:${100-st.left/st.target*100}%"></i></div></div>
       <div id="res"></div><div id="srch"></div>
       <ul class="tries">${st.tries.slice().reverse().map(t=>`<li class="${t.ok?"ok":""}">${esc(P[t.i].n)} <small>${t.ok?`−${P[t.i].g} goles`:(P[t.i].g===0?"0 goles: no resta nada":`<b class="ov"><span>${P[t.i].g} goles: te pasas</span><i>no cuenta</i></b>`)}</small></li>`).join("")}</ul>
-      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Nuevo número</button>`:`<button class="btn ghost" id="give">Me rindo</button>`}</div>`;
+      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Nuevo número</button>`:`<button class="btn surr" id="give">🏳 Me rindo</button>`}</div>`;
     bindBack();
     if(st.done){
       document.getElementById("res").innerHTML = st.win ? resBox(true,`En ${used} jugadores`, `Con ${fails} fallo${fails===1?"":"s"}. Una solución posible era: ${st.sol.map(i=>`${esc(P[i].n)} (${P[i].g})`).join(" + ")}.`)
@@ -1243,7 +1243,7 @@ function guessGame(cfg){
     app.innerHTML = top(cfg.title, streakPill(cfg.id)) + `<p class="rule">${cfg.rule}</p>
       <div class="board" id="clue">${cfg.clues(st)}</div>
       <div id="res"></div><div id="srch"></div>${triesList(st.tries,false,cfg.id==="pistas"?0:cfg.max,st.done)}
-      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn ghost" id="give">Me rindo</button>`}</div>`;
+      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn surr" id="give">🏳 Me rindo</button>`}</div>`;
     bindBack();
     if(cfg.after) cfg.after(st);
     if(st.done) document.getElementById("res").innerHTML = resBox(st.win, st.win?`¡Era ${esc(tp.n)}!`:`Era ${esc(tp.n)}`, st.win?`Acertado en el intento ${st.tries.length}.`:"");
@@ -1404,7 +1404,7 @@ function comparador(){
       <p class="known">Clubes confirmados: <b>${kc.length?kc.map(c=>esc(clubN(c))).join(", "):"—"}</b><br>Ligas confirmadas: <b>${kl.length?kl.map(l=>esc(ligaN(l))).join(", "):"—"}</b></p></div>
       <div id="res">${st.done?resBox(st.win, st.win?`¡Era ${esc(t.n)}!`:`Era ${esc(t.n)}`, st.win?`En ${st.tries.length} intento${st.tries.length===1?"":"s"}.`:""):""}</div>
       <div id="srch"></div><ul class="cmp">${st.tries.slice().reverse().map(row).join("")}</ul>
-      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn ghost" id="give">Me rindo</button>`}</div>`;
+      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn surr" id="give">🏳 Me rindo</button>`}</div>`;
     bindBack();
     if(!st.done) playerSearch(document.getElementById("srch"), i=>{ st.tries.push(i); if(i===st.ti){ st.done=true; st.win=true; bumpStreak(id,true);} render(); }, new Set(st.tries));
     on("next",()=>{ st=uniq(fresh); render(); });
@@ -1496,7 +1496,7 @@ function cuadricula(){
       <div id="res">${st.done?resBox(filled===9, filled===9?"¡Cuadrícula completa!":`${filled} de 9`, filled===9?"":"Las casillas vacías muestran una respuesta posible."):""}</div>
       <div id="srch">${!st.done&&st.sel==null?`<p class="cap">Toca una casilla para rellenarla.</p>`:""}</div>
       <p class="hint" id="msg"></p>
-      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Nueva cuadrícula</button>`:`<button class="btn ghost" id="give">Terminar</button>`}</div>`;
+      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Nueva cuadrícula</button>`:`<button class="btn surr" id="give">Terminar</button>`}</div>`;
     bindBack();
     app.querySelectorAll(".xcell[data-k]").forEach(b=>b.onclick=()=>{ st.sel=+b.dataset.k; render(); });
     if(!st.done && st.sel!=null){
@@ -1547,7 +1547,7 @@ function colores(){
         const seg=(c,hit,label)=>`<i class="${hit?"hit":"miss"}" style="background:${COL[c]||"#888"};color:${light(c)?"#111":"#fff"}"><em>${label}</em><u>${hit?"✓":"✕"}</u></i>`;
         const chips = `<span class="scarf">${st.one ? (solo?seg(solo,solo===st.cs[0],"Solo "+solo):cols.map(c=>seg(c,false,c)).join("")) : cols.map(c=>seg(c,colHit(t.k,c,st.cs),c)).join("")}</span>${st.one&&!solo?`<span class="scnote">Sin color único</span>`:""}`;
         return `<li class="${t.ok?"ok":"bad"}${j===st.tries.length-1?" new":""}">${shield(t.k)}<div><b>${esc(clubN(t.k))}</b>${chips}</div><span class="cmark">${t.ok?"✓":"✗"}</span></li>`; }).join("")}</ul>
-      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn ghost" id="give">Me rindo</button>`}</div>`;
+      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn surr" id="give">🏳 Me rindo</button>`}</div>`;
     bindBack();
     if(st.done){ const o=shuffle([...st.ans].filter(k=>!st.tries.some(t=>t.k===k))); document.getElementById("res").innerHTML = resBox(st.win, st.win?"¡Bien visto!":"Fallado", st.win?"":(o.length?`Por ejemplo, valía ${esc(clubN(o[0]))}.`:"")); }
     else clubSearch(document.getElementById("srch"), k=>{ const ok=st.ans.has(k); st.tries.push({k,ok}); if(ok){st.done=true;st.win=true;bumpStreak(id,true);} else if(st.tries.length>=3){st.done=true;st.win=false;bumpStreak(id,false);} render(); }, new Set(st.tries.map(t=>t.k).filter(Boolean)));
@@ -1910,7 +1910,7 @@ function partyDuel(){
           <ol class="dt">${st.tries[i].slice().reverse().map(t=>`<li class="${t.ok?"":"x"}"><span>${esc(P[t.i].n)}</span>${t.ok?`<b>−${P[t.i].g}</b>`:`<b class="ov"><span>${P[t.i].g}</span><i>✕</i></b>`}</li>`).join("")}</ol>
         </section>`).join("")}</div>
       ${st.over?"":`<p class="dturn">Turno de <b>${esc(PARTY.players[st.turn].n)}</b></p><div id="srch"></div>
-      <div class="row" style="margin-top:12px"><button class="btn ghost" id="give">Terminar duelo</button></div>`}`;
+      <div class="row" style="margin-top:12px"><button class="btn surr" id="give">Terminar duelo</button></div>`}`;
     bindBack();
     if(!st.over) playerSearch(document.getElementById("srch"), pick, used);
     on("give",()=>finish(true));
@@ -1961,7 +1961,7 @@ function partyReto(){
       <div class="opts" id="slots">${SLOTS.map((sl,j)=>{ const f=p.fill[j];
         return f ? `<div class="opt sl sl-${sl.k} filled${f.v>0?"":" zero"}${f.n?" new":""}">${slotSym(sl.k)}<span class="st">${sl.t}</span><b>${f.v}</b><small>${esc(P[f.i].n.split(" ").slice(-1)[0])}</small></div>`
           : `<button class="opt sl sl-${sl.k}" data-j="${j}" ${over||lock||p.sel==null?"disabled":""}>${slotSym(sl.k)}<span class="st">${sl.t}</span></button>`; }).join("")}</div>
-      ${over?"":`<div class="row" style="margin-top:14px"><button class="btn ghost" id="give">Terminar reto</button></div>`}`;
+      ${over?"":`<div class="row" style="margin-top:14px"><button class="btn surr" id="give">Terminar reto</button></div>`}`;
     bindBack();
     app.querySelectorAll("#cand button").forEach(b=>b.onclick=()=>{ p.sel=+b.dataset.i; render(); });
     app.querySelectorAll("#slots button").forEach(b=>b.onclick=()=>{
@@ -2007,7 +2007,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.12-e";
+const APP_V="05.12-f";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
