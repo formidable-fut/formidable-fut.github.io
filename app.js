@@ -378,7 +378,7 @@ function pairGame(mode){
       <div class="board">${mode==="compatriota"?`<div class="player">${photo(p)}${pn(p)}${st.done?`<div class="nat">${natTxt(p.nat)}</div>`:""}</div>`:""}
       <div class="clubs${n===3?" c3":""}">${st.cs.map(clubChip).join('<span class="amp">+</span>')}</div></div>
       <div id="res"></div><div id="srch"></div>${triesList(st.tries,true,3,st.done)}
-      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn surr" id="give">🏳 Me rindo</button>`}</div>`;
+      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn surr" id="give">✕ Me rindo</button>`}</div>`;
     bindBack();
     if(st.done){
       const others=[...st.ans].filter(i=>!st.tries.some(t=>t.i===i)).map(i=>P[i].n);
@@ -429,7 +429,7 @@ function trayectoria(){
       <div class="board"><ol class="trl">${p.tr.map((s,j)=>`<li class="${st.shown.has(j)||st.done?"y":""}${st.last===j?" new":""}"><span class="tn">${j+1}</span><b>${esc(trClub(s[0]))}</b><span class="ty">${st.shown.has(j)||st.done?trYears(s):"····"}</span></li>`).join("")}</ol>
       ${st.done?`<div class="trans">${esc(p.n)}</div>`:""}</div>
       <div id="res"></div><div id="srch"></div>${triesList(st.tries,false,0,st.done)}
-      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn surr" id="give">🏳 Me rindo</button>`}</div>`;
+      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn surr" id="give">✕ Me rindo</button>`}</div>`;
     bindBack();
     if(st.done) document.getElementById("res").innerHTML = resBox(st.win, st.win?"¡Lo tienes!":"Era "+esc(p.n), st.win?`Con ${fails} fallo${fails===1?"":"s"}.`:"");
     else playerSearch(document.getElementById("srch"), pick, new Set(st.tries.map(t=>t.i)));
@@ -469,7 +469,7 @@ function companeros(){
       <p class="rule">Di un jugador que haya coincidido con <b>los dos</b> en algún club o en su selección (a la vez, no en épocas distintas). ${lim()>3?"Sin límite de intentos.":"Tres intentos."}</p>
       <div class="board"><div class="mates">${card(st.a)}<span class="amp">+</span>${card(st.b)}</div></div>
       <div id="res"></div><div id="srch"></div>${triesList(st.tries,true,0,st.done)}
-      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn surr" id="give">🏳 Me rindo</button>`}</div>`;
+      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn surr" id="give">✕ Me rindo</button>`}</div>`;
     bindBack();
     if(st.done){ const o=[...st.ans].filter(i=>!st.tries.some(t=>t.i===i)); const x=o.length?o[Math.floor(Math.random()*o.length)]:null;
       document.getElementById("res").innerHTML = resBox(st.win, st.win?"¡Golazo!":"Fallado", st.win?"":(x!=null?`Valía, por ejemplo, <b>${esc(P[x].n)}</b> (con ${esc(P[st.a].n.split(" ").slice(-1)[0])} en ${esc(trClub(teamMates(x,st.a)))} y con ${esc(P[st.b].n.split(" ").slice(-1)[0])} en ${esc(trClub(teamMates(x,st.b)))}).`:"")); }
@@ -577,7 +577,7 @@ function qdmSolo(){
       <div class="row" style="margin-top:14px"><button class="btn" id="go">Empezar</button><button class="btn ghost" id="skip">Otro tema</button></div>` : `
       ${st.phase==="go"?QCLK("qclk"):""}
       <p class="rule">Objetivo: <b>${st.n}</b>${T.full?"":". Solo cuentan los que estén en nuestra base."}</p>
-      <div id="res"></div>${st.phase==="go"?`<div id="srch"></div>${st.miss?`<p class="qmiss">✕ ${esc(st.miss)} no cuenta</p>`:""}<div class="row" style="margin-top:12px"><button class="btn surr" id="give">🏳 Me rindo</button></div>`:""}${qdmFound(st.found, st.n)}
+      <div id="res"></div>${st.phase==="go"?`<div id="srch"></div>${st.miss?`<p class="qmiss">✕ ${esc(st.miss)} no cuenta</p>`:""}<div class="row" style="margin-top:12px"><button class="btn surr" id="give">✕ Me rindo</button></div>`:""}${qdmFound(st.found, st.n)}
       ${st.phase==="done"?`<div class="row" style="margin-top:14px"><button class="btn" id="next">Siguiente</button></div>`:""}`);
     bindBack();
     on("mn",()=>{ st.n=Math.max(1,st.n-1); document.getElementById("qn").textContent=st.n; });
@@ -823,7 +823,7 @@ function chView(o){
     ${o.voice&&!o.over?`<div class="row chv"><button class="btn chya" id="chya">¡DICHO!</button><button class="btn chrep" id="chrep">¡Repetido!</button></div>`:""}
     ${o.canType?`<div id="srch"></div>`:""}
     ${o.miss?`<p class="qmiss">✕ ${esc(o.miss)}</p>`:""}${o.chk?`<p class="qmiss${o.chk.ok?" okc":""}">${o.chk.ok?"✓":"✕"} ${esc(qLabel(o.chk.v))} ${o.chk.ok?"vale":"no vale"}</p>`:""}
-    ${o.canGive||o.canEnd?`<div class="row surrow">${o.canGive?`<button class="btn surr" id="chgive">🏳 Me rindo</button>`:""}${o.canEnd?`<button class="btn surr" id="chend">Terminar ronda</button>`:""}</div>`:""}
+    ${o.canGive||o.canEnd?`<div class="row surrow">${o.canGive?`<button class="btn surr" id="chgive">✕ Me rindo</button>`:""}${o.canEnd?`<button class="btn surr" id="chend">Terminar ronda</button>`:""}</div>`:""}
     ${o.voice?`<div class="qfound"><p class="qc"><b>${o.said}</b> dicho${o.said===1?"":"s"} en alto</p></div>`:`<div class="qfound"><p class="qc"><b>${o.used.length}</b> dichos${o.kind==="mina"?"":` · quedan ${Math.max(0,o.T.ans.length-o.used.length-o.T.nm)} en la base`}</p><ul class="qf">${o.used.slice().reverse().map(v=>`<li>${esc(qLabel(v))}</li>`).join("")}</ul></div>`}`;
 }
 function chainGame(kind){
@@ -1001,7 +1001,7 @@ function mote(){
       <p class="rule">${lim()>1?"Sin límite de intentos.":"Un solo intento."}</p>
       <div id="res"></div><div id="srch"></div>
       <ul class="tries">${st.tries.map(t=>t.v==null?`<li class="to">${TO_TXT}</li>`:`<li class="${t.ok?"ok":""}">${esc(qLabel(t.v))}</li>`).join("")}</ul>
-      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn surr" id="give">🏳 Me rindo</button>`}</div>`;
+      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn surr" id="give">✕ Me rindo</button>`}</div>`;
     bindBack();
     if(st.done) document.getElementById("res").innerHTML=resBox(st.win, st.win?"¡Correcto!":"Era "+esc(moteAns(m)), "");
     else qdmSearch(document.getElementById("srch"), {ty:m[1]}, pick, new Set(st.tries.map(t=>t.v)));
@@ -1163,7 +1163,7 @@ function reto(){
       <div class="opts" id="slots">${SLOTS.map((s,j)=>{ const f=st.fill[j];
         return f ? `<div class="opt sl sl-${s.k} filled${f.v>0?"":" zero"}${f.n?" new":""}">${slotSym(s.k)}<span class="st">${s.t}</span><b>${f.v}</b><small>${esc(P[f.i].n.split(" ").slice(-1)[0])}</small></div>`
           : `<button class="opt sl sl-${s.k}" data-j="${j}" ${done||st.sel==null?"disabled":""} title="${s.d}">${slotSym(s.k)}<span class="st">${s.t}</span></button>`; }).join("")}</div>
-      ${done&&!onl?`<div class="row" style="margin-top:14px"><button class="btn" id="again">Otra vez</button></div>`:""}${!done&&!onl?`<div class="row" style="margin-top:14px"><button class="btn surr" id="give">🏳 Me rindo</button></div>`:""}`;
+      ${done&&!onl?`<div class="row" style="margin-top:14px"><button class="btn" id="again">Otra vez</button></div>`:""}${!done&&!onl?`<div class="row" style="margin-top:14px"><button class="btn surr" id="give">✕ Me rindo</button></div>`:""}`;
     bindBack();
     app.querySelectorAll("[data-lv]").forEach(b=>b.onclick=()=>{ lv=+b.dataset.lv; store.set("reto:lv",lv); st=fresh(); render(); });
     app.querySelectorAll("#cand button").forEach(b=>b.onclick=()=>{ st.sel=+b.dataset.i; render(); });
@@ -1209,7 +1209,7 @@ function exacto(){
       <div class="bar" style="margin-top:12px"><i style="width:${100-st.left/st.target*100}%"></i></div></div>
       <div id="res"></div><div id="srch"></div>
       <ul class="tries">${st.tries.slice().reverse().map(t=>`<li class="${t.ok?"ok":""}">${esc(P[t.i].n)} <small>${t.ok?`−${P[t.i].g} goles`:(P[t.i].g===0?"0 goles: no resta nada":`<b class="ov"><span>${P[t.i].g} goles: te pasas</span><i>no cuenta</i></b>`)}</small></li>`).join("")}</ul>
-      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Nuevo número</button>`:`<button class="btn surr" id="give">🏳 Me rindo</button>`}</div>`;
+      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Nuevo número</button>`:`<button class="btn surr" id="give">✕ Me rindo</button>`}</div>`;
     bindBack();
     if(st.done){
       document.getElementById("res").innerHTML = st.win ? resBox(true,`En ${used} jugadores`, `Con ${fails} fallo${fails===1?"":"s"}. Una solución posible era: ${st.sol.map(i=>`${esc(P[i].n)} (${P[i].g})`).join(" + ")}.`)
@@ -1243,7 +1243,7 @@ function guessGame(cfg){
     app.innerHTML = top(cfg.title, streakPill(cfg.id)) + `<p class="rule">${cfg.rule}</p>
       <div class="board" id="clue">${cfg.clues(st)}</div>
       <div id="res"></div><div id="srch"></div>${triesList(st.tries,false,cfg.id==="pistas"?0:cfg.max,st.done)}
-      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn surr" id="give">🏳 Me rindo</button>`}</div>`;
+      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn surr" id="give">✕ Me rindo</button>`}</div>`;
     bindBack();
     if(cfg.after) cfg.after(st);
     if(st.done) document.getElementById("res").innerHTML = resBox(st.win, st.win?`¡Era ${esc(tp.n)}!`:`Era ${esc(tp.n)}`, st.win?`Acertado en el intento ${st.tries.length}.`:"");
@@ -1404,7 +1404,7 @@ function comparador(){
       <p class="known">Clubes confirmados: <b>${kc.length?kc.map(c=>esc(clubN(c))).join(", "):"—"}</b><br>Ligas confirmadas: <b>${kl.length?kl.map(l=>esc(ligaN(l))).join(", "):"—"}</b></p></div>
       <div id="res">${st.done?resBox(st.win, st.win?`¡Era ${esc(t.n)}!`:`Era ${esc(t.n)}`, st.win?`En ${st.tries.length} intento${st.tries.length===1?"":"s"}.`:""):""}</div>
       <div id="srch"></div><ul class="cmp">${st.tries.slice().reverse().map(row).join("")}</ul>
-      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn surr" id="give">🏳 Me rindo</button>`}</div>`;
+      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn surr" id="give">✕ Me rindo</button>`}</div>`;
     bindBack();
     if(!st.done) playerSearch(document.getElementById("srch"), i=>{ st.tries.push(i); if(i===st.ti){ st.done=true; st.win=true; bumpStreak(id,true);} render(); }, new Set(st.tries));
     on("next",()=>{ st=uniq(fresh); render(); });
@@ -1547,7 +1547,7 @@ function colores(){
         const seg=(c,hit,label)=>`<i class="${hit?"hit":"miss"}" style="background:${COL[c]||"#888"};color:${light(c)?"#111":"#fff"}"><em>${label}</em><u>${hit?"✓":"✕"}</u></i>`;
         const chips = `<span class="scarf">${st.one ? (solo?seg(solo,solo===st.cs[0],"Solo "+solo):cols.map(c=>seg(c,false,c)).join("")) : cols.map(c=>seg(c,colHit(t.k,c,st.cs),c)).join("")}</span>${st.one&&!solo?`<span class="scnote">Sin color único</span>`:""}`;
         return `<li class="${t.ok?"ok":"bad"}${j===st.tries.length-1?" new":""}">${shield(t.k)}<div><b>${esc(clubN(t.k))}</b>${chips}</div><span class="cmark">${t.ok?"✓":"✗"}</span></li>`; }).join("")}</ul>
-      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn surr" id="give">🏳 Me rindo</button>`}</div>`;
+      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn surr" id="give">✕ Me rindo</button>`}</div>`;
     bindBack();
     if(st.done){ const o=shuffle([...st.ans].filter(k=>!st.tries.some(t=>t.k===k))); document.getElementById("res").innerHTML = resBox(st.win, st.win?"¡Bien visto!":"Fallado", st.win?"":(o.length?`Por ejemplo, valía ${esc(clubN(o[0]))}.`:"")); }
     else clubSearch(document.getElementById("srch"), k=>{ const ok=st.ans.has(k); st.tries.push({k,ok}); if(ok){st.done=true;st.win=true;bumpStreak(id,true);} else if(st.tries.length>=3){st.done=true;st.win=false;bumpStreak(id,false);} render(); }, new Set(st.tries.map(t=>t.k).filter(Boolean)));
@@ -2007,7 +2007,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.12-f";
+const APP_V="05.12-g";
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
@@ -2620,7 +2620,7 @@ const onlFlag = quit => { if(!ONL||ONL.r<0) return; if(ONL.role==="host") onlBro
 let OT = {end:0, iv:null};
 function onlBarOn(showTimer=true){
   let b=document.getElementById("obar");
-  if(!b){ b=document.createElement("div"); b.id="obar"; b.innerHTML=`<span class="ot"><i></i><b>${TURN_S}</b></span><button id="ogive">🏳 Rendirse</button><button id="oquit">Abandonar</button>`; document.body.appendChild(b);
+  if(!b){ b=document.createElement("div"); b.id="obar"; b.innerHTML=`<span class="ot"><i></i><b>${TURN_S}</b></span><button id="ogive">✕ Rendirse</button><button id="oquit">Abandonar</button>`; document.body.appendChild(b);
     b.querySelector("#ogive").onclick=onlGiveUp; b.querySelector("#oquit").onclick=onlQuit; }
   b.classList.toggle("nt", !showTimer);
 }
