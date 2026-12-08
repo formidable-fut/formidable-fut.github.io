@@ -1756,7 +1756,38 @@ function dailyTabStats(){
     </div>
     <h3 class="ph">Aciertos por reto</h3>
     <div class="dist">${[5,4,3,2,1,0].map(k=>`<div class="dr${k>=DAILY_KEEP?" win":" lose"}${todayS===k?" today":""}"><span class="dk">${k}</span><div class="db"><i class="${dist[k]?"":"z"}" style="width:${dist[k]?Math.max(8,dist[k]/mx*90):0}%"></i><b>${dist[k]}</b></div></div>`).join("")}</div>
-    <p class="foot">Verde: retos con ${DAILY_KEEP} o más aciertos (mantienen la racha). Marcado: el de hoy.</p>`;
+    <p class="foot">Verde: retos con ${DAILY_KEEP} o más aciertos (mantienen la racha). Marcado: el de hoy.</p>
+    <h3 class="ph">${L("Copia de seguridad","Backup")}</h3>
+    <div class="bk"><p>${L("Pasa tu racha e historial a otro móvil u ordenador: copia el código aquí y pégalo en el otro dispositivo.","Move your streak and history to another phone or computer: copy the code here and paste it on the other device.")}</p>
+      <div class="row"><button class="btn ghost" id="bkcopy">${L("Copiar mi código","Copy my code")}</button></div>
+      <textarea id="bkin" rows="3" spellcheck="false" autocomplete="off" placeholder="${L("Pega aquí un código para restaurar","Paste a code here to restore")}"></textarea>
+      <div class="row"><button class="btn ghost" id="bkrestore">${L("Restaurar","Restore")}</button></div></div>`;
+}
+/* ---- copia de seguridad del progreso (racha, historial, récords) ---- */
+const BK_SKIP = /^(party|mix|onl)/;
+function bkExport(){
+  const o={}; try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(!k||k.indexOf("ffut:")!==0) continue; const s=k.slice(5); if(BK_SKIP.test(s)) continue; o[s]=localStorage.getItem(k); } }catch(e){}
+  const u=new TextEncoder().encode(JSON.stringify(o)); let b=""; u.forEach(c=>b+=String.fromCharCode(c));
+  return "FFUT1."+btoa(b).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function bkParse(t){
+  t=String(t||"").replace(/\s+/g,""); if(t.indexOf("FFUT1.")!==0) return null;
+  try{ let b=t.slice(6).replace(/-/g,"+").replace(/_/g,"/"); while(b.length%4) b+="=";
+    const bin=atob(b), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
+    const o=JSON.parse(new TextDecoder().decode(u)), r={};
+    for(const k in o){ if(!/^[a-zA-Z0-9:_-]{1,40}$/.test(k)||BK_SKIP.test(k)||typeof o[k]!=="string"||o[k].length>300000) continue; JSON.parse(o[k]); r[k]=o[k]; }
+    return Object.keys(r).length?r:null;
+  }catch(e){ return null; }
+}
+function bkBind(){
+  on("bkcopy",async()=>{ const c=bkExport();
+    try{ await navigator.clipboard.writeText(c); onlToast(L("Código copiado","Code copied")); }
+    catch(e){ const t=document.getElementById("bkin"); if(t){ t.value=c; t.select(); } onlToast(L("Copia el código del cuadro","Copy the code from the box")); } },true);
+  on("bkrestore",()=>{ const t=document.getElementById("bkin"), r=bkParse(t&&t.value);
+    if(!r){ onlToast(L("Código no válido","Invalid code")); return; }
+    askSheet(L("¿Restaurar? Se sustituirá el progreso de este dispositivo.","Restore? This will replace the progress on this device."), L("Restaurar","Restore"), ()=>{
+      try{ for(const k in r) localStorage.setItem("ffut:"+k, r[k]); }catch(e){}
+      location.reload(); }, "liar"); },true);
 }
 function dailyPage(){
   dailyToday(); clearInterval(window.DTMR);
@@ -1767,7 +1798,7 @@ function dailyPage(){
     ${adSlot("daily")}${kofiBox()}`;
   bindBack();
   app.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{ DTAB=b.dataset.tab; if(DTAB!=="arc") DLAST=null; dailyPage(); });
-  on("dygo",()=>dailyGo(DAILY));
+  on("dygo",()=>dailyGo(DAILY)); bkBind();
   on("arccont",()=>dailyGo(ARC));
   app.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>{ DLAST=null; ARC=makeDay(b.dataset.day); dailyGo(ARC); });
   on("dyshare",async()=>{ const t=dailyShareText();
@@ -2007,7 +2038,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.12-h";
+const APP_V="05.12-i";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
