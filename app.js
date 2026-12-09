@@ -2091,7 +2091,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.19-f";
+const APP_V="05.19-g";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
@@ -3234,8 +3234,7 @@ function albReveal(o, ids, isNew, close){
   const fxOn=k=>{ const el=els[k], r=ALB.cards[ids[k]].r;
     el.classList.add("shown"); el.classList.remove("pre-"+r);
     hap(r==="leyenda"?[30,50,30,50,60]:r==="oro"?[26,44,30,44]:r==="ultra"?[24,40,30]:r==="ent"?[18,34,18]:r==="base"?8:14);
-    label(k);
-    setTimeout(()=>{ if(!o.isConnected) return;
+    setTimeout(()=>{ if(!o.isConnected) return; if(i===k) label(k);
       if(RAR[r].o>=1){ burst.className="pko-burst b-"+r; void burst.offsetWidth; burst.classList.add("go"); }
       if(BIG(r)){ setMood(r); albSparks(fx, r); }
       ctl[k].idle(true); }, 300); };
