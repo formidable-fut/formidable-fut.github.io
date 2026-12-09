@@ -2042,7 +2042,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.16-a";
+const APP_V="05.16-b";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
@@ -3000,8 +3000,11 @@ function albTilt(el, o={}){
 /* ---------- sobre ---------- */
 /* ---------- sobre 3D ---------- */
 /* ---------- balón (sustituye al sobre) ---------- */
-const BALL_SKIN = () => `<i class="bl-tex"></i><i class="bl-shade"></i><i class="bl-spec"></i>
-  <span class="bl-band"><b>Formidable<i class="fdot fball"></i></b></span><i class="bl-rim"></i>`;
+const BALL_SKIN = () => `<i class="bl-tex"></i>
+  <svg class="bl-band" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="blbg" x1="0" x2="1"><stop offset="0" stop-color="#030304"/><stop offset=".5" stop-color="#1c1d21"/><stop offset="1" stop-color="#030304"/></linearGradient></defs>
+  <path d="M-2 40 Q50 53 102 40 L102 58 Q50 71 -2 58 Z" fill="url(#blbg)"/><path d="M-2 40 Q50 53 102 40" fill="none" stroke="#e2a704" stroke-width=".9" opacity=".85"/><path d="M-2 58 Q50 71 102 58" fill="none" stroke="#e2a704" stroke-width=".9" opacity=".85"/>
+  <path id="blmid" d="M6 52.6 Q50 65.6 94 52.6" fill="none"/><text font-family="Anton,Impact,sans-serif" font-size="11.2" fill="#fff" letter-spacing=".2"><textPath href="#blmid" startOffset="50%" text-anchor="middle">FORMIDABLE<tspan fill="#e2a704">●</tspan></textPath></text></svg>
+  <i class="bl-shade"></i><i class="bl-spec"></i><i class="bl-rim"></i>`;
 const packHtml = (cls="") => `<div class="pk bl ${cls}" tabindex="0" role="button" aria-label="${L("Abrir balón","Open ball")}"><div class="pk-in"><i class="bl-core"></i><div class="bl-h bl-top"><div class="bl-sk">${BALL_SKIN()}</div></div><div class="bl-h bl-bot"><div class="bl-sk">${BALL_SKIN()}</div></div><i class="bl-seam"></i></div><i class="bl-shadow"></i></div>`;
 
 function albSparks(host, r){
@@ -3075,7 +3078,7 @@ function albReveal(o, ids, isNew, close){
     el.classList.add("pre-"+r); ct.textContent=`${i+1}/${ids.length}`; setMood("");
     cap.innerHTML=`<span class="dim">${RAR[r].o>=3?L("Algo brilla… toca para descubrirla","Something's shining… tap to reveal"):L("Toca para darle la vuelta","Tap to flip it")}</span>`; };
   const reveal=(fromDrag)=>{ const el=els[i], r=ALB.cards[ids[i]].r, big=RAR[r].o>=3; busy=true;
-    const go=()=>{ el.classList.add("anim"); const tgt=fromDrag==="L"?"360deg":"0deg"; el.style.setProperty("--flip",tgt); el.classList.remove("charge");
+    const go=()=>{ el.classList.add("anim"); const tgt=fromDrag==="R"?"360deg":"0deg"; el.style.setProperty("--flip",tgt); el.classList.remove("charge");
       setTimeout(()=>{ el.classList.remove("anim","flip"); el.style.removeProperty("--flip"); }, 950);
       el.classList.add("shown"); busy=false;
       hap(r==="leyenda"?[30,50,30,50,60]:r==="ultra"?[24,40,30]:r==="escudo"?[16,30,16]:r==="base"?8:14);
@@ -3091,7 +3094,7 @@ function albReveal(o, ids, isNew, close){
     onDrag:(p,dx,dy,d)=>{ if(k!==i||busy||!el.classList.contains("flip")) return false;
       if(!fl&&Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)) fl={w:p.w};
       if(!fl) return false; const pr=Math.min(1,Math.abs(dx)/(fl.w*.75)); fl.pr=pr; fl.s=dx<0?"L":"R";
-      el.style.setProperty("--flip",(dx<0?180+pr*180:180-pr*180).toFixed(1)+"deg"); return true; },
+      el.style.setProperty("--flip",(dx<0?180-pr*180:180+pr*180).toFixed(1)+"deg"); return true; },
     onUp:()=>{ if(!fl) return false; const f=fl; fl=null;
       if(f.pr>.42){ reveal(f.s); } else { el.classList.add("anim"); el.style.setProperty("--flip","180deg"); setTimeout(()=>{ el.classList.remove("anim"); el.style.removeProperty("--flip"); },950); }
       return true; },
