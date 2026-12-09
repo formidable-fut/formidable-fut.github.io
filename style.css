@@ -1609,6 +1609,11 @@ solo un velo de luz */
 .sumz-tx{margin:0;display:flex;flex-direction:column;align-items:center;gap:3px;font:400 14px/1.3 var(--ui);color:rgba(243,241,235,.75)}
 .sumz-tx b{font:400 22px/1.1 var(--hf);color:#fff;text-transform:uppercase;letter-spacing:.02em}
 @keyframes sumzIn{from{opacity:0}}@keyframes sumzOut{to{opacity:0}}@keyframes sumzPop{from{transform:scale(.6);opacity:0}}
+/* control v2: el giro lo pinta JS; ninguna transición/animación CSS sobre la carta */
+.ac.ctl .ac-in{transition:none!important;animation:none!important}
+.stk .ac.topc{transition:none}
+.pko4.staged .pko-st .stk{transition:transform .55s cubic-bezier(.2,.9,.3,1),opacity .15s}
+.ac.ctl{touch-action:none;-webkit-user-select:none;user-select:none}
 /* visor */
 .alv .pko-st{min-height:auto}
 .alv .ac.big{width:min(74vw,330px);cursor:pointer}

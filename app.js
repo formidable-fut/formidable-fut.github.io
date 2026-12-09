@@ -2059,7 +2059,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.17-b";
+const APP_V="05.17-c";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
@@ -3028,6 +3028,78 @@ function albTilt(el, o={}){
   return {rest, stop:()=>{ off=true; }, idle:v=>{ idle=v&&!RM(); kick(); }};
 }
 
+/* ---------- control de cartas (v2): todo el movimiento lo calcula JS en un solo bucle.
+   Sin transiciones CSS en el giro: nada se pisa, no hay saltos. ---------- */
+const easeOut = t => 1-Math.pow(1-t,3);
+function albCtl(el, o={}){
+  const inn=el.querySelector(".ac-in"), red=RM();
+  const S={flip:o.down?180:0, tx:0, ty:0, rz:0, sc:1, op:1, rx:0, ry:0, lx:.5, ly:.5, lo:0};
+  const T={rx:0, ry:0, lx:.5, ly:.5, lo:0};           /* objetivos suavizados (inclinación y luz) */
+  const tw={};                                          /* animaciones con duración: flip, tx, rz, sc, op */
+  let raf=0, off=false, g=null, idle=!!o.idle&&!red, t0=performance.now(), lastSet={};
+  el.classList.add("ctl");
+  const set=(k,v)=>{ if(lastSet[k]!==v){ lastSet[k]=v; el.style.setProperty(k,v); } };
+  const tween=(k,to,ms,ease=easeOut,cb)=>{ if(red) ms=Math.min(ms,1); tw[k]={from:S[k], to, t0:performance.now(), ms, ease, cb}; kick(); };
+  const paint=()=>{
+    inn.style.transform=`translate3d(${S.tx.toFixed(1)}px,${S.ty.toFixed(1)}px,0) rotateZ(${S.rz.toFixed(2)}deg) scale(${S.sc.toFixed(3)}) rotateX(${S.rx.toFixed(2)}deg) rotateY(${(S.flip+S.ry).toFixed(2)}deg)`;
+    if(S.op!==1||lastSet.op!==1){ inn.style.opacity=S.op.toFixed(3); lastSet.op=S.op; }
+    const nx=(S.lx-.5)*2, ny=(S.ly-.5)*2;
+    set("--nx",nx.toFixed(3)); set("--ny",ny.toFixed(3)); set("--o",S.lo.toFixed(2));
+    set("--a",(Math.atan2(ny,nx)*180/Math.PI+90).toFixed(0)+"deg"); set("--d",Math.min(1,Math.hypot(nx,ny)).toFixed(2)); };
+  const loop=now=>{
+    raf=0; if(off||!el.isConnected) return;
+    let busy=false;
+    for(const k in tw){ const a=tw[k], p=Math.min(1,(now-a.t0)/a.ms); S[k]=a.from+(a.to-a.from)*a.ease(p); if(p>=1){ delete tw[k]; if(a.cb) a.cb(); } else busy=true; }
+    if(idle&&!g){ const t=(now-t0)/1000; T.lx=.5+.28*Math.sin(t*.8); T.ly=.5+.2*Math.cos(t*.62); T.lo=.55; T.ry=Math.sin(t*.8)*4; T.rx=-Math.cos(t*.62)*3; }
+    const k=g?.35:.1;
+    for(const p of ["rx","ry","lx","ly","lo"]){ const d=T[p]-S[p]; if(Math.abs(d)>.0005){ S[p]+=d*k; busy=true; } else S[p]=T[p]; }
+    paint();
+    if(busy||(idle&&!g)) raf=requestAnimationFrame(loop); };
+  const kick=()=>{ if(!raf&&!off) raf=requestAnimationFrame(loop); };
+  const rest=()=>{ T.rx=0; T.ry=0; T.lx=.5; T.ly=.5; T.lo=0; kick(); };
+  /* posición relativa a un rectángulo fijo (el de la carta en reposo), nunca al de la carta girada */
+  const rel=e=>({x:Math.min(1,Math.max(0,(e.clientX-g.r.left)/g.r.width)), y:Math.min(1,Math.max(0,(e.clientY-g.r.top)/g.r.height))});
+  const tiltTo=p=>{ const m=o.max||10; T.ry=(p.x-.5)*2*m; T.rx=-(p.y-.5)*2*m; T.lx=p.x; T.ly=p.y; T.lo=1; kick(); };
+  el.addEventListener("pointerdown", e=>{
+    if(off||e.button>0||(o.locked&&o.locked())) return;
+    const r=el.getBoundingClientRect();
+    g={x0:e.clientX, y0:e.clientY, t:performance.now(), r, w:r.width, axis:null, hist:[[performance.now(),e.clientX]]};
+    try{ el.setPointerCapture(e.pointerId); }catch(_){}
+    tiltTo(rel(e)); });
+  el.addEventListener("pointermove", e=>{
+    if(!g||off) return; const dx=e.clientX-g.x0, dy=e.clientY-g.y0;
+    g.hist.push([performance.now(),e.clientX]); if(g.hist.length>6) g.hist.shift();
+    if(!g.axis&&Math.hypot(dx,dy)>8) g.axis=Math.abs(dx)>Math.abs(dy)*1.15?"x":"y";
+    if(g.axis==="x"&&o.canFlip&&o.canFlip()){            /* girar arrastrando */
+      g.mode="flip"; delete tw.flip; const pr=Math.min(1,Math.abs(dx)/(g.w*.8));
+      S.flip = dx<0 ? 180-pr*180 : 180+pr*180; T.rx=0; T.ry=0; T.lo=.6+pr*.4; T.lx=.5-Math.sign(dx)*pr*.4; kick(); return; }
+    if(g.axis==="x"&&o.canSwipe&&o.canSwipe()){          /* arrastrar para pasar */
+      g.mode="swipe"; delete tw.tx; delete tw.rz; S.tx=dx; S.rz=dx/g.w*9; T.rx=0; T.ry=0; kick(); return; }
+    tiltTo(rel(e)); });
+  const up=e=>{
+    if(!g) return; const d=g; g=null; const dx=e.clientX-d.x0, dy=e.clientY-d.y0, dt=performance.now()-d.t;
+    const h=d.hist, vx=h.length>1?(h[h.length-1][1]-h[0][1])/Math.max(1,h[h.length-1][0]-h[0][0]):0; /* px/ms */
+    rest();
+    if(e.type==="pointercancel"){ if(d.mode==="flip") flipTo(180); if(d.mode==="swipe") back(); return; }
+    if(d.mode==="flip"){ const pr=Math.abs(S.flip-180)/180, fling=Math.abs(vx)>.5&&Math.sign(vx)===Math.sign(dx);
+      if(pr>.35||fling){ const to=S.flip<180?0:360; if(o.onReveal) o.onReveal(); flipTo(to); } else flipTo(180); return; }
+    if(d.mode==="swipe"){ if(Math.abs(dx)>d.w*.28||(Math.abs(vx)>.6&&Math.sign(vx)===Math.sign(dx))) { if(o.onSwipe) o.onSwipe(dx<0?-1:1); else back(); } else back(); return; }
+    if(Math.hypot(dx,dy)<10&&dt<500){ if(o.onTap) o.onTap(); return; }
+    if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)&&o.onSwipe) o.onSwipe(dx<0?-1:1); };
+  el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+  el.addEventListener("pointerleave", e=>{ if(e.pointerType==="mouse"&&!g) rest(); });
+  el.addEventListener("pointermove", e=>{ if(!g&&e.pointerType==="mouse"&&!off){ const r=el.getBoundingClientRect(); const m=o.max||10; T.ry=((e.clientX-r.left)/r.width-.5)*2*m*.6; T.rx=-((e.clientY-r.top)/r.height-.5)*2*m*.6; T.lx=(e.clientX-r.left)/r.width; T.ly=(e.clientY-r.top)/r.height; T.lo=.9; kick(); } });
+  el.addEventListener("keydown", e=>{ if((e.key==="Enter"||e.key===" ")&&o.onTap){ e.preventDefault(); o.onTap(); } });
+  const flipTo=(to,ms)=>{ const dist=Math.abs(to-S.flip); tween("flip", to, ms||Math.max(260, dist/180*560), easeOut, ()=>{ if(S.flip>=359.9){ S.flip=0; paint(); } }); };
+  const back=()=>{ tween("tx",0,320); tween("rz",0,320); };
+  const fly=(dir,cb)=>{ const w=el.getBoundingClientRect().width; tween("tx", dir*w*1.35, 340, t=>t*t*(3-2*t)); tween("rz", dir*16, 340); tween("op", 0, 340, t=>t, cb); };
+  const charge=cb=>{ if(red) return cb(); const t1=performance.now(); delete tw.sc;
+    const sh=now=>{ const p=(now-t1)/600; if(off) return; if(p>=1){ S.rz=0; tween("sc",1,180); cb(); return; } S.rz=Math.sin(p*40)*(1.2+p*1.8); S.sc=1+p*.08; kick(); requestAnimationFrame(sh); };
+    requestAnimationFrame(sh); };
+  paint(); kick();
+  return {flipTo, fly, back, charge, rest, get flip(){ return S.flip; }, idle:v=>{ idle=v&&!red; if(!idle) rest(); kick(); }, stop:()=>{ off=true; }};
+}
+
 /* ---------- sobre ---------- */
 /* ---------- sobre 3D ---------- */
 /* ---------- balón (sustituye al sobre) ---------- */
@@ -3112,40 +3184,38 @@ function albOpen(){
 }
 
 function albReveal(o, ids, isNew, close){
-  const stk=o.querySelector(".stk"), ct=o.querySelector(".pko-ct"), cap=o.querySelector(".pko-cap"), burst=o.querySelector(".pko-burst"), fx=o.querySelector(".pko-fx"), tint=o.querySelector(".pko-tint");
-  const els=[...stk.children]; let i=0, busy=false, tilts=[];
+  const stk=o.querySelector(".stk"), ct=o.querySelector(".pko-ct"), cap=o.querySelector(".pko-cap"), burst=o.querySelector(".pko-burst"), fx=o.querySelector(".pko-fx");
+  const els=[...stk.children], shown=els.map(()=>false), ctl=[]; let i=0, busy=false;
   const label=k=>{ const c=ALB.cards[ids[k]]; cap.innerHTML=`<b>${esc(c.n)}</b><span class="rt-${c.r}">${rarName(c.r)}${isNew[k]?` · ${L("¡Nueva!","New!")}`:` · ×${albS().own[ids[k]]}`}</span>`; };
   const setMood=r=>{ o.dataset.r=r||""; };
+  const hold=ms=>{ busy=true; setTimeout(()=>{ busy=false; }, ms); };
   const prime=()=>{ els.forEach((el,k)=>el.classList.toggle("topc",k===i)); const el=els[i]; if(!el) return; const r=ALB.cards[ids[i]].r;
     el.classList.add("pre-"+r); ct.textContent=`${i+1}/${ids.length}`; setMood("");
-    cap.innerHTML=`<span class="dim">${BIG(r)?L("Algo brilla… toca para descubrirla","Something's shining… tap to reveal"):L("Toca para darle la vuelta","Tap to flip it")}</span>`; };
-  const reveal=(fromDrag)=>{ const el=els[i]; if(!el||el.classList.contains("shown")) return; const r=ALB.cards[ids[i]].r, big=BIG(r); busy=true;
-    const go=()=>{ const tgt=fromDrag==="R"?"360deg":"0deg"; el.classList.add("anim","shown"); el.classList.remove("flip","charge"); el.style.setProperty("--flip",tgt);
-      setTimeout(()=>{ el.classList.remove("anim"); el.style.removeProperty("--flip"); }, 650);
-      busy=false;
-      hap(r==="leyenda"?[30,50,30,50,60]:r==="oro"?[26,44,30,44]:r==="ultra"?[24,40,30]:r==="ent"?[18,34,18]:r==="base"?8:14);
-      if(RAR[r].o>=1){ burst.className="pko-burst b-"+r; void burst.offsetWidth; burst.classList.add("go"); }
-      if(big){ setMood(r); albSparks(fx, r); }
-      if(tilts[i]) tilts[i].idle(true);
-      label(i); };
-    if(big&&!RM()&&!fromDrag){ el.classList.add("charge"); hap([6,60,6,60,6]); setTimeout(go, 650); } else go(); };
-  const away=dir=>{ if(busy) return; busy=true; const el=els[i]; if(tilts[i]) tilts[i].stop(); el.classList.add(dir>0?"awayR":"awayL"); hap(5); i++; setMood("");
-    setTimeout(()=>{ el.remove(); busy=false; if(i>=els.length) return albSummary(o, ids, isNew, close); prime(); }, 360); };
-  /* girar la carta arrastrando: sigue al dedo */
-  els.forEach((el,k)=>{ let fl=null; tilts[k]=albTilt(el,{max:16,
-    onDrag:(p,dx,dy,d)=>{ if(k!==i||busy||el.classList.contains("shown")) return false;
-      if(!fl&&Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)) fl={w:p.w};
-      if(!fl) return false; const pr=Math.min(1,Math.abs(dx)/(fl.w*.75)); fl.pr=pr; fl.s=dx<0?"L":"R";
-      el.style.setProperty("--flip",(dx<0?180-pr*180:180+pr*180).toFixed(1)+"deg"); return true; },
-    onUp:()=>{ if(!fl) return false; const f=fl; fl=null;
-      if(f.pr>.42){ reveal(f.s); } else { el.classList.add("anim"); el.style.setProperty("--flip","180deg"); setTimeout(()=>{ if(!el.classList.contains("shown")){ el.classList.remove("anim"); el.style.removeProperty("--flip"); } },650); }
-      return true; },
-    onTap:()=>{ if(k!==i||busy) return; if(!el.classList.contains("shown")) reveal(); else if(!el.classList.contains("anim")) away(-1); },
-    onSwipe:d=>{ if(k!==i||busy) return; if(el.classList.contains("shown")&&!el.classList.contains("anim")) away(d); } }); });
+    cap.innerHTML=`<span class="dim">${BIG(r)?L("Algo brilla… toca o desliza para descubrirla","Something's shining… tap or swipe to reveal"):L("Toca o desliza para darle la vuelta","Tap or swipe to flip it")}</span>`; };
+  /* efectos de revelar (el giro lo hace el control) */
+  const fxOn=k=>{ const el=els[k], r=ALB.cards[ids[k]].r;
+    el.classList.add("shown"); el.classList.remove("pre-"+r);
+    hap(r==="leyenda"?[30,50,30,50,60]:r==="oro"?[26,44,30,44]:r==="ultra"?[24,40,30]:r==="ent"?[18,34,18]:r==="base"?8:14);
+    if(RAR[r].o>=1){ burst.className="pko-burst b-"+r; void burst.offsetWidth; burst.classList.add("go"); }
+    if(BIG(r)){ setMood(r); albSparks(fx, r); }
+    ctl[k].idle(true); label(k); };
+  const reveal=byDrag=>{ const k=i; if(shown[k]||busy) return; shown[k]=true;
+    if(byDrag){ fxOn(k); hold(260); return; }
+    busy=true; const go=()=>{ ctl[k].flipTo(0); fxOn(k); hold(320); };
+    if(BIG(ALB.cards[ids[k]].r)) ctl[k].charge(go); else go(); };
+  const next=dir=>{ if(busy) return; const k=i, el=els[k]; busy=true; hap(5);
+    ctl[k].fly(dir,()=>{ ctl[k].stop(); el.remove(); }); i++; setMood("");
+    setTimeout(()=>{ busy=false; if(i>=els.length) return albSummary(o, ids, isNew, close); prime(); }, 170); };
+  els.forEach((el,k)=>{ ctl[k]=albCtl(el,{down:true, max:9,
+    locked:()=>k!==i,
+    canFlip:()=>k===i&&!shown[k]&&!busy,
+    canSwipe:()=>k===i&&shown[k]&&!busy,
+    onReveal:()=>reveal(true),
+    onTap:()=>{ if(k!==i||busy) return; if(shown[k]) next(-1); else reveal(false); },
+    onSwipe:d=>{ if(k===i&&shown[k]&&!busy) next(d); else ctl[k].back(); } }); });
   /* tocar fuera de la carta: revela, o pasa a la siguiente si ya está revelada */
   o.addEventListener("click", e=>{ if(o.classList.contains("sum")||e.target.closest(".ac,button,a,.pko-bt")) return;
-    const el=els[i]; if(!el||busy) return;
-    if(!el.classList.contains("shown")) reveal(); else if(!el.classList.contains("anim")) away(-1); });
+    if(!els[i]||busy) return; if(shown[i]) next(-1); else reveal(false); });
   prime();
 }
 
@@ -3165,7 +3235,7 @@ function albSummary(o, ids, isNew, close){
     const zoom=()=>{ const z=document.createElement("div"); z.className="sumz"; z.innerHTML=`<div class="sumz-c">${albCard(ids[k],{cls:"big"})}</div><p class="sumz-tx"><b>${esc(ALB.cards[ids[k]].n)}</b><span class="rt-${ALB.cards[ids[k]].r}">${rarName(ALB.cards[ids[k]].r)}</span></p>`;
       o.appendChild(z); hap(6); const el=z.querySelector(".ac"); let t;
       const shut=()=>{ if(z.classList.contains("out")) return; z.classList.add("out"); if(t) t.stop(); setTimeout(()=>z.remove(),220); };
-      t=albTilt(el,{max:18, idle:true, onTap:shut, onSwipe:shut}); z.addEventListener("click",e=>{ if(!e.target.closest(".ac")) shut(); }); };
+      t=albCtl(el,{max:14, idle:true, onTap:shut, onSwipe:shut}); z.addEventListener("click",e=>{ if(!e.target.closest(".ac")) shut(); }); };
     sc.addEventListener("click", zoom); sc.addEventListener("keydown", e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); zoom(); } }); });
 }
 
@@ -3183,7 +3253,7 @@ function albView(id){
       <div class="alv-nav"><button class="btn ghost" id="avp" aria-label="${L("Anterior","Previous")}" ${i?"":"disabled"}>←</button><span>${i+1}/${list.length}</span><button class="btn ghost avf${albFavs(s).includes(cid)?" on":""}" id="avf" aria-label="${L("Favorita","Favourite")}">★</button><button class="btn ghost" id="avn" aria-label="${L("Siguiente","Next")}" ${i<list.length-1?"":"disabled"}>→</button></div>`;
     o.querySelector(".pko-x").onclick=close;
     const el=o.querySelector(".ac"); el.tabIndex=0;
-    albTilt(el,{max:18, idle:true, onTap:()=>{ if(el.classList.contains("anim")) return; el.classList.add("anim"); setTimeout(()=>el.classList.remove("anim"), 650); el.classList.toggle("flip"); hap(6); }, onSwipe:d=>{ const j=i-d; if(j>=0&&j<list.length){ i=j; draw(); } }});
+    el.classList.remove("flip"); const cc=albCtl(el,{max:14, idle:true, onTap:()=>{ cc.flipTo(cc.flip<90?180:360); hap(6); }, onSwipe:d=>{ const j=i-d; if(j>=0&&j<list.length){ i=j; draw(); } }});
     o.querySelector("#avp").onclick=()=>{ if(i>0){ i--; draw(); } };
     o.querySelector("#avn").onclick=()=>{ if(i<list.length-1){ i++; draw(); } };
     o.querySelector("#avf").onclick=()=>{ const on=!albFavs(albS()).includes(cid); if(albFavSet(cid,on)){ hap(10); onlToast(on?L("Añadida a favoritas","Added to favourites"):L("Quitada de favoritas","Removed from favourites")); draw(); } };
