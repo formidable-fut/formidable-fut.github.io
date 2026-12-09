@@ -2042,7 +2042,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.15-e";
+const APP_V="05.16-a";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
@@ -2999,78 +2999,61 @@ function albTilt(el, o={}){
 
 /* ---------- sobre ---------- */
 /* ---------- sobre 3D ---------- */
-const PK_CUT_Y = 17;
-function packCut(){
-  const pts=[[0,PK_CUT_Y]]; let x=0;
-  while(x<100){ x=Math.min(100, x+2+Math.random()*2.4); pts.push([x, PK_CUT_Y+(Math.random()-.5)*1.5]); }
-  const f=p=>`${p[0].toFixed(1)}% ${p[1].toFixed(2)}%`, m=p=>[100-p[0],p[1]];
-  const top=pts=>`polygon(0 0,100% 0,${[...pts].reverse().map(f).join(",")})`, body=pts=>`polygon(${pts.map(f).join(",")},100% 100%,0 100%)`;
-  const mp=pts.map(m).reverse();
-  return {top:top(pts), body:body(pts), btop:top(mp), bbody:body(mp), pts};
-}
-const PK_ART = () => `<i class="pk3-pat"></i><i class="pk3-band"></i>
-  <span class="pk3-notch">${L("Abrir aquí","Tear here")}</span>
-  <span class="pk3-k">${L("Álbum","Album")} 25/26</span><i class="fball pk3-ball"></i><b class="pk3-w">Formidable<i class="fdot fball"></i></b><span class="pk3-n">${L("5 cartas","5 cards")}</span>
-  <i class="pk3-sh"></i><i class="pk3-vol"></i>`;
-const PK_BACK = () => `<i class="pk3-pat"></i><span class="pk3-bk">Formidable · ${L("Álbum","Album")} 25/26</span><i class="pk3-sh"></i><i class="pk3-vol"></i>`;
-const packHtml = (cls="", cut=null) => { const c=cut||packCut();
-  const half=(k,front,back)=>`<div class="pk3-g pk3-${k}"><div class="pk3-f" style="clip-path:${front}">${PK_ART()}</div><div class="pk3-b" style="clip-path:${back}">${PK_BACK()}</div><i class="pk3-e l"></i><i class="pk3-e r"></i>${k==="lid"?'<i class="pk3-e t"></i>':'<i class="pk3-e bt"></i>'}</div>`;
-  return `<div class="pk pk3 ${cls}" tabindex="0" role="button" aria-label="${L("Abrir sobre","Open pack")}"><div class="pk-in">${half("body",c.body,c.bbody)}${half("lid",c.top,c.btop)}<i class="pk3-cut"></i><i class="pk3-glow"></i></div></div>`; };
+/* ---------- balón (sustituye al sobre) ---------- */
+const BALL_SKIN = () => `<i class="bl-tex"></i><i class="bl-shade"></i><i class="bl-spec"></i>
+  <span class="bl-band"><b>Formidable<i class="fdot fball"></i></b></span><i class="bl-rim"></i>`;
+const packHtml = (cls="") => `<div class="pk bl ${cls}" tabindex="0" role="button" aria-label="${L("Abrir balón","Open ball")}"><div class="pk-in"><i class="bl-core"></i><div class="bl-h bl-top"><div class="bl-sk">${BALL_SKIN()}</div></div><div class="bl-h bl-bot"><div class="bl-sk">${BALL_SKIN()}</div></div><i class="bl-seam"></i></div><i class="bl-shadow"></i></div>`;
 
 function albSparks(host, r){
-  if(RM()) return; const n=r==="leyenda"?34:r==="ultra"?28:20, f=document.createDocumentFragment();
+  if(RM()) return; const n=r==="leyenda"?30:r==="ultra"?24:16, f=document.createDocumentFragment();
   for(let k=0;k<n;k++){ const s=document.createElement("i"), a=Math.random()*Math.PI*2, d=120+Math.random()*190;
     s.className="sp sp-"+r; s.style.setProperty("--dx",(Math.cos(a)*d).toFixed(0)+"px"); s.style.setProperty("--dy",(Math.sin(a)*d).toFixed(0)+"px");
     s.style.setProperty("--s",(.5+Math.random()*1.1).toFixed(2)); s.style.animationDelay=(Math.random()*120)+"ms"; f.appendChild(s); }
   host.appendChild(f); setTimeout(()=>host.querySelectorAll(".sp").forEach(x=>x.remove()), 1600);
 }
-/* chispas que saltan del corte, con gravedad */
 function cutSparks(host, x, y, n, dir){
-  if(RM()) return; const f=document.createDocumentFragment();
+  if(RM()) return; const f=document.createDocumentFragment(), made=[];
   for(let k=0;k<n;k++){ const s=document.createElement("i"); s.className="cs";
     s.style.left=x+"px"; s.style.top=y+"px";
     s.style.setProperty("--vx",((Math.random()*60+10)*(dir||((Math.random()<.5)?-1:1))).toFixed(0)+"px");
-    s.style.setProperty("--vy",(-(Math.random()*50+20)).toFixed(0)+"px");
-    s.style.setProperty("--r",(Math.random()*360).toFixed(0)+"deg"); f.appendChild(s); }
-  host.appendChild(f); setTimeout(()=>{ for(const s of host.querySelectorAll(".cs")) if(!s.dataset.k){ s.dataset.k=1; setTimeout(()=>s.remove(),900); } }, 0);
+    s.style.setProperty("--vy",(-(Math.random()*50+20)).toFixed(0)+"px"); f.appendChild(s); made.push(s); }
+  host.appendChild(f); setTimeout(()=>made.forEach(s=>s.remove()), 900);
 }
 
 function albOpen(){
   const s0=albS(); if(albN(s0)<=0||!ALB) return;
   const src=document.querySelector(".alpk .pk"), sr=src&&src.getBoundingClientRect();
   document.body.classList.add("pkon");
-  const o=document.createElement("div"); o.id="pko"; o.className="pko pko3";
-  const cut=packCut();
-  o.innerHTML=`<i class="pko-tint"></i><button class="pko-x" aria-label="${L("Cerrar","Close")}">✕</button><div class="pko-st"><i class="pko-rays"></i><div class="pko-burst"></div><div class="stk"></div>${packHtml("intro", cut)}<i class="pko-beams"><i></i><i></i><i></i><i></i><i></i></i><div class="pko-fx"></div></div><p class="pko-cap">${L("Corta la parte de arriba con el dedo","Slice the top open with your finger")}</p><div class="pko-ct"></div>`;
+  const o=document.createElement("div"); o.id="pko"; o.className="pko pko4";
+  o.innerHTML=`<i class="pko-tint"></i><button class="pko-x" aria-label="${L("Cerrar","Close")}">✕</button><div class="pko-st"><i class="pko-rays"></i><div class="pko-burst"></div><div class="stk"></div>${packHtml("intro")}<div class="pko-fx"></div></div><p class="pko-cap">${L("Desliza por la franja para abrirlo","Swipe along the band to open it")}</p><div class="pko-ct"></div><i class="pko-flash"></i>`;
   document.body.appendChild(o);
   const close=()=>{ o.classList.add("out"); document.body.classList.remove("pkon"); setTimeout(()=>{ o.remove(); if(location.hash.slice(1)==="album") albumPage(); else route(); },260); };
   o.querySelector(".pko-x").onclick=close;
   const pk=o.querySelector(".pk"), cap=o.querySelector(".pko-cap"), stk=o.querySelector(".stk"), fx=o.querySelector(".pko-fx"), st=o.querySelector(".pko-st");
   let t=0, slicing=false, done=false, lastTick=0, dir=0, lastSp=0;
   const setT=v=>{ t=v; pk.style.setProperty("--t",v.toFixed(3)); const tick=Math.floor(v*14); if(tick>lastTick){ hap(4); lastTick=tick; } };
-  const finish=()=>{ if(done) return; done=true; setT(1); tilt.stop(); pk.classList.remove("slicing","press"); hap([20,30,40]);
+  const finish=()=>{ if(done) return; done=true; setT(1); tilt.stop(); pk.classList.remove("slicing","press"); hap([24,30,50]);
     const ids=albRoll(), s=albS(); if(!albIlim()) s.packs=Math.max(0,s.packs-1);
     const isNew=ids.map(id=>{ const n=!s.own[id]; s.own[id]=(s.own[id]||0)+1; if(n) s.neu[id]=1; return n; });
     albSave(s);
     stk.innerHTML=ids.map((id,i)=>albCard(id,{back:true, cls:"flip"+(isNew[i]?" nw":"")})).join("");
     [...stk.children].forEach((el,k)=>{ el.style.setProperty("--k",k); el.style.zIndex=10-k; });
-    // el sobre vuelve al centro y estalla
-    pk.style.setProperty("--rx","0deg"); pk.style.setProperty("--ry","0deg"); pk.style.setProperty("--nx","0"); pk.style.setProperty("--ny","0");
-    pk.classList.add("pop"); o.classList.add("popped"); cap.innerHTML="";
-    const r=st.getBoundingClientRect(), pr=pk.getBoundingClientRect(); cutSparks(fx, pr.left-r.left+pr.width/2, pr.top-r.top+pr.height*PK_CUT_Y/100, 26);
-    setTimeout(()=>o.classList.add("rise"), 260);
-    setTimeout(()=>o.classList.add("drop"), 1050);
-    setTimeout(()=>{ pk.remove(); o.querySelector(".pko-beams").remove(); o.classList.add("staged"); albReveal(o, ids, isNew, close); }, 1650);
+    ["--rx","--ry"].forEach(k=>pk.style.setProperty(k,"0deg")); ["--nx","--ny"].forEach(k=>pk.style.setProperty(k,"0"));
+    cap.innerHTML="";
+    pk.classList.add("crack");
+    setTimeout(()=>{ pk.classList.add("pop"); o.classList.add("popped"); }, 70);
+    setTimeout(()=>{ o.classList.add("staged"); }, 190);
+    setTimeout(()=>{ pk.remove(); albReveal(o, ids, isNew, close); }, 1300);
   };
-  const tilt=albTilt(pk, {max:12, idle:true,
-    onDown:(p,e)=>{ if(done) return; slicing = p.y<.42; dir=0; pk.classList.add("press"); hap(6); if(slicing) pk.classList.add("slicing"); },
-    onDrag:(p,dx,dy,d)=>{ if(!slicing||done) return false;
+  const tilt=albTilt(pk, {max:14, idle:true,
+    onDown:(p)=>{ if(done) return; slicing = p.y>.3&&p.y<.7; dir=0; pk.classList.add("press"); hap(6); if(slicing) pk.classList.add("slicing"); },
+    onDrag:(p,dx)=>{ if(!slicing||done) return false;
       if(!dir&&Math.abs(dx)>6){ dir=dx<0?-1:1; pk.dataset.dir=dir; }
-      if(dir){ setT(Math.max(t, Math.min(1, dx*dir/(p.w*.78))));
-        const now=performance.now(); if(now-lastSp>45){ lastSp=now; const r=st.getBoundingClientRect(), pr=pk.getBoundingClientRect(); const cx=dir>0?pr.left+pr.width*t:pr.right-pr.width*t; cutSparks(fx, cx-r.left, pr.top-r.top+pr.height*PK_CUT_Y/100, 3, -dir); }
+      if(dir){ setT(Math.max(t, Math.min(1, dx*dir/(p.w*.75))));
+        const now=performance.now(); if(now-lastSp>50){ lastSp=now; const r=st.getBoundingClientRect(), pr=pk.getBoundingClientRect(); const cx=dir>0?pr.left+pr.width*t:pr.right-pr.width*t; cutSparks(fx, cx-r.left, pr.top-r.top+pr.height/2, 3, -dir); }
         if(t>=1) finish(); }
       return false; },
-    onUp:()=>{ pk.classList.remove("press"); if(done) return true; pk.classList.remove("slicing"); if(slicing&&t>.62){ finish(); return true; }
+    onUp:()=>{ pk.classList.remove("press"); if(done) return true; pk.classList.remove("slicing"); if(slicing&&t>.6){ finish(); return true; }
       if(slicing&&t>0){ pk.classList.add("snap"); setT(0); lastTick=0; setTimeout(()=>pk.classList.remove("snap"),400); } slicing=false; return false; },
     onTap:()=>{ if(done) return; pk.classList.remove("nudge"); void pk.offsetWidth; pk.classList.add("nudge"); hap(8); cap.classList.add("hl"); setTimeout(()=>cap.classList.remove("hl"),700); }
   });
