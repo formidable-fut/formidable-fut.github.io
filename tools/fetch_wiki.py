@@ -65,12 +65,15 @@ def cut_sections(txt):
     out = {}
     m = re.search(r"\{\{\s*Infobox (?:football|soccer) biography", txt, re.I)
     if m:
-        i, depth = m.start(), 0
-        for k in range(m.start(), len(txt) - 1):
-            if txt[k:k + 2] == "{{": depth += 1
-            elif txt[k:k + 2] == "}}":
-                depth -= 1
-                if depth == 0: out["infobox"] = txt[i:k + 2]; break
+        i, depth, k = m.start(), 0, m.start()
+        while k < len(txt) - 1:
+            two = txt[k:k + 2]
+            if two == "{{": depth += 1; k += 2; continue
+            if two == "}}":
+                depth -= 1; k += 2
+                if depth == 0: out["infobox"] = txt[i:k]; break
+                continue
+            k += 1
     secs = re.split(r"(?m)^(==[^=].*?==)\s*$", txt)
     for h, body in zip(secs[1::2], secs[2::2]):
         hl = h.lower()
