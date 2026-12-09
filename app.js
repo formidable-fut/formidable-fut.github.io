@@ -2059,7 +2059,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.17-c";
+const APP_V="05.17-d";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
@@ -3040,11 +3040,15 @@ function albCtl(el, o={}){
   el.classList.add("ctl");
   const set=(k,v)=>{ if(lastSet[k]!==v){ lastSet[k]=v; el.style.setProperty(k,v); } };
   const tween=(k,to,ms,ease=easeOut,cb)=>{ if(red) ms=Math.min(ms,1); tw[k]={from:S[k], to, t0:performance.now(), ms, ease, cb}; kick(); };
-  const paint=()=>{
+  let lastShine=0;
+  const paint=(now)=>{
     inn.style.transform=`translate3d(${S.tx.toFixed(1)}px,${S.ty.toFixed(1)}px,0) rotateZ(${S.rz.toFixed(2)}deg) scale(${S.sc.toFixed(3)}) rotateX(${S.rx.toFixed(2)}deg) rotateY(${(S.flip+S.ry).toFixed(2)}deg)`;
     if(S.op!==1||lastSet.op!==1){ inn.style.opacity=S.op.toFixed(3); lastSet.op=S.op; }
+    /* los brillos repintan capas: se congelan mientras gira o vuela y van a ~30 fps el resto del tiempo */
+    const moving=tw.flip||tw.tx||tw.op||(g&&(g.mode==="flip"||g.mode==="swipe"));
+    if(now!==undefined&&(moving||now-lastShine<32)) return; lastShine=now||0;
     const nx=(S.lx-.5)*2, ny=(S.ly-.5)*2;
-    set("--nx",nx.toFixed(3)); set("--ny",ny.toFixed(3)); set("--o",S.lo.toFixed(2));
+    set("--nx",nx.toFixed(2)); set("--ny",ny.toFixed(2)); set("--o",S.lo.toFixed(2));
     set("--a",(Math.atan2(ny,nx)*180/Math.PI+90).toFixed(0)+"deg"); set("--d",Math.min(1,Math.hypot(nx,ny)).toFixed(2)); };
   const loop=now=>{
     raf=0; if(off||!el.isConnected) return;
@@ -3053,8 +3057,8 @@ function albCtl(el, o={}){
     if(idle&&!g){ const t=(now-t0)/1000; T.lx=.5+.28*Math.sin(t*.8); T.ly=.5+.2*Math.cos(t*.62); T.lo=.55; T.ry=Math.sin(t*.8)*4; T.rx=-Math.cos(t*.62)*3; }
     const k=g?.35:.1;
     for(const p of ["rx","ry","lx","ly","lo"]){ const d=T[p]-S[p]; if(Math.abs(d)>.0005){ S[p]+=d*k; busy=true; } else S[p]=T[p]; }
-    paint();
-    if(busy||(idle&&!g)) raf=requestAnimationFrame(loop); };
+    paint(now);
+    if(busy||(idle&&!g)) raf=requestAnimationFrame(loop); else paint(); };
   const kick=()=>{ if(!raf&&!off) raf=requestAnimationFrame(loop); };
   const rest=()=>{ T.rx=0; T.ry=0; T.lx=.5; T.ly=.5; T.lo=0; kick(); };
   /* posición relativa a un rectángulo fijo (el de la carta en reposo), nunca al de la carta girada */
@@ -3111,7 +3115,7 @@ const BALL_SKIN = () => `<div class="bl-mv"><i class="bl-tex"></i>
 const packHtml = (cls="") => `<div class="pk bl ${cls}" tabindex="0" role="button" aria-label="${L("Abrir balón","Open ball")}"><div class="pk-in"><i class="bl-core"></i><div class="bl-h bl-top"><div class="bl-sk">${BALL_SKIN()}</div></div><div class="bl-h bl-bot"><div class="bl-sk">${BALL_SKIN()}</div></div><i class="bl-seam"></i></div><i class="bl-shadow"></i></div>`;
 
 function albSparks(host, r){
-  if(RM()) return; const n={god:46,leyenda:32,oro:28,ultra:24,ent:20}[r]||16, f=document.createDocumentFragment();
+  if(RM()) return; const n={god:26,leyenda:20,oro:18,ultra:16,ent:14}[r]||10, f=document.createDocumentFragment();
   for(let k=0;k<n;k++){ const s=document.createElement("i"), a=Math.random()*Math.PI*2, d=120+Math.random()*190;
     s.className="sp sp-"+r; s.style.setProperty("--dx",(Math.cos(a)*d).toFixed(0)+"px"); s.style.setProperty("--dy",(Math.sin(a)*d).toFixed(0)+"px");
     s.style.setProperty("--s",(.5+Math.random()*1.1).toFixed(2)); s.style.animationDelay=(Math.random()*120)+"ms"; f.appendChild(s); }

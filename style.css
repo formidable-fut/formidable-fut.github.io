@@ -1614,6 +1614,16 @@ solo un velo de luz */
 .stk .ac.topc{transition:none}
 .pko4.staged .pko-st .stk{transition:transform .55s cubic-bezier(.2,.9,.3,1),opacity .15s}
 .ac.ctl{touch-action:none;-webkit-user-select:none;user-select:none}
+/* rendimiento: partículas y destello solo con transform/opacity, sin sombras, desenfoques ni mezclas */
+.sp{width:16px;height:16px;box-shadow:none;background:radial-gradient(circle,#fff 0,#fff 22%,currentColor 34%,transparent 68%);will-change:transform,opacity;contain:strict}
+.pko-bloom i{will-change:transform,opacity;contain:strict}
+.bm-core{filter:none!important;background:radial-gradient(circle,#fff 0,#fff 16%,var(--c1) 32%,var(--c3) 68%)}
+.bm-glow{mix-blend-mode:normal!important;width:120vmax;height:120vmax;margin:-60vmax 0 0 -60vmax}
+.bm-rays{width:130vmax;height:130vmax;margin:-65vmax 0 0 -65vmax}
+.bm-ring{box-shadow:none!important;background:radial-gradient(circle,transparent 58%,var(--c1) 64%,var(--c2) 68%,transparent 74%)}
+.bm-god .bm-ring{background:radial-gradient(circle,transparent 56%,#fff6d6 63%,rgba(255,200,220,.7) 68%,rgba(196,236,255,.5) 72%,transparent 78%)}
+.pko-burst{will-change:transform,opacity}
+.ac.ctl .ac-in{will-change:transform}
 /* visor */
 .alv .pko-st{min-height:auto}
 .alv .ac.big{width:min(74vw,330px);cursor:pointer}
