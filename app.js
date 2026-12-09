@@ -2042,7 +2042,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.16-h";
+const APP_V="05.16-i";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
@@ -3114,6 +3114,10 @@ function albReveal(o, ids, isNew, close){
       return true; },
     onTap:()=>{ if(k!==i||busy) return; if(!el.classList.contains("shown")) reveal(); else if(!el.classList.contains("anim")) away(-1); },
     onSwipe:d=>{ if(k!==i||busy) return; if(el.classList.contains("shown")&&!el.classList.contains("anim")) away(d); } }); });
+  /* tocar fuera de la carta: revela, o pasa a la siguiente si ya está revelada */
+  o.addEventListener("click", e=>{ if(o.classList.contains("sum")||e.target.closest(".ac,button,a,.pko-bt")) return;
+    const el=els[i]; if(!el||busy) return;
+    if(!el.classList.contains("shown")) reveal(); else if(!el.classList.contains("anim")) away(-1); });
   prime();
 }
 
