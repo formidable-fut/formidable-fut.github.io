@@ -2042,7 +2042,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.16-f";
+const APP_V="05.16-g";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
@@ -2893,8 +2893,9 @@ function albOnResult(id, win){
     if(x.p>=x.n){ x.p=x.n; x.ok=true; got.push(SUB_KINDS[x.k](x)); } });
   const bonus=!S.bonus&&S.list.every(x=>x.ok); if(bonus) S.bonus=true;
   albSave(s);
-  got.forEach((t,i)=>setTimeout(()=>albGrant(1, L("Subreto: ","Side quest: ")+t), 600+i*1800));
-  if(bonus) setTimeout(()=>albGrant(1, L("¡Los 3 subretos de hoy!","All 3 side quests today!")), 600+got.length*1800);
+  const done=S.list.filter(x=>x.ok).length;
+  if(bonus) setTimeout(()=>albGrant(1, L("¡Diarias completadas!","Dailies complete!")), 600);
+  else got.forEach((t,i)=>setTimeout(()=>onlToast(L(`Diaria ${done-got.length+i+1}/3: `,`Daily ${done-got.length+i+1}/3: `)+t), 600+i*1800));
 }
 function albOnVisit(h){
   if(!ALB) return; const g=GAMES.find(x=>x.id===h); if(!g) return;
@@ -3202,12 +3203,13 @@ function albTabPacks(s){
     <h3 class="ph">${L("Consigue sobres","Earn packs")}</h3>
     <ul class="alrw">
       ${row(today, L("Reto diario","Daily challenge"), L("1 sobre al completarlo, cada día","1 pack for finishing it, every day"), today?"":`<a class="btn ghost sm" href="#diario">${L("Jugar","Play")}</a>`)}
-      ${S.list.map(x=>row(x.ok, SUB_KINDS[x.k](x), L("Subreto de hoy · 1 sobre","Today's side quest · 1 pack"), x.ok?"":`<span class="pg">${x.p}/${x.n}</span>`)).join("")}
-      ${row(S.bonus, L("Completa los 3 subretos","Finish all 3 side quests"), L("1 sobre extra","1 extra pack"))}
-      ${row(firsts>=GAMES.length, L("Primera partida en cada minijuego","First game in each minigame"), L("1 sobre por minijuego","1 pack per minigame"), `<span class="pg">${firsts}/${GAMES.length}</span>`)}
+      <li class="grp${S.bonus?" ok":""}"><div class="gh"><span class="ck">${S.bonus?"✓":""}</span><span class="tx"><b>${L("Diarias","Dailies")}</b><small>${L("Completa las 3 · 1 sobre · cambian cada día","Finish all 3 · 1 pack · new every day")}</small></span><span class="pg">${S.list.filter(x=>x.ok).length}/3</span></div>
+        <ol class="gl">${S.list.map(x=>`<li class="${x.ok?"ok":""}"><span class="dt">${x.ok?"✓":""}</span><span>${SUB_KINDS[x.k](x)}</span>${x.ok?"":`<span class="pg">${x.p}/${x.n}</span>`}</li>`).join("")}</ol></li>
+      <li class="grp dd${firsts>=GAMES.length?" ok":""}"><details><summary class="gh"><span class="ck">${firsts>=GAMES.length?"✓":""}</span><span class="tx"><b>${L("Primera partida en cada minijuego","First game in each minigame")}</b><small>${L("1 sobre por cada uno","1 pack each")}</small></span><span class="pg">${firsts}/${GAMES.length}</span><span class="chev" aria-hidden="true"></span></summary>
+        <ol class="gl">${[...GAMES].sort((x,y)=>!!s.first[x.id]-!!s.first[y.id]).map(g=>`<li class="${s.first[g.id]?"ok":""}"><span class="dt">${s.first[g.id]?"✓":""}</span><span>${esc(g.t)}</span>${s.first[g.id]?"":`<a class="btn ghost sm" href="#${g.id}">${L("Jugar","Play")}</a>`}</li>`).join("")}</ol></details></li>
       ${SITE.kofi?row(s.kofi, L("Pásate por Ko-fi","Visit Ko-fi"), L("1 sobre, solo por entrar","1 pack, just for visiting"), s.kofi?"":`<a class="btn ghost sm kofi-go" href="https://ko-fi.com/${encodeURIComponent(SITE.kofi)}" target="_blank" rel="noopener">Ko-fi</a>`):""}
     </ul>
-    <p class="foot">${L("Los subretos cambian cada día. Tu colección se guarda en este dispositivo: pásala a otro con la copia de seguridad (Reto diario → Estadísticas).","Side quests change every day. Your collection is saved on this device: move it with the backup (Daily challenge → Stats).")}</p>`;
+    <p class="foot">${L("Las diarias cambian cada día. Tu colección se guarda en este dispositivo: pásala a otro con la copia de seguridad (Reto diario → Estadísticas).","Dailies change every day. Your collection is saved on this device: move it with the backup (Daily challenge → Stats).")}</p>`;
 }
 function albTabTrade(s){
   const used=trUsed(s), pend=s.trade.pend, dup=albDupes(s), st=ALB_TR;
