@@ -22,8 +22,8 @@ function adsFill(){
     try{ (window.adsbygoogle=window.adsbygoogle||[]).push({}); }catch(e){} });
 }
 function gFoot(){ let f=document.getElementById("gfoot"); if(!f){ f=document.createElement("footer"); f.id="gfoot"; f.className="sfoot gfoot"; app.after(f); }
-  f.innerHTML=`<nav><a href="#legal">Aviso legal</a><a href="#privacidad">Privacidad</a><a href="#cookies">Cookies</a>${langBtn()}</nav><p>© ${new Date().getFullYear()} ${esc(SITE.name)} · Juego no oficial</p><p class="src">Goles, partidos y selección: Wikipedia y prensa (otoño de 2026). Asistencias, rojas y goles por competición: Transfermarkt (oct. 2025), solo en clubes.</p>`; }
-const siteFoot = () => `<footer class="sfoot">${kofiBox()}<nav><a href="#legal">Aviso legal</a><a href="#privacidad">Privacidad</a><a href="#cookies">Cookies</a>${langBtn()}</nav><p>© ${new Date().getFullYear()} ${esc(SITE.name)}. Juego no oficial, sin relación con clubes, ligas ni federaciones. Los nombres de futbolistas y clubes se usan solo como datos informativos.</p><p class="src">Goles, partidos y selección: Wikipedia y prensa (otoño de 2026). Asistencias, rojas y goles por competición: Transfermarkt (oct. 2025), solo en clubes.</p></footer>`;
+  f.innerHTML=`<nav><a href="#legal">Aviso legal</a><a href="#privacidad">Privacidad</a><a href="#cookies">Cookies</a>${langBtn()}<button class="ilim${store.get("ilim",false)?" on":""}" aria-hidden="true" tabindex="-1">ILIM</button></nav><p>© ${new Date().getFullYear()} ${esc(SITE.name)} · Juego no oficial</p><p class="src">Goles, partidos y selección: Wikipedia y prensa (otoño de 2026). Asistencias, rojas y goles por competición: Transfermarkt (oct. 2025), solo en clubes.</p>`; }
+const siteFoot = () => `<footer class="sfoot">${kofiBox()}<nav><a href="#legal">Aviso legal</a><a href="#privacidad">Privacidad</a><a href="#cookies">Cookies</a>${langBtn()}<button class="ilim${store.get("ilim",false)?" on":""}" aria-hidden="true" tabindex="-1">ILIM</button></nav><p>© ${new Date().getFullYear()} ${esc(SITE.name)}. Juego no oficial, sin relación con clubes, ligas ni federaciones. Los nombres de futbolistas y clubes se usan solo como datos informativos.</p><p class="src">Goles, partidos y selección: Wikipedia y prensa (otoño de 2026). Asistencias, rojas y goles por competición: Transfermarkt (oct. 2025), solo en clubes.</p></footer>`;
 const ARRW = '<svg class="arw" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const FOTOS_LOCALES = {};
 const FOTO_API = { base: "", url: p => null };
@@ -2040,7 +2040,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.13-a";
+const APP_V="05.13-b";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
@@ -2839,6 +2839,9 @@ function albS(){
   return s;
 }
 const albSave = s => store.set("album", s);
+const albIlim = () => !!store.get("ilim", false);
+const albN = s => albIlim() ? 99 : s.packs;
+document.addEventListener("click", e=>{ const b=e.target.closest&&e.target.closest(".ilim"); if(!b) return; const on=!albIlim(); store.set("ilim", on); document.querySelectorAll(".ilim").forEach(x=>x.classList.toggle("on", on)); onlToast(on?"ILIM ✓":"ILIM ✕"); if(location.hash.slice(1)==="album") albumPage(); else if(!location.hash.slice(1)) route(); });
 const albOwned = s => ALB ? ALB.ids.filter(id=>s.own[id]>0).length : 0;
 const albDupes = s => ALB ? ALB.ids.filter(id=>s.own[id]>1) : [];
 
@@ -2984,7 +2987,7 @@ const PACK_SKIN = () => `<span class="pk-k">${L("Álbum","Album")} 25/26</span><
 const packHtml = (cls="") => `<div class="pk ${cls}" tabindex="0" role="button" aria-label="${L("Abrir sobre","Open pack")}"><div class="pk-in"><div class="pk-s pk-body">${PACK_SKIN()}</div><div class="pk-s pk-top">${PACK_SKIN()}</div><i class="pk-cut"></i><i class="pk-tear"></i></div></div>`;
 
 function albOpen(){
-  const s0=albS(); if(s0.packs<=0||!ALB) return;
+  const s0=albS(); if(albN(s0)<=0||!ALB) return;
   document.body.classList.add("pkon");
   const o=document.createElement("div"); o.id="pko"; o.className="pko";
   o.innerHTML=`<button class="pko-x" aria-label="${L("Cerrar","Close")}">✕</button><div class="pko-st"><div class="pko-burst"></div>${packHtml("in")}<div class="stk"></div></div><p class="pko-cap">${L("Desliza por arriba para abrirlo","Swipe across the top to open")}<span class="pko-arw">→</span></p><div class="pko-ct"></div>`;
@@ -2995,7 +2998,7 @@ function albOpen(){
   let t=0, tearing=false, done=false, lastTick=0;
   const setT=v=>{ t=v; pk.style.setProperty("--t",(v*100).toFixed(1)+"%"); const tick=Math.floor(v*10); if(tick>lastTick){ hap(6); lastTick=tick; } };
   const finishTear=()=>{ if(done) return; done=true; setT(1); hap(28); pk.classList.add("torn"); cap.innerHTML="";
-    const ids=albRoll(), s=albS(); s.packs=Math.max(0,s.packs-1);
+    const ids=albRoll(), s=albS(); if(!albIlim()) s.packs=Math.max(0,s.packs-1);
     const isNew=ids.map(id=>{ const n=!s.own[id]; s.own[id]=(s.own[id]||0)+1; if(n) s.neu[id]=1; return n; });
     albSave(s);
     setTimeout(()=>{ pk.classList.add("drop"); albReveal(o, ids, isNew, close); }, 420); };
@@ -3036,7 +3039,7 @@ function albSummary(o, ids, isNew, close){
   const nNew=isNew.filter(Boolean).length;
   o.querySelector(".pko-cap").innerHTML=`<b>${nNew?L(`${nNew} ${nNew>1?"cartas nuevas":"carta nueva"}`,`${nNew} new card${nNew>1?"s":""}`):L("Todas repetidas","All duplicates")}</b><span class="dim">${albOwned(s)}/${ALB.ids.length} ${L("en tu álbum","in your album")}</span>`;
   const bt=document.createElement("div"); bt.className="pko-bt";
-  bt.innerHTML=`${s.packs>0?`<button class="btn" id="pkmore">${L("Abrir otro","Open another")} <span>${s.packs}</span></button>`:""}<button class="btn ghost" id="pkdone">${L("Ver álbum","See album")}</button>`;
+  bt.innerHTML=`${albN(s)>0?`<button class="btn" id="pkmore">${L("Abrir otro","Open another")} <span>${albN(s)}</span></button>`:""}<button class="btn ghost" id="pkdone">${L("Ver álbum","See album")}</button>`;
   o.appendChild(bt);
   bt.querySelector("#pkdone").onclick=()=>{ ATAB="album"; close(); };
   const m=bt.querySelector("#pkmore"); if(m) m.onclick=()=>{ o.remove(); document.body.classList.remove("pkon"); albOpen(); };
@@ -3093,9 +3096,9 @@ function albTabPacks(s){
   const S=albSubs(), firsts=GAMES.filter(g=>s.first[g.id]).length, today=!!s.daily[albDay()];
   const row=(ok,t,sub,extra="")=>`<li class="${ok?"ok":""}"><span class="ck">${ok?"✓":""}</span><span class="tx"><b>${t}</b>${sub?`<small>${sub}</small>`:""}</span>${extra}</li>`;
   return `<div class="alpk">
-    <div class="alpk-pk">${packHtml("idle")}${s.packs?`<em class="alpk-n">${s.packs}</em>`:""}</div>
-    <div class="alpk-tx"><b>${s.packs?L(`Tienes ${s.packs} ${s.packs>1?"sobres":"sobre"}`,`You have ${s.packs} pack${s.packs>1?"s":""}`):L("No tienes sobres","No packs left")}</b><small>${L("Cada sobre trae 5 cartas. La última siempre es rara o mejor.","Each pack holds 5 cards. The last one is always rare or better.")}</small>
-    <button class="btn" id="alopen" ${s.packs?"":"disabled"}>${L("Abrir sobre","Open pack")}</button></div></div>
+    <div class="alpk-pk">${packHtml("idle")}${albN(s)?`<em class="alpk-n">${albN(s)}</em>`:""}</div>
+    <div class="alpk-tx"><b>${albN(s)?L(`Tienes ${albN(s)} ${albN(s)>1?"sobres":"sobre"}`,`You have ${albN(s)} pack${albN(s)>1?"s":""}`):L("No tienes sobres","No packs left")}</b><small>${L("Cada sobre trae 5 cartas. La última siempre es rara o mejor.","Each pack holds 5 cards. The last one is always rare or better.")}</small>
+    <button class="btn" id="alopen" ${albN(s)?"":"disabled"}>${L("Abrir sobre","Open pack")}</button></div></div>
     <h3 class="ph">${L("Consigue sobres","Earn packs")}</h3>
     <ul class="alrw">
       ${row(today, L("Reto diario","Daily challenge"), L("1 sobre al completarlo, cada día","1 pack for finishing it, every day"), today?"":`<a class="btn ghost sm" href="#diario">${L("Jugar","Play")}</a>`)}
@@ -3167,7 +3170,7 @@ function albBindTrade(){
 function albumPage(){
   if(!ALB){ app.innerHTML=top(L("Álbum","Album"))+`<p class="load">${L("Cargando…","Loading…")}</p>`; bindBack(); return; }
   const s=albS(), own=albOwned(s);
-  const tabs=[["album",L("Álbum","Album")],["sobres",L("Sobres","Packs")+(s.packs?` <em class="tn">${s.packs}</em>`:"")],["cambio",L("Intercambio","Swap")]];
+  const tabs=[["album",L("Álbum","Album")],["sobres",L("Sobres","Packs")+(albN(s)?` <em class="tn">${albN(s)}</em>`:"")],["cambio",L("Intercambio","Swap")]];
   app.innerHTML = top(L("Álbum","Album"), `<em>${own}</em>/${ALB.ids.length}`) + `
     <div class="seg altabs">${tabs.map(([k,t])=>`<button data-tab="${k}" class="${ATAB===k?"on":""}">${t}</button>`).join("")}</div>
     <div class="alw">${ATAB==="sobres"?albTabPacks(s):ATAB==="cambio"?albTabTrade(s):albTabAlbum(s)}</div>`;
@@ -3175,7 +3178,7 @@ function albumPage(){
   app.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{ ATAB=b.dataset.tab; if(ATAB!=="cambio") ALB_TR={}; albumPage(); window.scrollTo(0,0); });
   app.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>albView(b.dataset.view));
   app.querySelectorAll("[data-sec]").forEach(a=>a.onclick=e=>{ e.preventDefault(); const t=document.getElementById("al-"+a.dataset.sec); if(t) t.scrollIntoView({behavior:"smooth", block:"start"}); });
-  const pk=app.querySelector(".alpk .pk"); if(pk){ albTilt(pk,{max:10, onTap:()=>{ if(albS().packs) albOpen(); }}); }
+  const pk=app.querySelector(".alpk .pk"); if(pk){ albTilt(pk,{max:10, onTap:()=>{ if(albN(albS())) albOpen(); }}); }
   on("alopen", albOpen, true);
   if(ATAB==="cambio") albBindTrade();
 }
@@ -3185,7 +3188,7 @@ function albHome(){
   if(!ALB) return "";
   const s=albS(), own=albOwned(s), tot=ALB.ids.length;
   const pick=["f-balon","f-logo","f-album"];
-  return `<a class="alhome" href="#album"><span class="tx"><span class="k">${L("Álbum","Album")} · ${own}/${tot}</span><b>${L("Colecciona cartas","Collect cards")}</b><small>${s.packs?`<em class="pkc">${PACK_MINI}${s.packs} ${s.packs>1?L("sobres por abrir","packs to open"):L("sobre por abrir","pack to open")}</em>`:L("Gana sobres jugando cada día","Earn packs by playing every day")}</small></span>
+  return `<a class="alhome" href="#album"><span class="tx"><span class="k">${L("Álbum","Album")} · ${own}/${tot}</span><b>${L("Colecciona cartas","Collect cards")}</b><small>${albN(s)?`<em class="pkc">${PACK_MINI}${albN(s)} ${albN(s)>1?L("sobres por abrir","packs to open"):L("sobre por abrir","pack to open")}</em>`:L("Gana sobres jugando cada día","Earn packs by playing every day")}</small></span>
     <span class="fan" aria-hidden="true">${pick.map((id,k)=>`<span class="fc f${k}">${albCard(id,{cls:"sm"})}</span>`).join("")}</span></a>`;
 }
 
