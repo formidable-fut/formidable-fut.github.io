@@ -2042,7 +2042,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.16-b";
+const APP_V="05.16-c";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
@@ -2844,7 +2844,8 @@ function albS(){
 const albSave = s => store.set("album", s);
 const albIlim = () => !!store.get("ilim", false);
 const albN = s => albIlim() ? 99 : s.packs;
-document.addEventListener("click", e=>{ const b=e.target.closest&&e.target.closest(".ilim"); if(!b) return; const on=!albIlim(); store.set("ilim", on); document.querySelectorAll(".ilim").forEach(x=>x.classList.toggle("on", on)); onlToast(on?"ILIM ✓":"ILIM ✕"); if(location.hash.slice(1)==="album") albumPage(); else if(!location.hash.slice(1)) route(); });
+document.addEventListener("click", e=>{ const b=e.target.closest&&e.target.closest(".ilim"); if(!b) return; const on=!albIlim(); store.set("ilim", on);
+  if(on&&ALB){ const s=albS(); ["base","rara","modo","escudo","ultra","leyenda"].forEach(r=>{ const id=ALB.ids.find(x=>ALB.cards[x].r===r&&!(s.own[x]>0))||ALB.ids.find(x=>ALB.cards[x].r===r); if(id&&!(s.own[id]>0)){ s.own[id]=1; s.neu[id]=1; } }); albSave(s); } document.querySelectorAll(".ilim").forEach(x=>x.classList.toggle("on", on)); onlToast(on?"ILIM ✓":"ILIM ✕"); if(location.hash.slice(1)==="album") albumPage(); else if(!location.hash.slice(1)) route(); });
 const albOwned = s => ALB ? ALB.ids.filter(id=>s.own[id]>0).length : 0;
 const albDupes = s => ALB ? ALB.ids.filter(id=>s.own[id]>1) : [];
 
@@ -3043,12 +3044,14 @@ function albOpen(){
     [...stk.children].forEach((el,k)=>{ el.style.setProperty("--k",k); el.style.zIndex=10-k; });
     ["--rx","--ry"].forEach(k=>pk.style.setProperty(k,"0deg")); ["--nx","--ny"].forEach(k=>pk.style.setProperty(k,"0"));
     cap.innerHTML="";
+    const top=ids.reduce((m,id)=>RAR[ALB.cards[id].r].o>RAR[m].o?ALB.cards[id].r:m,"base"); o.dataset.top=top;
     pk.classList.add("crack");
+    setTimeout(()=>{ if(RAR[top].o>=1) albSparks(fx, top==="rara"||top==="modo"?"escudo":top); if(RAR[top].o>=3) hap(top==="leyenda"?[40,40,60,40,90]:[30,40,60]); }, 90);
     setTimeout(()=>{ pk.classList.add("pop"); o.classList.add("popped"); }, 70);
     setTimeout(()=>{ o.classList.add("staged"); }, 190);
     setTimeout(()=>{ pk.remove(); albReveal(o, ids, isNew, close); }, 1300);
   };
-  const tilt=albTilt(pk, {max:14, idle:true,
+  const tilt=albTilt(pk, {max:0, idle:true,
     onDown:(p)=>{ if(done) return; slicing = p.y>.3&&p.y<.7; dir=0; pk.classList.add("press"); hap(6); if(slicing) pk.classList.add("slicing"); },
     onDrag:(p,dx)=>{ if(!slicing||done) return false;
       if(!dir&&Math.abs(dx)>6){ dir=dx<0?-1:1; pk.dataset.dir=dir; }
