@@ -359,17 +359,26 @@ function uniq(gen){
   seen.clear(); const g=repSig(s); if(g) seen.add(g); return s;
 }
 const deckIdx = (key, n) => { if(NOREP_OFF) return Math.floor(Math.random()*n); let d=NOREP["deck:"+key]; if(!d||d.n!==n||!d.left.length) d=NOREP["deck:"+key]={n, left:shuffle([...Array(n).keys()])}; return d.left.pop(); };
+/* clubes conocidos: los retos de clubes salen casi siempre de aquí */
+const CLUB_T1 = new Set("rma fcb atm mun mci che ars liv tot juv mil int rom nap bay bvb psg".split(" "));
+const CLUB_T2 = new Set("sev val vil bet ath rso eve new avl whu lei laz fio ata b04 rbl s04 wob oly om mon lil aja psv ben por scp gal fen boc riv cel esp dep mal".split(" "));
+const clubPop = k => CLUB_T1.has(k) ? 2 : CLUB_T2.has(k) ? 1 : 0;
+/* combinación aceptable: casi siempre todos conocidos y al menos uno grande */
+const clubsOk = cs => { const r=Math.random(); const t=cs.map(clubPop); return r<.9 ? t.every(x=>x>=1)&&t.some(x=>x===2) : t.some(x=>x===2); };
 function pairGame(mode){
   const id = mode; let st; const n = mode==="conexion3"?3:2;
   const lim = () => partyNoLimit(id) ? 999 : 3;
   const gen = () => {
-    for(let t=0;t<2000;t++){
-      const pi = Math.floor(Math.random()*P.length), p=P[pi];
+    for(let t=0;t<4000;t++){
+      const pi = FAM.length&&t<3000 ? FAM[Math.floor(Math.random()*FAM.length)] : Math.floor(Math.random()*P.length), p=P[pi];
+      const pop = p.c.filter(k=>clubPop(k)>0);
+      if(pop.length<n && t<3000) continue;
       if(p.c.length<n) continue;
-      const cs = shuffle(p.c).slice(0,n);
+      const cs = shuffle(t<3000?pop:p.c).slice(0,n);
+      if(t<3000 && !clubsOk(cs)) continue;
       const all = [...byClub[cs[0]]].filter(i=>cs.every(k=>byClub[k].has(i)));
       const ans = mode==="compatriota" ? all.filter(i=>i!==pi && P[i].nat===p.nat) : all;
-      if(mode==="compatriota" ? ans.length>=1 : ans.length>=(n===3?1:2)) return {pi, cs, a:cs[0], b:cs[1], ans:new Set(ans), tries:[], done:false};
+      if(mode==="compatriota" ? ans.length>=(t<3000?2:1) : ans.length>=(n===3?1:2)) return {pi, cs, a:cs[0], b:cs[1], ans:new Set(ans), tries:[], done:false};
     }
   };
   const render = () => {
@@ -2059,7 +2068,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.18-a";
+const APP_V="05.18-b";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
