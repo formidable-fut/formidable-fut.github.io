@@ -64,7 +64,7 @@ const store = {
 /* ===== Traducción al inglés: textos de la interfaz (español → inglés) ===== */
 const I18N_EN = {
 // portada y navegación
-"Minijuegos de fútbol · 25/26":"Football minigames · 25/26","Juegos":"Games","Elige y juega":"Pick one and play","Partida mixta":"Mixed match","1 jugador":"1 player","Multijugador":"Multiplayer","Online o en local":"Online or local","Jugar con amigos":"Play with friends","Continuar partida mixta":"Continue mixed match","Continuar partida":"Continue match","Volver a la sala":"Back to the room","Mezcla":"Mix","Elige juegos y rondas · salen al azar":"Pick games and rounds · they come up at random","Online":"Online","Local":"Local","Cada uno en su móvil · sala con código":"Everyone on their phone · room with a code","Un solo móvil · en voz alta, por turnos o en duelo":"One phone · out loud, in turns or head to head","Día":"Day","Noche":"Night","Cambiar modo día/noche":"Toggle day/night mode","Volver":"Back","Ir a un juego":"Go to a game",
+"Minijuegos de fútbol":"Football minigames","Juegos":"Games","Elige y juega":"Pick one and play","Partida mixta":"Mixed match","1 jugador":"1 player","Multijugador":"Multiplayer","Online o en local":"Online or local","Jugar con amigos":"Play with friends","Continuar partida mixta":"Continue mixed match","Continuar partida":"Continue match","Volver a la sala":"Back to the room","Mezcla":"Mix","Elige juegos y rondas · salen al azar":"Pick games and rounds · they come up at random","Online":"Online","Local":"Local","Cada uno en su móvil · sala con código":"Everyone on their phone · room with a code","Un solo móvil · en voz alta, por turnos o en duelo":"One phone · out loud, in turns or head to head","Día":"Day","Noche":"Night","Cambiar modo día/noche":"Toggle day/night mode","Volver":"Back","Ir a un juego":"Go to a game",
 "Datos de Wikipedia y Wikidata, revisados y actualizados cada semana. Cifras oficiales (club + selección absoluta); \"?\" donde no hay dato fiable. Si ves un dato mal, dímelo y lo corrijo.":"Data from Wikipedia and Wikidata, reviewed and updated weekly. Official figures (club + senior national team); \"?\" where there is no reliable figure. If you spot a mistake, let me know and I'll fix it.",
 "No se pudieron cargar los datos. Recarga la página.":"Couldn't load the data. Reload the page.",
 "Aviso legal":"Legal notice","Privacidad":"Privacy","Cookies":"Cookies","Publicidad":"Advertisement","Invítame a un café":"Buy me a coffee","Ayuda a mantener Formidable gratis":"Help keep Formidable free",
@@ -321,7 +321,7 @@ function home(){
     return `<a class="gc" href="#${g.id}" style="--cb:${cb};--cf:${cf}"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[g.ic]}</svg></span><span class="hd"><span class="no">${String(k+1).padStart(2,"0")}</span><span class="tg">${tg}</span></span><b>${esc(g.t)}</b><small>${esc(g.s)}</small><span class="go"><i>${arr}</i>Jugar</span>${st?`<span class="stk">Racha ${st}</span>`:""}</a>`; };
   app.innerHTML = `
   <header class="hero">
-    <div class="row"><span>Minijuegos de fútbol · 25/26</span><span class="hbtns">${kofiBtn()}${langBtn()}${modeBtn()}</span></div>
+    <div class="row"><span>Minijuegos de fútbol</span><span class="hbtns">${kofiBtn()}${langBtn()}${modeBtn()}</span></div>
     <h1 class="fit fill"><span class="fit-in">Formidable<i></i></span></h1>
     <nav class="dots" aria-label="Ir a un juego">${GAMES.map(g=>`<a href="#${g.id}" aria-label="${esc(g.t)}" style="--cb:${CARD_KIT[g.id][0]};--cf:${CARD_KIT[g.id][1]}"><svg viewBox="0 0 48 48">${ICONS[g.ic]}</svg></a>`).join("")}</nav>
     ${(()=>{ const D=dailyToday(), ok=D.res.filter(Boolean).length, sn=dailyStreakNow(); return `<a class="dyhome${D.done?" done":""}" href="#diario"><span class="dyk">Reto diario · #${dayNum(D.date)}${sn?` · 🔥 ${sn}`:""}</span><b>${D.done?`${D.res.map(x=>x?"🟩":"🟥").join("")} ${ok}/${D.order.length}`:D.r>0?`Continuar · ${D.r+1}/${D.order.length}`:"Juega el reto de hoy"}</b><span class="dyc">${D.done?"Vuelve mañana a por otro":"5 minijuegos · los mismos para todos"}</span></a>`; })()}
@@ -2091,7 +2091,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.19-d";
+const APP_V="05.19-e";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
