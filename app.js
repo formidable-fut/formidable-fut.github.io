@@ -42,7 +42,7 @@ function adsFill(){
 }
 function gFoot(){ let f=document.getElementById("gfoot"); if(!f){ f=document.createElement("footer"); f.id="gfoot"; f.className="sfoot gfoot"; app.after(f); }
   f.innerHTML=`<nav><a href="#legal">Aviso legal</a><a href="#privacidad">Privacidad</a><a href="#cookies">Cookies</a>${langBtn()}<button class="ilim${store.get("ilim",false)?" on":""}" aria-hidden="true" tabindex="-1">ILIM</button><button class="ilim adt${store.get("adprev",true)?" on":""}" aria-hidden="true" tabindex="-1">AD</button></nav>${adSlot("game")}<p>© ${new Date().getFullYear()} ${esc(SITE.name)} · Juego no oficial</p><p class="src">Goles, partidos, selección, Champions y trayectorias: Wikipedia y Wikidata, actualizados cada semana (última: 9 dic. 2026). Asistencias y rojas: Transfermarkt (oct. 2025), solo retirados; títulos, solo en parte de la base.</p>`; }
-const siteFoot = () => `<footer class="sfoot">${kofiBox()}<nav><a href="#legal">Aviso legal</a><a href="#privacidad">Privacidad</a><a href="#cookies">Cookies</a>${langBtn()}<button class="ilim${store.get("ilim",false)?" on":""}" aria-hidden="true" tabindex="-1">ILIM</button><button class="ilim adt${store.get("adprev",true)?" on":""}" aria-hidden="true" tabindex="-1">AD</button></nav><p>© ${new Date().getFullYear()} ${esc(SITE.name)}. Juego no oficial, sin relación con clubes, ligas ni federaciones. Los nombres de futbolistas y clubes se usan solo como datos informativos.</p><p class="src">Goles, partidos, selección, Champions y trayectorias: Wikipedia y Wikidata, actualizados cada semana (última: 9 dic. 2026). Asistencias y rojas: Transfermarkt (oct. 2025), solo retirados; títulos, solo en parte de la base.</p></footer>`;
+const siteFoot = (kofi=true) => `<footer class="sfoot">${kofi?kofiBox():""}<nav><a href="#legal">Aviso legal</a><a href="#privacidad">Privacidad</a><a href="#cookies">Cookies</a>${langBtn()}<button class="ilim${store.get("ilim",false)?" on":""}" aria-hidden="true" tabindex="-1">ILIM</button><button class="ilim adt${store.get("adprev",true)?" on":""}" aria-hidden="true" tabindex="-1">AD</button></nav><p>© ${new Date().getFullYear()} ${esc(SITE.name)}. Juego no oficial, sin relación con clubes, ligas ni federaciones. Los nombres de futbolistas y clubes se usan solo como datos informativos.</p><p class="src">Goles, partidos, selección, Champions y trayectorias: Wikipedia y Wikidata, actualizados cada semana (última: 9 dic. 2026). Asistencias y rojas: Transfermarkt (oct. 2025), solo retirados; títulos, solo en parte de la base.</p></footer>`;
 const ARRW = '<svg class="arw" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const FOTOS_LOCALES = {};
 const FOTO_API = { base: "", url: p => null };
@@ -340,7 +340,7 @@ function home(){
   <a class="mp onl" href="#online"><span class="mp-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.8 3.8 5.8 3.8 9s-1.2 6.2-3.8 9c-2.6-2.8-3.8-5.8-3.8-9S9.4 5.8 12 3z"/></svg></span><span><b>Online</b><small>Cada uno en su móvil · sala con código</small></span><svg class="mp-ar" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
   <a class="mp" href="#fiesta"><span class="mp-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5M14.5 14.6c.8-.4 1.6-.6 2.5-.6 2.4 0 4.1 1.4 4.6 4"/></svg></span><span><b>Local</b><small>Un solo móvil · en voz alta, por turnos o en duelo</small></span><svg class="mp-ar" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
   <p class="foot">Datos de Wikipedia y Wikidata, revisados y actualizados cada semana. Cifras oficiales (club + selección absoluta); "?" donde no hay dato fiable. Si ves un dato mal, dímelo y lo corrijo.</p>
-  ${adSlot("home")}${siteFoot()}`;
+  <div class="kofi-top">${kofiBox()}</div>${adSlot("home")}${siteFoot(false)}`;
 }
 
 /* ajusta un título al ancho disponible, sea cual sea la fuente cargada */
@@ -1848,7 +1848,7 @@ function dailyPage(){
   app.innerHTML = top("Reto diario", `#${dayNum(DAILY.date)}`) + `
     <div class="seg dytabs">${tabs.map(([k,t])=>`<button data-tab="${k}" class="${DTAB===k?"on":""}">${t}</button>`).join("")}</div>
     ${DTAB==="arc"?dailyTabArc():DTAB==="stats"?dailyTabStats():dailyTabHoy()}
-    ${adSlot("daily")}${kofiBox()}`;
+    <div class="kofi-top">${kofiBox()}</div>${adSlot("daily")}`;
   bindBack();
   app.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{ DTAB=b.dataset.tab; if(DTAB!=="arc") DLAST=null; dailyPage(); });
   on("dygo",()=>dailyGo(DAILY)); bkBind();
@@ -2091,7 +2091,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.19-g";
+const APP_V="05.19-h";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];

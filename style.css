@@ -1866,6 +1866,7 @@ button.kofi{width:100%;border:0;font:inherit;text-align:left;cursor:pointer}
 .hbtns{display:inline-flex;align-items:center;gap:6px}
 @media (prefers-reduced-motion:reduce){.kofi-h,.kofi-h span,.kofi-h::after{animation:none}}
 @media (max-width:389px){.hero .row{gap:6px}.hero .row>span:first-child{letter-spacing:.04em;white-space:nowrap}.hbtns{gap:4px}.kofi-h{padding:0 8px}.kofi-h b{display:none}}
+.kofi-top{max-width:560px;margin:26px auto 0}
 /* visor */
 .alv .pko-st{min-height:auto}
 .alv .ac.big{width:min(74vw,330px);cursor:pointer}
