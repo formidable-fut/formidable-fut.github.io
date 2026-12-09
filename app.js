@@ -10,11 +10,27 @@
    adsClient: tu id de AdSense "ca-pub-XXXXXXXXXXXXXXXX". Vacío = sin anuncios.
    adsSlots: ids de bloque de anuncio de AdSense (opcional; sin ellos solo van los anuncios automáticos).
    owner / nif / email: datos del titular para el aviso legal (obligatorio con publicidad, art. 10 LSSI). */
-const SITE = { name:"Formidable.fut", domain:"", kofi:"", adsClient:"", adsSlots:{home:"", daily:"", end:""}, owner:"", nif:"", email:"" };
-const kofiBox = () => SITE.kofi ? `<a class="kofi" href="https://ko-fi.com/${encodeURIComponent(SITE.kofi)}" target="_blank" rel="noopener"><span aria-hidden="true">☕</span><span><b>Invítame a un café</b><small>Ayuda a mantener Formidable gratis</small></span></a>` : "";
-const adSlot = name => SITE.adsClient ? `<div class="ad" data-ad="${name}"><span class="adl">Publicidad</span></div>` : "";
+const SITE = { name:"Formidable.fut", domain:"", kofi:"", adsClient:"", adsSlots:{home:"", daily:"", end:""}, owner:"", nif:"", addr:"", email:"" };
+const kofiBox = () => SITE.kofi ? `<a class="kofi" href="https://ko-fi.com/${encodeURIComponent(SITE.kofi)}" target="_blank" rel="noopener"><span aria-hidden="true">☕</span><span><b>Invítame a un café</b><small>Ayuda a mantener Formidable gratis</small></span></a>`
+  : `<button type="button" class="kofi soon" data-kofi-soon><span aria-hidden="true">☕</span><span><b>Invítame a un café</b><small>Muy pronto · Ayuda a mantener Formidable gratis</small></span></button>`;
+document.addEventListener("click", e=>{ if(e.target.closest("[data-kofi-soon]")) onlToast("Las donaciones llegarán muy pronto. ¡Gracias!"); });
+/* vista previa de anuncios: botón oculto "AD" del pie (solo cambia lo que ves tú en este dispositivo) */
+const adPrev = () => !SITE.adsClient && store.get("adprev", false);
+const AD_SIZES = {home:"320×100 / 300×250", daily:"300×250", end:"300×250", game:"320×50 / 320×100"};
+const adSlot = name => SITE.adsClient ? `<div class="ad" data-ad="${name}"><span class="adl">Publicidad</span></div>`
+  : adPrev() ? `<div class="ad prev ad-${name}"><span class="adl">Publicidad</span><div class="adbox"><b>Anuncio</b><small>${AD_SIZES[name]||""}</small></div></div>` : "";
+const adAnchor = () => { let b=document.getElementById("adanc"); if(!adPrev()){ if(b) b.remove(); document.body.classList.remove("hasanc"); return; }
+  if(b) return; b=document.createElement("div"); b.id="adanc"; b.className="adanc"; b.innerHTML=`<span class="adl">Publicidad</span><div class="adbox"><b>Anuncio fijo inferior</b><small>320×50 · lo pone AdSense automáticamente</small></div><button type="button" aria-label="Cerrar anuncio">✕</button>`;
+  b.querySelector("button").onclick=()=>{ b.remove(); document.body.classList.remove("hasanc"); store.set("adanc:off", Date.now()); };
+  if(Date.now()-store.get("adanc:off",0) < 10*60*1000) return; document.body.appendChild(b); document.body.classList.add("hasanc"); };
+let VIGN_T = 0, VIGN_N = 0;
+/* simulación del anuncio a pantalla completa que AdSense muestra al cambiar de página (como mucho cada pocos minutos) */
+const adVignette = () => { if(!adPrev() || document.body.classList.contains("pkon")) return; VIGN_N++; if(VIGN_N<4 || Date.now()-VIGN_T<3*60*1000) return; VIGN_T=Date.now(); VIGN_N=0;
+  const v=document.createElement("div"); v.className="advig"; v.innerHTML=`<div class="advig-c"><span class="adl">Publicidad</span><div class="adbox"><b>Anuncio a pantalla completa</b><small>AdSense lo enseña al cambiar de página, como mucho cada pocos minutos</small></div><button type="button" class="btn">Cerrar anuncio</button></div>`;
+  v.querySelector("button").onclick=()=>v.remove(); document.body.appendChild(v); };
 let ADS_LOADED=false;
 function adsFill(){
+  adAnchor();
   if(!SITE.adsClient) return;
   if(!ADS_LOADED){ ADS_LOADED=true; const sc=document.createElement("script"); sc.async=true; sc.crossOrigin="anonymous"; sc.src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client="+encodeURIComponent(SITE.adsClient); document.head.appendChild(sc); }
   document.querySelectorAll(".ad[data-ad]:not([data-done])").forEach(el=>{ const slot=SITE.adsSlots[el.dataset.ad]; el.dataset.done="1"; if(!slot){ el.remove(); return; }
@@ -22,8 +38,8 @@ function adsFill(){
     try{ (window.adsbygoogle=window.adsbygoogle||[]).push({}); }catch(e){} });
 }
 function gFoot(){ let f=document.getElementById("gfoot"); if(!f){ f=document.createElement("footer"); f.id="gfoot"; f.className="sfoot gfoot"; app.after(f); }
-  f.innerHTML=`<nav><a href="#legal">Aviso legal</a><a href="#privacidad">Privacidad</a><a href="#cookies">Cookies</a>${langBtn()}<button class="ilim${store.get("ilim",false)?" on":""}" aria-hidden="true" tabindex="-1">ILIM</button></nav><p>© ${new Date().getFullYear()} ${esc(SITE.name)} · Juego no oficial</p><p class="src">Goles, partidos, selección, Champions y trayectorias: Wikipedia y Wikidata, actualizados cada semana (última: 9 dic. 2026). Asistencias y rojas: Transfermarkt (oct. 2025), solo retirados; títulos, solo en parte de la base.</p>`; }
-const siteFoot = () => `<footer class="sfoot">${kofiBox()}<nav><a href="#legal">Aviso legal</a><a href="#privacidad">Privacidad</a><a href="#cookies">Cookies</a>${langBtn()}<button class="ilim${store.get("ilim",false)?" on":""}" aria-hidden="true" tabindex="-1">ILIM</button></nav><p>© ${new Date().getFullYear()} ${esc(SITE.name)}. Juego no oficial, sin relación con clubes, ligas ni federaciones. Los nombres de futbolistas y clubes se usan solo como datos informativos.</p><p class="src">Goles, partidos, selección, Champions y trayectorias: Wikipedia y Wikidata, actualizados cada semana (última: 9 dic. 2026). Asistencias y rojas: Transfermarkt (oct. 2025), solo retirados; títulos, solo en parte de la base.</p></footer>`;
+  f.innerHTML=`<nav><a href="#legal">Aviso legal</a><a href="#privacidad">Privacidad</a><a href="#cookies">Cookies</a>${langBtn()}<button class="ilim${store.get("ilim",false)?" on":""}" aria-hidden="true" tabindex="-1">ILIM</button><button class="ilim adt${store.get("adprev",false)?" on":""}" aria-hidden="true" tabindex="-1">AD</button></nav>${adSlot("game")}<p>© ${new Date().getFullYear()} ${esc(SITE.name)} · Juego no oficial</p><p class="src">Goles, partidos, selección, Champions y trayectorias: Wikipedia y Wikidata, actualizados cada semana (última: 9 dic. 2026). Asistencias y rojas: Transfermarkt (oct. 2025), solo retirados; títulos, solo en parte de la base.</p>`; }
+const siteFoot = () => `<footer class="sfoot">${kofiBox()}<nav><a href="#legal">Aviso legal</a><a href="#privacidad">Privacidad</a><a href="#cookies">Cookies</a>${langBtn()}<button class="ilim${store.get("ilim",false)?" on":""}" aria-hidden="true" tabindex="-1">ILIM</button><button class="ilim adt${store.get("adprev",false)?" on":""}" aria-hidden="true" tabindex="-1">AD</button></nav><p>© ${new Date().getFullYear()} ${esc(SITE.name)}. Juego no oficial, sin relación con clubes, ligas ni federaciones. Los nombres de futbolistas y clubes se usan solo como datos informativos.</p><p class="src">Goles, partidos, selección, Champions y trayectorias: Wikipedia y Wikidata, actualizados cada semana (última: 9 dic. 2026). Asistencias y rojas: Transfermarkt (oct. 2025), solo retirados; títulos, solo en parte de la base.</p></footer>`;
 const ARRW = '<svg class="arw" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const FOTOS_LOCALES = {};
 const FOTO_API = { base: "", url: p => null };
@@ -46,7 +62,7 @@ const store = {
 const I18N_EN = {
 // portada y navegación
 "Minijuegos de fútbol · 25/26":"Football minigames · 25/26","Juegos":"Games","Elige y juega":"Pick one and play","Partida mixta":"Mixed match","1 jugador":"1 player","Multijugador":"Multiplayer","Online o en local":"Online or local","Jugar con amigos":"Play with friends","Continuar partida mixta":"Continue mixed match","Continuar partida":"Continue match","Volver a la sala":"Back to the room","Mezcla":"Mix","Elige juegos y rondas · salen al azar":"Pick games and rounds · they come up at random","Online":"Online","Local":"Local","Cada uno en su móvil · sala con código":"Everyone on their phone · room with a code","Un solo móvil · en voz alta, por turnos o en duelo":"One phone · out loud, in turns or head to head","Día":"Day","Noche":"Night","Cambiar modo día/noche":"Toggle day/night mode","Volver":"Back","Ir a un juego":"Go to a game",
-"Datos curados a mano hasta mediados de 2026. Cifras oficiales aproximadas (club + selección); \"?\" donde no hay dato fiable. Si ves un dato mal, dímelo y lo corrijo.":"Data curated by hand up to mid-2026. Approximate official figures (club + national team); \"?\" where there is no reliable figure. If you spot a mistake, let me know and I'll fix it.",
+"Datos de Wikipedia y Wikidata, revisados y actualizados cada semana. Cifras oficiales (club + selección absoluta); \"?\" donde no hay dato fiable. Si ves un dato mal, dímelo y lo corrijo.":"Data from Wikipedia and Wikidata, reviewed and updated weekly. Official figures (club + senior national team); \"?\" where there is no reliable figure. If you spot a mistake, let me know and I'll fix it.",
 "No se pudieron cargar los datos. Recarga la página.":"Couldn't load the data. Reload the page.",
 "Aviso legal":"Legal notice","Privacidad":"Privacy","Cookies":"Cookies","Publicidad":"Advertisement","Invítame a un café":"Buy me a coffee","Ayuda a mantener Formidable gratis":"Help keep Formidable free",
 ". Juego no oficial, sin relación con clubes, ligas ni federaciones. Los nombres de futbolistas y clubes se usan solo como datos informativos.":". Unofficial game, not related to any club, league or federation. Player and club names are used only as factual information.",
@@ -320,7 +336,7 @@ function home(){
   ${ONL?`<a class="mp cont" href="#online-sala"><span class="mp-ic">${ARRW}</span><span><b>Volver a la sala</b><small>Código ${esc(ONL.code)}</small></span></a>`:""}
   <a class="mp onl" href="#online"><span class="mp-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.8 3.8 5.8 3.8 9s-1.2 6.2-3.8 9c-2.6-2.8-3.8-5.8-3.8-9S9.4 5.8 12 3z"/></svg></span><span><b>Online</b><small>Cada uno en su móvil · sala con código</small></span><svg class="mp-ar" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
   <a class="mp" href="#fiesta"><span class="mp-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5M14.5 14.6c.8-.4 1.6-.6 2.5-.6 2.4 0 4.1 1.4 4.6 4"/></svg></span><span><b>Local</b><small>Un solo móvil · en voz alta, por turnos o en duelo</small></span><svg class="mp-ar" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-  <p class="foot">Datos curados a mano hasta mediados de 2026. Cifras oficiales aproximadas (club + selección); "?" donde no hay dato fiable. Si ves un dato mal, dímelo y lo corrijo.</p>
+  <p class="foot">Datos de Wikipedia y Wikidata, revisados y actualizados cada semana. Cifras oficiales (club + selección absoluta); "?" donde no hay dato fiable. Si ves un dato mal, dímelo y lo corrijo.</p>
   ${adSlot("home")}${siteFoot()}`;
 }
 
@@ -1665,16 +1681,20 @@ const mixHash = id => LRETO.includes(id) ? "reto-1000" : id;
 const mixCur = () => MIX.order[MIX.r];
 /* ---------- Páginas legales ---------- */
 function legalPage(kind){
-  const en=LANG==="en", who=esc(SITE.owner||(en?"[Full name]":"[Nombre y apellidos]")), nif=esc(SITE.nif||"[NIF]"), mail=esc(SITE.email||(en?"[contact email]":"[email de contacto]")), dom=esc(SITE.domain||location.host);
+  const en=LANG==="en", who=esc(SITE.owner||(en?"[Full name]":"[Nombre y apellidos]")), nif=esc(SITE.nif||"[NIF]"), addr=esc(SITE.addr||(en?"[Address]":"[Domicilio]")), mail=esc(SITE.email||(en?"[contact email]":"[email de contacto]")), dom=esc(SITE.domain||location.host);
   const T={
-    legal: en ? ["Legal notice", `<p>In compliance with article 10 of Spanish Law 34/2002 (LSSI-CE), the owner of this website is:</p><ul><li>Owner: ${who}</li><li>Tax ID (NIF): ${nif}</li><li>Contact: ${mail}</li><li>Website: ${dom}</li></ul>
+    legal: en ? ["Legal notice", `<p>In compliance with article 10 of Spanish Law 34/2002 (LSSI-CE), the owner of this website is:</p><ul><li>Owner: ${who}</li><li>Tax ID (NIF): ${nif}</li><li>Address: ${addr}</li><li>Contact: ${mail}</li><li>Website: ${dom}</li></ul>
       <h3>Purpose</h3><p>${esc(SITE.name)} is a free, unofficial football trivia game. It is funded by advertising and voluntary donations.</p>
       <h3>Intellectual property</h3><p>The code, design and texts of this website belong to its owner. Player and club names are used only as factual information. This site has no relationship with any club, league, federation or player, and uses no crests, logos or photos.</p>
-      <h3>Liability</h3><p>Data is curated by hand and may contain errors. The owner is not responsible for decisions taken based on it, nor for the content of external sites linked from here.</p>`]
-    : ["Aviso legal", `<p>En cumplimiento del artículo 10 de la Ley 34/2002 (LSSI-CE), el titular de esta web es:</p><ul><li>Titular: ${who}</li><li>NIF: ${nif}</li><li>Contacto: ${mail}</li><li>Web: ${dom}</li></ul>
+      <h3>Card album</h3><p>The album cards and packs are free and are earned only by playing or by voluntarily watching an ad. They cannot be bought, sold or exchanged for money and have no economic value. Players appear with invented names that parody real ones.</p>
+      <h3>Data sources</h3><p>Figures and careers come from Wikipedia (CC BY-SA 4.0 licence) and Wikidata (CC0), reviewed and updated weekly.</p>
+      <h3>Liability</h3><p>Data may contain errors. The owner is not responsible for decisions taken based on it, nor for the content of external sites linked from here.</p>`]
+    : ["Aviso legal", `<p>En cumplimiento del artículo 10 de la Ley 34/2002 (LSSI-CE), el titular de esta web es:</p><ul><li>Titular: ${who}</li><li>NIF: ${nif}</li><li>Domicilio: ${addr}</li><li>Contacto: ${mail}</li><li>Web: ${dom}</li></ul>
       <h3>Objeto</h3><p>${esc(SITE.name)} es un juego gratuito y no oficial de preguntas de fútbol. Se financia con publicidad y donaciones voluntarias.</p>
       <h3>Propiedad intelectual</h3><p>El código, el diseño y los textos de esta web pertenecen a su titular. Los nombres de futbolistas y clubes se usan solo como datos informativos. Esta web no tiene relación con ningún club, liga, federación ni jugador, y no usa escudos, logotipos ni fotos.</p>
-      <h3>Responsabilidad</h3><p>Los datos están recopilados a mano y pueden contener errores. El titular no se hace responsable de decisiones tomadas a partir de ellos ni del contenido de webs externas enlazadas.</p>`],
+      <h3>Álbum de cartas</h3><p>Las cartas y los sobres del álbum son gratuitos y solo se consiguen jugando o viendo voluntariamente un anuncio. No se pueden comprar, vender ni cambiar por dinero, y no tienen valor económico. Los jugadores aparecen con nombres inventados que parodian a los reales.</p>
+      <h3>Fuentes de los datos</h3><p>Las cifras y trayectorias proceden de Wikipedia (licencia CC BY-SA 4.0) y Wikidata (CC0), revisadas y actualizadas cada semana.</p>
+      <h3>Responsabilidad</h3><p>Los datos pueden contener errores. El titular no se hace responsable de decisiones tomadas a partir de ellos ni del contenido de webs externas enlazadas.</p>`],
     privacidad: en ? ["Privacy policy", `<p><b>Controller:</b> ${who} (${mail}).</p>
       <h3>What we store</h3><p>This website has no user accounts and does not ask for your personal data. Your progress, streaks, settings and language are saved only on your device (local storage) and are never sent to us.</p>
       <h3>Online games</h3><p>To play online, the nickname you type and your moves are sent, encrypted with the room code, through public messaging servers (EMQX, HiveMQ, Eclipse Mosquitto). Only people with the code can read them, and we keep nothing.</p>
@@ -2068,7 +2088,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.18-b";
+const APP_V="05.19-b";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
@@ -2873,8 +2893,8 @@ function albS(){
 const albSave = s => store.set("album", s);
 const albIlim = () => !!store.get("ilim", false);
 const albN = s => albIlim() ? 99 : s.packs;
-document.addEventListener("click", e=>{ const b=e.target.closest&&e.target.closest(".ilim"); if(!b) return; const on=!albIlim(); store.set("ilim", on);
-  if(on&&ALB){ const s=albS(); Object.keys(RAR).forEach(r=>{ const id=ALB.ids.find(x=>ALB.cards[x].r===r&&!(s.own[x]>0))||ALB.ids.find(x=>ALB.cards[x].r===r); if(id&&!(s.own[id]>0)){ s.own[id]=1; s.neu[id]=1; } }); albSave(s); } document.querySelectorAll(".ilim").forEach(x=>x.classList.toggle("on", on)); onlToast(on?"ILIM ✓":"ILIM ✕"); if(location.hash.slice(1)==="album") albumPage(); else if(!location.hash.slice(1)) route(); });
+document.addEventListener("click", e=>{ const b=e.target.closest&&e.target.closest(".ilim:not(.adt)"); if(!b) return; const on=!albIlim(); store.set("ilim", on);
+  if(on&&ALB){ const s=albS(); Object.keys(RAR).forEach(r=>{ const id=ALB.ids.find(x=>ALB.cards[x].r===r&&!(s.own[x]>0))||ALB.ids.find(x=>ALB.cards[x].r===r); if(id&&!(s.own[id]>0)){ s.own[id]=1; s.neu[id]=1; } }); albSave(s); } document.querySelectorAll(".ilim:not(.adt)").forEach(x=>x.classList.toggle("on", on)); onlToast(on?"ILIM ✓":"ILIM ✕"); if(location.hash.slice(1)==="album") albumPage(); else if(!location.hash.slice(1)) route(); });
 const albOwned = s => ALB ? ALB.ids.filter(id=>s.own[id]>0).length : 0;
 const albDupes = s => ALB ? ALB.ids.filter(id=>s.own[id]>1) : [];
 
@@ -3329,6 +3349,25 @@ function albTabAlbum(s){
         return n ? `<button class="alown" data-view="${esc(id)}" aria-label="${esc(c.n)}">${albCard(id,{cls:"sm"})}${n>1?`<em class="tg">×${n}</em>`:""}${s.neu[id]?`<em class="tg nw">${L("Nueva","New")}</em>`:""}</button>`
                  : `<div class="alslot r-${c.r}"><span class="no">${String(c.no).padStart(2,"0")}</span><small>${esc(c.n)}</small></div>`; }).join("")}</div></section>`; }).join("")}`;
 }
+/* anuncio con recompensa (vista previa hasta activar AdSense): 2 sobres, máximo 3 veces al día */
+const RW_MAX = 3;
+const rwLeft = s => RW_MAX - ((s.rw && s.rw.d===albDay()) ? s.rw.n : 0);
+function albRewardBox(s){
+  if(!adPrev() && !SITE.adsClient) return "";
+  const left=rwLeft(s);
+  return `<div class="alrwd"><span class="alrwd-ic" aria-hidden="true">▶</span><span class="tx"><b>${L("Mira un anuncio · +2 sobres","Watch an ad · +2 packs")}</b><small>${left>0?L(`Te quedan ${left} hoy`,`${left} left today`):L("Vuelve mañana","Come back tomorrow")}</small></span><button class="btn sm" id="alrwbtn" ${left>0?"":"disabled"}>${L("Ver","Watch")}</button></div>`;
+}
+function albRewardPlay(){
+  const s=albS(); if(rwLeft(s)<=0) return;
+  const o=document.createElement("div"); o.className="advig rw"; let t=5;
+  o.innerHTML=`<div class="advig-c"><span class="adl">${L("Publicidad","Ad")}</span><div class="adbox"><b>${L("Anuncio con recompensa","Rewarded ad")}</b><small>${L("Vista previa: así se verá el vídeo de 15–30 s","Preview: this is where the 15–30 s video goes")}</small></div><button type="button" class="btn" disabled>${t}</button></div>`;
+  document.body.appendChild(o); const btn=o.querySelector("button");
+  const iv=setInterval(()=>{ t--; if(t>0){ btn.textContent=t; return; } clearInterval(iv); btn.disabled=false; btn.textContent=L("Recoger 2 sobres","Collect 2 packs"); }, 1000);
+  btn.onclick=()=>{ o.remove(); const s2=albS(); s2.rw = (s2.rw&&s2.rw.d===albDay()) ? {d:s2.rw.d, n:s2.rw.n+1} : {d:albDay(), n:1}; albSave(s2); albGrant(2, L("Anuncio visto","Ad watched")); if(location.hash.slice(1)==="album") albumPage(); };
+}
+document.addEventListener("click", e=>{ if(e.target.closest&&e.target.closest("#alrwbtn")) albRewardPlay();
+  const ad=e.target.closest&&e.target.closest(".ilim.adt"); if(!ad) return; const on=!store.get("adprev",false); store.set("adprev", on);
+  document.querySelectorAll(".ilim.adt").forEach(x=>x.classList.toggle("on", on)); onlToast(on?"Anuncios de prueba ✓":"Anuncios de prueba ✕"); route(); });
 function albTabPacks(s){
   const S=albSubs(), firsts=GAMES.filter(g=>s.first[g.id]).length, today=!!s.daily[albDay()];
   const row=(ok,t,sub,extra="")=>`<li class="${ok?"ok":""}"><span class="ck">${ok?"✓":""}</span><span class="tx"><b>${t}</b>${sub?`<small>${sub}</small>`:""}</span>${extra}</li>`;
@@ -3336,6 +3375,7 @@ function albTabPacks(s){
     <div class="alpk-pk">${packHtml("idle")}${albN(s)?`<em class="alpk-n">${albN(s)}</em>`:""}</div>
     <div class="alpk-tx"><b>${albN(s)?L(`Tienes ${albN(s)} ${albN(s)>1?"sobres":"sobre"}`,`You have ${albN(s)} pack${albN(s)>1?"s":""}`):L("No tienes sobres","No packs left")}</b><small>${L("Cada sobre trae 5 cartas. La última siempre es rara o mejor.","Each pack holds 5 cards. The last one is always rare or better.")}</small>
     <button class="btn" id="alopen" ${albN(s)?"":"disabled"}>${L("Abrir sobre","Open pack")}</button></div></div>
+    ${albRewardBox(s)}
     <h3 class="ph">${L("Consigue sobres","Earn packs")}</h3>
     <ul class="alrw">
       ${row(today, L("Reto diario","Daily challenge"), L("1 sobre al completarlo, cada día","1 pack for finishing it, every day"), today?"":`<a class="btn ghost sm" href="#diario">${L("Jugar","Play")}</a>`)}
@@ -3433,10 +3473,10 @@ function albHome(){
 }
 
 const ROUTES = {cartas, "online-cartas":onlineCartas, mote, "online-chain":onlineChain, pingpong:()=>chainGame("pingpong"), letra:()=>chainGame("letra"), mina:()=>chainGame("mina"), mm, "online-qdm":onlineQdm, qdm, top5, "online-coop":onlineCoop, online:onlineHome, "online-sala":onlineLobby, "online-duelo":onlineDuel, "online-fin":onlineEnd, fiesta:partySetup, mezcla:mixSetup, diario:dailyPage, album:()=>albumPage(), legal:()=>legalPage("legal"), privacidad:()=>legalPage("privacidad"), cookies:()=>legalPage("cookies"), "mezcla-fin":mixEnd, "fiesta-turno":partyTurn, "fiesta-duelo":partyDuel, "fiesta-reto":partyReto, "fiesta-fin":partyEnd, compatriota:()=>pairGame("compatriota"), conexion:()=>pairGame("conexion"), conexion3:()=>pairGame("conexion3"), trayectoria, companeros, "reto-1000":reto, exacto, pistas, impostor, comparador, oculto, cuadricula, colores};
-const route = () => { const h=location.hash.slice(1); GAME={}; if(typeof albOnVisit==="function") try{ albOnVisit(h); }catch(e){}
+const route = () => { const h=location.hash.slice(1); GAME={}; if(typeof adVignette==="function") adVignette(); if(typeof albOnVisit==="function") try{ albOnVisit(h); }catch(e){}
   if(typeof curSess==="function"){ const S=curSess(); if(S&&S.playing&&!S.done&&h!==S.order[S.r]){ S.playing=false; saveDaily(); } }
   if(typeof mixOn==="function"&&mixOn()&&MIX.playing&&h!==mixHash(mixCur())){ MIX.playing=false; saveMix(); }
-  if(!h) for(const k in NOREP) delete NOREP[k]; document.body.classList.remove("chainon"); const inP=(partyOn()&&PARTY.playing&&h===PARTY.order[PARTY.r]) || (ONL&&ONL.game===h&&(ONL.playing||ONL.over)); if(!inP) sheetOff(); document.body.classList.toggle("inparty", !!inP); const inD=typeof dailyOnFor==="function"&&dailyOnFor(h)&&!inP; document.body.classList.toggle("inmix", inD || (typeof mixOn==="function"&&mixOn()&&MIX.r<MIX.rounds&&h===mixHash(mixCur())&&!inP)); const inO=!!(ONL&&((h===ONL.game&&(ONL.playing||ONL.over))||h==="online-duelo"||h==="online-coop")); document.body.classList.toggle("inonl", inO); if(!inO&&typeof onlBarOff==="function") onlBarOff(); if(typeof onlGaveBadge==="function") setTimeout(onlGaveBadge,0); window.scrollTo(0,0); app.className = ROUTES[h] ? "wrap game" : "wrap home"; const g=GAMES.find(x=>x.id===h);  app.dataset.game = h||"home"; if(g&&typeof CARD_KIT!=="undefined"){app.style.setProperty("--cb",CARD_KIT[h][0]);app.style.setProperty("--cf",CARD_KIT[h][1]);} app.style.setProperty("--gc", g?g.c:"#3e63dd"); app.style.setProperty("--gcd", g?g.ci:"#46a302"); if(ONL_SEED!=null && ONL && h===ONL.game){ const orig=Math.random; Math.random=mulberry(ONL_SEED); ONL_SEED=null; try{ ROUTES[h](); } finally { Math.random=orig; } } else if(inD){ const orig=Math.random; Math.random=mulberry(dailySeed()); NOREP_OFF=true; try{ ROUTES[h](); } finally { Math.random=orig; NOREP_OFF=false; } } else (ROUTES[h]||home)(); requestAnimationFrame(fitAll); if(typeof adsFill==="function") setTimeout(adsFill,0); if(typeof gFoot==="function" && !document.getElementById("gfoot")) gFoot(); };
+  if(!h) for(const k in NOREP) delete NOREP[k]; document.body.classList.remove("chainon"); const inP=(partyOn()&&PARTY.playing&&h===PARTY.order[PARTY.r]) || (ONL&&ONL.game===h&&(ONL.playing||ONL.over)); if(!inP) sheetOff(); document.body.classList.toggle("inparty", !!inP); const inD=typeof dailyOnFor==="function"&&dailyOnFor(h)&&!inP; document.body.classList.toggle("inmix", inD || (typeof mixOn==="function"&&mixOn()&&MIX.r<MIX.rounds&&h===mixHash(mixCur())&&!inP)); const inO=!!(ONL&&((h===ONL.game&&(ONL.playing||ONL.over))||h==="online-duelo"||h==="online-coop")); document.body.classList.toggle("inonl", inO); if(!inO&&typeof onlBarOff==="function") onlBarOff(); if(typeof onlGaveBadge==="function") setTimeout(onlGaveBadge,0); window.scrollTo(0,0); app.className = ROUTES[h] ? "wrap game" : "wrap home"; const g=GAMES.find(x=>x.id===h);  app.dataset.game = h||"home"; if(g&&typeof CARD_KIT!=="undefined"){app.style.setProperty("--cb",CARD_KIT[h][0]);app.style.setProperty("--cf",CARD_KIT[h][1]);} app.style.setProperty("--gc", g?g.c:"#3e63dd"); app.style.setProperty("--gcd", g?g.ci:"#46a302"); if(ONL_SEED!=null && ONL && h===ONL.game){ const orig=Math.random; Math.random=mulberry(ONL_SEED); ONL_SEED=null; try{ ROUTES[h](); } finally { Math.random=orig; } } else if(inD){ const orig=Math.random; Math.random=mulberry(dailySeed()); NOREP_OFF=true; try{ ROUTES[h](); } finally { Math.random=orig; NOREP_OFF=false; } } else (ROUTES[h]||home)(); requestAnimationFrame(fitAll); if(typeof adsFill==="function") setTimeout(adsFill,0); if(typeof gFoot==="function") gFoot(); };
 
 Promise.all([fetch("data.json",{cache:"no-cache"}).then(r=>r.json()), fetch("album.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).catch(()=>null)]).then(([d,aj])=>{
   try{ albBuild(aj); }catch(e){ console.error(e); }
