@@ -2040,7 +2040,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.14-b";
+const APP_V="05.14-d";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
@@ -2956,19 +2956,20 @@ function albFace(c){
 const ACK = '<div class="ac-b"><i class="fball"></i><b>Formidable</b><small>Álbum 25/26</small><i class="ac-gl"></i><i class="ac-rim"></i></div>';
 function albCard(id, o={}){
   const c=ALB.cards[id]; if(!c) return "";
-  return `<div class="ac r-${c.r} k-${c.kind}${o.cls?" "+o.cls:""}" data-id="${esc(id)}" style="--c1:${esc(c.c1)};--c2:${esc(c.c2)}"><div class="ac-in"><div class="ac-f">${albFace(c)}<i class="ac-fo"></i><i class="ac-fo2"></i><i class="ac-gl"></i><i class="ac-rim"></i></div>${o.back?ACK:""}</div></div>`;
+  return `<div class="ac r-${c.r} k-${c.kind}${o.cls?" "+o.cls:""}" data-id="${esc(id)}" style="--c1:${esc(c.c1)};--c2:${esc(c.c2)}"><div class="ac-in"><div class="ac-f">${albFace(c)}<i class="ac-fo"></i><i class="ac-fo2"></i><i class="ac-gl"></i><i class="ac-sd"></i><i class="ac-rim"></i></div>${o.back?ACK:""}</div></div>`;
 }
 
 /* ---------- inclinación al tacto (suave, con inercia y vaivén en reposo) ---------- */
 const RM = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 function albTilt(el, o={}){
   const max=o.max||14; let cur={x:.5,y:.5,o:0}, tgt={x:.5,y:.5,o:0}, raf=0, down=null, hover=false, t0=performance.now(), idle=!!o.idle&&!RM(), off=false;
-  const apply=()=>{ const nx=(cur.x-.5)*2, ny=(cur.y-.5)*2, s=el.style;
-    s.setProperty("--px",(cur.x*100).toFixed(2)+"%"); s.setProperty("--py",(cur.y*100).toFixed(2)+"%");
-    s.setProperty("--nx",nx.toFixed(3)); s.setProperty("--ny",ny.toFixed(3));
-    s.setProperty("--ry",(nx*max).toFixed(2)+"deg"); s.setProperty("--rx",(-ny*max).toFixed(2)+"deg");
-    s.setProperty("--a",(Math.atan2(ny,nx)*180/Math.PI+90).toFixed(1)+"deg"); s.setProperty("--d",Math.min(1,Math.hypot(nx,ny)).toFixed(3));
-    s.setProperty("--o",cur.o.toFixed(3)); };
+  const last={};
+  const set=(k,v)=>{ if(last[k]!==v){ last[k]=v; el.style.setProperty(k,v); } };
+  const apply=()=>{ const nx=(cur.x-.5)*2, ny=(cur.y-.5)*2;
+    set("--nx",nx.toFixed(3)); set("--ny",ny.toFixed(3));
+    set("--ry",(nx*max).toFixed(1)+"deg"); set("--rx",(-ny*max).toFixed(1)+"deg");
+    set("--a",(Math.atan2(ny,nx)*180/Math.PI+90).toFixed(0)+"deg"); set("--d",Math.min(1,Math.hypot(nx,ny)).toFixed(2));
+    set("--o",cur.o.toFixed(2)); };
   const loop=now=>{
     if(off||!el.isConnected){ raf=0; return; }
     if(idle&&!down&&!hover){ const t=(now-t0)/1000; tgt={x:.5+.2*Math.sin(t*.9), y:.5+.14*Math.cos(t*.7), o:.55}; }
@@ -2995,7 +2996,7 @@ function albTilt(el, o={}){
 }
 
 /* ---------- sobre ---------- */
-const PACK_SKIN = () => `<span class="pk-k">${L("Álbum","Album")} 25/26</span><i class="fball"></i><b class="pk-w">Formidable</b><span class="pk-n">5 ${L("cartas","cards")}</span><i class="pk-sh"></i><i class="pk-fo"></i>`;
+const PACK_SKIN = () => `<span class="pk-k">${L("Álbum","Album")} 25/26</span><i class="fball"></i><b class="pk-w">Formidable</b><span class="pk-n">5 ${L("cartas","cards")}</span><i class="pk-sh"></i><i class="pk-fo"></i><i class="pk-vol"></i><i class="pk-shl"></i><i class="pk-shr"></i>`;
 /* corte irregular: la misma línea dentada separa la tira de arriba y el cuerpo */
 function packCut(){
   const pts=[]; let x=0, y=16; pts.push([0,y]);
@@ -3016,14 +3017,15 @@ function albSparks(host, r){
 
 function albOpen(){
   const s0=albS(); if(albN(s0)<=0||!ALB) return;
+  const src=document.querySelector(".alpk .pk"), sr=src&&src.getBoundingClientRect();
   document.body.classList.add("pkon");
   const o=document.createElement("div"); o.id="pko"; o.className="pko";
-  o.innerHTML=`<i class="pko-tint"></i><button class="pko-x" aria-label="${L("Cerrar","Close")}">✕</button><div class="pko-st"><i class="pko-rays"></i><div class="pko-burst"></div><div class="stk"></div>${packHtml("in intro", packCut())}<div class="pko-fx"></div></div><p class="pko-cap">${L("Desliza por la parte de arriba para rasgarlo","Swipe across the top to tear it open")}<span class="pko-arw">→</span></p><div class="pko-ct"></div>`;
+  o.innerHTML=`<i class="pko-tint"></i><button class="pko-x" aria-label="${L("Cerrar","Close")}">✕</button><div class="pko-st"><i class="pko-rays"></i><div class="pko-burst"></div><div class="stk"></div>${packHtml("in intro", packCut())}<div class="pko-fx"></div></div><p class="pko-cap">${L("Rasga la parte de arriba con el dedo","Tear the top open with your finger")}<span class="pko-arw">↔</span></p><div class="pko-ct"></div>`;
   document.body.appendChild(o);
   const close=()=>{ o.classList.add("out"); document.body.classList.remove("pkon"); setTimeout(()=>{ o.remove(); if(location.hash.slice(1)==="album") albumPage(); else route(); },260); };
   o.querySelector(".pko-x").onclick=close;
   const pk=o.querySelector(".pk"), cap=o.querySelector(".pko-cap"), stk=o.querySelector(".stk");
-  let t=0, tearing=false, done=false, lastTick=0, x0=0;
+  let t=0, tearing=false, done=false, lastTick=0, x0=0, dir=0;
   const setT=v=>{ t=v; pk.style.setProperty("--t",v.toFixed(3)); const tick=Math.floor(v*12); if(tick>lastTick){ hap(5); lastTick=tick; } };
   let ids=null, isNew=null;
   const finishTear=()=>{ if(done) return; done=true; setT(1); hap([18,40,22]); pk.classList.remove("tearing"); pk.classList.add("torn"); tilt.idle(false);
@@ -3047,13 +3049,19 @@ function albOpen(){
   st.addEventListener("pointerup", e=>{ const tap=py!=null&&Math.abs(py-e.clientY)<8; pu(); if(tap&&o.classList.contains("pull")&&!pulled) doPull(); });
   st.addEventListener("pointercancel", pu);
   const tilt=albTilt(pk, {max:9, idle:true,
-    onDown:(p,e)=>{ if(done) return; tearing = p.y<.34; x0=e.clientX; if(tearing){ pk.classList.add("tearing"); } },
-    onDrag:(p,dx)=>{ if(!tearing||done) return false; setT(Math.max(t, Math.min(1, dx/(pk.getBoundingClientRect().width*.82)))); if(t>=1) finishTear(); return false; },
+    onDown:(p,e)=>{ if(done) return; tearing = p.y<.36; x0=e.clientX; dir=0; if(tearing){ pk.classList.add("tearing"); } },
+    onDrag:(p,dx)=>{ if(!tearing||done) return false; if(!dir&&Math.abs(dx)>6){ dir=dx<0?-1:1; pk.dataset.dir=dir; }
+      if(dir) setT(Math.max(t, Math.min(1, dx*dir/(pk.getBoundingClientRect().width*.8)))); if(t>=1) finishTear(); return false; },
     onUp:()=>{ if(done) return true; pk.classList.remove("tearing"); if(tearing&&t>.6){ finishTear(); return true; } if(tearing&&t>0){ pk.classList.add("snap"); setT(0); lastTick=0; setTimeout(()=>pk.classList.remove("snap"),350); } tearing=false; return false; },
     onTap:()=>{ if(done) return; pk.classList.remove("nudge"); void pk.offsetWidth; pk.classList.add("nudge"); hap(8); cap.classList.add("hl"); setTimeout(()=>cap.classList.remove("hl"),700); }
   });
   pk.addEventListener("keydown", e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); if(!done) finishTear(); else doPull(); } });
-  setTimeout(()=>pk.classList.remove("in"), 40); setTimeout(()=>pk.classList.remove("intro"), 900);
+  if(sr&&sr.width&&!RM()){ const r=pk.getBoundingClientRect(), sc=sr.width/r.width;
+    pk.classList.remove("in"); pk.style.transition="none"; pk.style.transform=`translate(${(sr.left+sr.width/2)-(r.left+r.width/2)}px,${(sr.top+sr.height/2)-(r.top+r.height/2)}px) scale(${sc})`;
+    o.classList.add("fromtab"); src.style.visibility="hidden";
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{ pk.style.transition="transform .75s cubic-bezier(.2,.9,.25,1.04)"; pk.style.transform=""; }));
+    setTimeout(()=>{ pk.style.transition=""; pk.classList.remove("intro"); }, 800);
+  } else { setTimeout(()=>pk.classList.remove("in"), 40); setTimeout(()=>pk.classList.remove("intro"), 900); }
 }
 
 function albReveal(o, ids, isNew, close){
@@ -3064,19 +3072,29 @@ function albReveal(o, ids, isNew, close){
   const prime=()=>{ els.forEach((el,k)=>el.classList.toggle("topc",k===i)); const el=els[i]; if(!el) return; const r=ALB.cards[ids[i]].r;
     el.classList.add("pre-"+r); ct.textContent=`${i+1}/${ids.length}`; setMood("");
     cap.innerHTML=`<span class="dim">${RAR[r].o>=3?L("Algo brilla… toca para descubrirla","Something's shining… tap to reveal"):L("Toca para darle la vuelta","Tap to flip it")}</span>`; };
-  const reveal=()=>{ const el=els[i], r=ALB.cards[ids[i]].r, big=RAR[r].o>=3; busy=true;
-    const go=()=>{ el.classList.add("anim"); setTimeout(()=>el.classList.remove("anim"), 950); el.classList.remove("flip","charge"); el.classList.add("shown"); busy=false;
+  const reveal=(fromDrag)=>{ const el=els[i], r=ALB.cards[ids[i]].r, big=RAR[r].o>=3; busy=true;
+    const go=()=>{ el.classList.add("anim"); const tgt=fromDrag==="L"?"360deg":"0deg"; el.style.setProperty("--flip",tgt); el.classList.remove("charge");
+      setTimeout(()=>{ el.classList.remove("anim","flip"); el.style.removeProperty("--flip"); }, 950);
+      el.classList.add("shown"); busy=false;
       hap(r==="leyenda"?[30,50,30,50,60]:r==="ultra"?[24,40,30]:r==="escudo"?[16,30,16]:r==="base"?8:14);
       if(RAR[r].o>=1){ burst.className="pko-burst b-"+r; void burst.offsetWidth; burst.classList.add("go"); }
       if(big){ setMood(r); albSparks(fx, r); }
       if(tilts[i]) tilts[i].idle(true);
       label(i); };
-    if(big&&!RM()){ el.classList.add("charge"); hap([6,60,6,60,6]); setTimeout(go, 650); } else go(); };
+    if(big&&!RM()&&!fromDrag){ el.classList.add("charge"); hap([6,60,6,60,6]); setTimeout(go, 650); } else go(); };
   const away=dir=>{ if(busy) return; busy=true; const el=els[i]; if(tilts[i]) tilts[i].stop(); el.classList.add(dir>0?"awayR":"awayL"); hap(5); i++; setMood("");
     setTimeout(()=>{ el.remove(); busy=false; if(i>=els.length) return albSummary(o, ids, isNew, close); prime(); }, 360); };
-  els.forEach((el,k)=>{ tilts[k]=albTilt(el,{max:16,
+  /* girar la carta arrastrando: sigue al dedo */
+  els.forEach((el,k)=>{ let fl=null; tilts[k]=albTilt(el,{max:16,
+    onDrag:(p,dx,dy,d)=>{ if(k!==i||busy||!el.classList.contains("flip")) return false;
+      if(!fl&&Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)) fl={w:p.w};
+      if(!fl) return false; const pr=Math.min(1,Math.abs(dx)/(fl.w*.75)); fl.pr=pr; fl.s=dx<0?"L":"R";
+      el.style.setProperty("--flip",(dx<0?180+pr*180:180-pr*180).toFixed(1)+"deg"); return true; },
+    onUp:()=>{ if(!fl) return false; const f=fl; fl=null;
+      if(f.pr>.42){ reveal(f.s); } else { el.classList.add("anim"); el.style.setProperty("--flip","180deg"); setTimeout(()=>{ el.classList.remove("anim"); el.style.removeProperty("--flip"); },950); }
+      return true; },
     onTap:()=>{ if(k!==i||busy) return; if(el.classList.contains("flip")) reveal(); else away(-1); },
-    onSwipe:d=>{ if(k!==i||busy) return; if(el.classList.contains("flip")) reveal(); else away(d); } }); });
+    onSwipe:d=>{ if(k!==i||busy) return; if(!el.classList.contains("flip")) away(d); } }); });
   prime();
 }
 
