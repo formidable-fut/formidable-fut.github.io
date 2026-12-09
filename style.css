@@ -1468,6 +1468,21 @@ body.pkon{overflow:hidden}
 .alrw .chev{flex:none;width:8px;height:8px;border-right:1.5px solid var(--mute);border-bottom:1.5px solid var(--mute);transform:rotate(45deg);margin:0 4px 4px 0;transition:transform .2s}
 .alrw details[open] .chev{transform:rotate(-135deg);margin:4px 4px 0 0}
 .alrw .gl .btn.sm{padding:4px 10px;font-size:12.5px}
+/* GOD pack */
+.pko-god{position:absolute;inset:0;z-index:30;display:grid;place-content:center;justify-items:center;gap:10px;pointer-events:none;text-align:center;animation:godIn 2.5s cubic-bezier(.2,.7,.3,1) forwards}
+.pko-god i{position:absolute;left:50%;top:50%;width:150vmax;height:150vmax;margin:-75vmax 0 0 -75vmax;background:repeating-conic-gradient(from 0deg,rgba(255,236,190,.0) 0 7deg,rgba(255,236,190,.22) 9deg 11deg,rgba(255,236,190,0) 13deg 20deg);-webkit-mask:radial-gradient(circle,#000 0,rgba(0,0,0,.6) 25%,transparent 55%);mask:radial-gradient(circle,#000 0,rgba(0,0,0,.6) 25%,transparent 55%);animation:godSpin 6s linear infinite}
+.pko-god::before{content:"";position:absolute;left:50%;top:50%;width:120vmin;height:70vmin;margin:-35vmin 0 0 -60vmin;background:radial-gradient(closest-side,rgba(10,8,4,.72),rgba(10,8,4,.4) 55%,transparent);animation:godDim 2.5s ease forwards}
+@keyframes godDim{0%,8%{opacity:0}22%{opacity:1}100%{opacity:1}}
+.pko-god b{position:relative;font:400 clamp(54px,17vw,96px)/.9 var(--hf);letter-spacing:.02em;background:linear-gradient(100deg,#b8872c 0%,#fff6d6 18%,#ffc4da 32%,#c4ecff 46%,#fff1c2 60%,#b8872c 78%,#fff6d6 100%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 rgba(60,40,0,.55)) drop-shadow(0 4px 24px rgba(255,214,140,.5));animation:godSheen 1.8s linear infinite}
+.pko-god small{position:relative;font:600 12px/1.3 var(--meta,inherit);letter-spacing:.14em;text-transform:uppercase;color:rgba(255,246,214,.85)}
+@keyframes godIn{0%{opacity:0;transform:scale(.6)}14%{opacity:1;transform:scale(1.06)}24%{transform:scale(1)}72%{opacity:1;transform:scale(1.02)}100%{opacity:0;transform:scale(1.12)}}
+@keyframes godSpin{to{transform:rotate(360deg)}}
+@keyframes godSheen{to{background-position:-250% 0}}
+.pko4.god.popped .pko-flash{animation:flashU 2.6s cubic-bezier(.2,.7,.3,1) forwards}
+.pko4.god .pko-tint{background:radial-gradient(circle at 50% 45%,rgba(255,222,160,.28),rgba(200,150,255,.14) 45%,transparent 75%);opacity:1}
+.godtag{display:inline-block;margin:0 0 6px;padding:3px 10px;border-radius:99px;font:400 13px/1.2 var(--hf);letter-spacing:.06em;font-style:normal;color:#2a1d05;background:linear-gradient(100deg,#d9a940,#fff6d6 30%,#ffc4da 50%,#c4ecff 70%,#d9a940)}
+@media (prefers-reduced-motion:reduce){.pko-god,.pko-god i,.pko-god b{animation-duration:0s}.pko-god{animation:godIn 3.2s steps(1) forwards}}
+.pko4[data-top=ultra] .pko-flash,.pko4[data-top=leyenda] .pko-flash{inset:-60%;-webkit-mask:radial-gradient(circle at 50% 48%,#000 18%,rgba(0,0,0,.6) 34%,transparent 58%);mask:radial-gradient(circle at 50% 48%,#000 18%,rgba(0,0,0,.6) 34%,transparent 58%)}
 /* visor */
 .alv .pko-st{min-height:auto}
 .alv .ac.big{width:min(74vw,330px);cursor:pointer}

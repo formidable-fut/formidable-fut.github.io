@@ -2042,7 +2042,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.16-g";
+const APP_V="05.16-h";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
@@ -2917,10 +2917,19 @@ const SLOT_W = [
   {base:42, rara:28, modo:18, escudo:8,   ultra:4,  leyenda:1},
   {base:0,  rara:56, modo:22, escudo:12,  ultra:7.5,leyenda:2.5}
 ];
+/* GOD pack: 1 de cada 1000 (1 de cada 8 con ILIM para probarlo). Sin base ni raras, la última siempre leyenda. */
+const GOD_P = () => albIlim() ? 1/8 : 1/1000;
+const GOD_W = [
+  {modo:22, escudo:40, ultra:28, leyenda:10},
+  {modo:22, escudo:40, ultra:28, leyenda:10},
+  {modo:18, escudo:38, ultra:32, leyenda:12},
+  {modo:10, escudo:35, ultra:40, leyenda:15},
+  {leyenda:1}
+];
 function albRoll(){
   const pools={}; ALB.ids.forEach(id=>{ const r=ALB.cards[id].r; (pools[r]=pools[r]||[]).push(id); });
-  const out=[];
-  SLOT_W.forEach(w=>{
+  const out=[], god=Math.random()<GOD_P(); out.god=god;
+  (god?GOD_W:SLOT_W).forEach(w=>{
     let ks=Object.keys(w).filter(k=>w[k]>0&&pools[k]); if(!ks.length) ks=Object.keys(pools);
     let id;
     for(let t=0;t<6;t++){
@@ -3046,11 +3055,12 @@ function albOpen(){
     ["--rx","--ry"].forEach(k=>pk.style.setProperty(k,"0deg")); ["--nx","--ny"].forEach(k=>pk.style.setProperty(k,"0"));
     cap.innerHTML="";
     const top=ids.reduce((m,id)=>RAR[ALB.cards[id].r].o>RAR[m].o?ALB.cards[id].r:m,"base"); o.dataset.top=top;
+    if(ids.god){ o.classList.add("god"); const g=document.createElement("div"); g.className="pko-god"; g.innerHTML=`<i></i><b>GOD PACK</b><small>${L("5 cartas superiores · leyenda asegurada","5 top-tier cards · legend guaranteed")}</small>`; o.appendChild(g); setTimeout(()=>g.remove(), 2500); s.gods=(s.gods||0)+1; albSave(s); }
     pk.classList.add("crack");
     setTimeout(()=>{ if(RAR[top].o>=1) albSparks(fx, top==="rara"||top==="modo"?"escudo":top); if(RAR[top].o>=3) hap(top==="leyenda"?[40,40,60,40,90]:[30,40,60]); }, 90);
     setTimeout(()=>{ pk.classList.add("pop"); o.classList.add("popped"); }, 70);
-    setTimeout(()=>{ o.classList.add("staged"); }, 190);
-    setTimeout(()=>{ pk.remove(); albReveal(o, ids, isNew, close); }, 1300);
+    setTimeout(()=>{ o.classList.add("staged"); }, ids.god?2300:190);
+    setTimeout(()=>{ pk.remove(); albReveal(o, ids, isNew, close); }, ids.god?2700:1300);
   };
   const tilt=albTilt(pk, {max:0, idle:true,
     onDown:(p)=>{ if(done) return; slicing = p.y>.3&&p.y<.7; dir=0; pk.classList.add("press"); hap(6); if(slicing) pk.classList.add("slicing"); },
@@ -3111,8 +3121,8 @@ function albSummary(o, ids, isNew, close){
   const s=albS(); o.dataset.r=""; o.classList.add("sum");
   o.querySelector(".pko-st").innerHTML=`<div class="pko-sum">${ids.map((id,k)=>`<div class="sumc" style="--k:${k}">${albCard(id,{cls:"sm"})}${isNew[k]?`<em class="tg nw">${L("Nueva","New")}</em>`:`<em class="tg">×${s.own[id]}</em>`}</div>`).join("")}</div>`;
   o.querySelector(".pko-ct").textContent="";
-  const nNew=isNew.filter(Boolean).length;
-  o.querySelector(".pko-cap").innerHTML=`<b>${nNew?L(`${nNew} ${nNew>1?"cartas nuevas":"carta nueva"}`,`${nNew} new card${nNew>1?"s":""}`):L("Todas repetidas","All duplicates")}</b><span class="dim">${albOwned(s)}/${ALB.ids.length} ${L("en tu álbum","in your album")}</span>`;
+  const nNew=isNew.filter(Boolean).length, isGod=o.classList.contains("god");
+  o.querySelector(".pko-cap").innerHTML=`${isGod?`<em class="godtag">GOD PACK</em>`:""}<b>${nNew?L(`${nNew} ${nNew>1?"cartas nuevas":"carta nueva"}`,`${nNew} new card${nNew>1?"s":""}`):L("Todas repetidas","All duplicates")}</b><span class="dim">${albOwned(s)}/${ALB.ids.length} ${L("en tu álbum","in your album")}</span>`;
   const bt=document.createElement("div"); bt.className="pko-bt";
   bt.innerHTML=`${albN(s)>0?`<button class="btn" id="pkmore">${L("Abrir otro","Open another")} <span>${albIlim()?"∞":albN(s)}</span></button>`:""}<button class="btn ghost" id="pkdone">${L("Ver álbum","See album")}</button>`;
   o.appendChild(bt);
