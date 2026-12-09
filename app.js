@@ -244,7 +244,7 @@ const playerSearch = (el, onPick, used, noFlag) => makeSearch(el, P.map((p,i)=>(
 const clubSearch = (el, onPick, used) => makeSearch(el, CK.filter(k=>!(used&&used.has(k))).map(k=>({v:k,k:[norm(clubN(k)),...(CLUB_AL[k]||[]).map(norm)],label:clubN(k),side:esc(ligaN(D.clubs[k].l))})), onPick, "Escribe un equipo…");
 
 const streakPill = id => `Racha <em>${store.get("streak:"+id,0)}</em> · Mejor ${store.get("best:"+id,0)}`;
-const bumpStreak = (id, win) => { if(typeof dailyResult==="function") dailyResult(id,win); if(typeof mixResult==="function") mixResult(id,win); if(typeof partyResult==="function" && partyResult(id,win)) return; if(typeof onlineResult==="function" && onlineResult(id,win)) return; let s=store.get("streak:"+id,0); s = win ? s+1 : 0; store.set("streak:"+id,s); if(s>store.get("best:"+id,0)) store.set("best:"+id,s); };
+const bumpStreak = (id, win) => { if(typeof albOnResult==="function") try{ albOnResult(id,win); }catch(e){} if(typeof dailyResult==="function") dailyResult(id,win); if(typeof mixResult==="function") mixResult(id,win); if(typeof partyResult==="function" && partyResult(id,win)) return; if(typeof onlineResult==="function" && onlineResult(id,win)) return; let s=store.get("streak:"+id,0); s = win ? s+1 : 0; store.set("streak:"+id,s); if(s>store.get("best:"+id,0)) store.set("best:"+id,s); };
 let GAME = {};
 const TO_TXT = "⏱ Se acabó el tiempo";
 const triesList = (tries, why, max, done) => `<ul class="tries">${tries.map(t=>t.i<0?`<li class="to">${TO_TXT}</li>`:`<li class="${t.ok?"ok":""}">${esc(P[t.i].n)}${why&&t.why?` <small>${esc(t.why)}</small>`:""}</li>`).join("")}</ul>`;
@@ -308,6 +308,7 @@ function home(){
     <button class="mpbtn" id="tomix"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 4.8c1.1 1.6 2.3 2.6 4.3 2.6H21M3 17h3.5c2 0 3.2-1 4.3-2.6M13.2 9.6C14.3 8 15.5 7 17.5 7H21M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5"/></svg>Partida mixta<span>1 jugador</span><svg class="dn2" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M5 11l5 5 5-5"/></svg></button>
     <button class="mpbtn" id="tomp"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5M14.5 14.6c.8-.4 1.6-.6 2.5-.6 2.4 0 4.1 1.4 4.6 4"/></svg>Jugar con amigos<span>Online · Local</span><svg class="dn2" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M5 11l5 5 5-5"/></svg></button>
   </header>
+  ${typeof albHome==="function"?albHome():""}
   <div class="sec"><h2>Juegos</h2><span>Elige y juega</span></div>
   <section class="cards">${GAMES.map(card).join("")}</section>
   <div class="sec" id="mixta"><h2>Partida mixta</h2><span>1 jugador</span></div>
@@ -1705,6 +1706,7 @@ function dailyFinish(S){
   if(S===DAILY){ const st=dailyStreak();
     if(st.last!==S.date){ st.n = score>=DAILY_KEEP ? ((st.last===dayShift(S.date,-1) && st.n>0) ? st.n+1 : 1) : 0; st.best=Math.max(st.best||0, st.n); st.last=S.date; store.set("daily-streak", st); }
     if(h[S.date]==null){ h[S.date]=score; store.set("daily-hist", h); }
+    if(typeof albOnDaily==="function") try{ albOnDaily(S.date); }catch(e){}
     DTAB="hoy";
   } else {
     if(h[S.date]==null){ h[S.date]=score; store.set("daily-hist", h); const a=store.get("daily-arcres",{}); a[S.date]=S.res; store.set("daily-arcres", a); }
@@ -2038,7 +2040,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.12-n";
+const APP_V="05.13-a";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
@@ -2790,13 +2792,411 @@ function onlineEnd(){
   on("again",()=>{ ONL.started=false; ONL.r=-1; ONL.round=null; ONL.duel=null; ONL.players.forEach(p=>{p.s=0;p.h=[];}); onlBroadcast({t:"lobby", players:onlPublic(), cfg:ONL.cfg}); location.hash="online-sala"; });
 }
 
-const ROUTES = {cartas, "online-cartas":onlineCartas, mote, "online-chain":onlineChain, pingpong:()=>chainGame("pingpong"), letra:()=>chainGame("letra"), mina:()=>chainGame("mina"), mm, "online-qdm":onlineQdm, qdm, top5, "online-coop":onlineCoop, online:onlineHome, "online-sala":onlineLobby, "online-duelo":onlineDuel, "online-fin":onlineEnd, fiesta:partySetup, mezcla:mixSetup, diario:dailyPage, legal:()=>legalPage("legal"), privacidad:()=>legalPage("privacidad"), cookies:()=>legalPage("cookies"), "mezcla-fin":mixEnd, "fiesta-turno":partyTurn, "fiesta-duelo":partyDuel, "fiesta-reto":partyReto, "fiesta-fin":partyEnd, compatriota:()=>pairGame("compatriota"), conexion:()=>pairGame("conexion"), conexion3:()=>pairGame("conexion3"), trayectoria, companeros, "reto-1000":reto, exacto, pistas, impostor, comparador, oculto, cuadricula, colores};
-const route = () => { const h=location.hash.slice(1); GAME={};
+/* =====================================================================
+   ÁLBUM DE CROMOS
+   Datos: album.txt (equipos y jugadores) -> album.json al publicar.
+   Las cartas de Formidable (modos de juego, logo, balón) salen de GAMES.
+   Todo el progreso vive en este dispositivo (store "album").
+   ===================================================================== */
+let ALB = null, ATAB = "album", ALB_VIEW = null, ALB_TR = {};
+const RAR = {
+  base:   {es:"Base",   en:"Base",   o:0},
+  rara:   {es:"Rara",   en:"Rare",   o:1},
+  modo:   {es:"Modo",   en:"Mode",   o:2},
+  escudo: {es:"Escudo", en:"Crest",  o:3},
+  ultra:  {es:"Ultra",  en:"Ultra",  o:4}
+};
+const rarName = r => L(RAR[r].es, RAR[r].en);
+const CHAIN_GAMES = ["letra","pingpong","mina"];
+const hap = ms => { try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){} };
+const albDay = () => { const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
+const albInk = hex => { const h=String(hex||"#000").replace("#",""); const v=h.length===3?h.split("").map(x=>x+x).join(""):h; const r=parseInt(v.slice(0,2),16)/255,g=parseInt(v.slice(2,4),16)/255,b=parseInt(v.slice(4,6),16)/255; const lum=.2126*r+.7152*g+.0722*b; return lum>.6?"#16130e":"#fbf8f1"; };
+const albInit = n => String(n).replace(/\b(CF|FC)\b/g,"").trim().split(/\s+/).filter(w=>w.length>2||/^[A-Z]/.test(w)).slice(0,2).map(w=>w[0]).join("").toUpperCase();
+
+/* ---------- datos ---------- */
+function albBuild(j){
+  const secs=[], cards={};
+  const fs={id:"formidable", n:"Formidable", c1:"#141518", c2:"#e2a704", cards:[]};
+  GAMES.forEach((g,i)=>{ const id="f-"+g.id, k=CARD_KIT[g.id]||[g.c,"#fff"]; cards[id]={id, sec:"formidable", no:i+1, n:g.t, sub:g.s, r:"modo", kind:"game", ic:g.ic, c1:k[0], c2:k[1]}; fs.cards.push(id); });
+  let no=GAMES.length;
+  [["album","Álbum","Colecciona, cambia, completa","modo"],["logo","El sello","Minijuegos de fútbol","ultra"],["balon","El balón","Edición dorada","ultra"]].forEach(([k,n,sub,r])=>{
+    const id="f-"+k; cards[id]={id, sec:"formidable", no:++no, n, sub, r, kind:k, c1:k==="album"?"#1d1e21":"#141518", c2:"#e2a704"}; fs.cards.push(id); });
+  secs.push(fs);
+  ((j&&j.teams)||[]).forEach(t=>{
+    const s={id:t.id, n:t.n, c1:t.c1, c2:t.c2, crest:t.crest, cards:[]};
+    const cid=t.id+"-00"; cards[cid]={id:cid, sec:t.id, no:0, n:t.n, r:"escudo", kind:"crest", img:t.crest, c1:t.c1, c2:t.c2, tn:t.n}; s.cards.push(cid);
+    t.cards.forEach(c=>{ const id=t.id+"-"+String(c.no).padStart(2,"0"); cards[id]={id, sec:t.id, no:c.no, n:c.n, pos:c.pos, r:c.r, kind:"player", img:c.img, c1:t.c1, c2:t.c2, tn:t.n}; s.cards.push(id); });
+    secs.push(s);
+  });
+  ALB={secs, cards, ids:secs.flatMap(s=>s.cards)};
+}
+
+/* ---------- estado ---------- */
+function albS(){
+  let s=store.get("album",null);
+  if(!s||typeof s!=="object"){ s={own:{}, neu:{}, packs:2, first:{}, daily:{}, sub:null, kofi:false, trade:{}, redeem:[], v:1}; store.set("album",s); }
+  s.own=s.own||{}; s.neu=s.neu||{}; s.first=s.first||{}; s.daily=s.daily||{}; s.trade=s.trade||{}; s.redeem=s.redeem||[];
+  return s;
+}
+const albSave = s => store.set("album", s);
+const albOwned = s => ALB ? ALB.ids.filter(id=>s.own[id]>0).length : 0;
+const albDupes = s => ALB ? ALB.ids.filter(id=>s.own[id]>1) : [];
+
+const PACK_MINI = '<svg class="pkmini" viewBox="0 0 24 32" aria-hidden="true"><rect x="2" y="1" width="20" height="30" rx="2.5"/><path d="M2 6.5h20M2 25.5h20" /><circle cx="12" cy="16" r="4.2"/></svg>';
+function albGrant(n, why){
+  const s=albS(); s.packs+=n; albSave(s);
+  if(location.hash.slice(1)==="album"){ if(!document.getElementById("pko")) albumPage(); onlToast(`<span class="altoast">${PACK_MINI}<span><b>+${n} ${n>1?L("sobres","packs"):L("sobre","pack")}</b><small>${esc(why)}</small></span></span>`); return; }
+  onlToast(`<a class="altoast" href="#album">${PACK_MINI}<span><b>+${n} ${n>1?L("sobres","packs"):L("sobre","pack")}</b><small>${esc(why)}</small></span><em>${L("Abrir","Open")}</em></a>`);
+}
+
+/* ---------- recompensas ---------- */
+const SUB_KINDS = {
+  play:     (x)=>L(`Juega ${x.n} partidas`,`Play ${x.n} games`),
+  win:      (x)=>L(`Gana ${x.n} partidas`,`Win ${x.n} games`),
+  distinct: (x)=>L(`Juega a ${x.n} minijuegos distintos`,`Play ${x.n} different minigames`),
+  wingame:  (x)=>L(`Gana una partida de ${gameT(x.g)}`,`Win a game of ${gameT(x.g)}`),
+  playgame: (x)=>L(`Juega una partida de ${gameT(x.g)}`,`Play a game of ${gameT(x.g)}`)
+};
+const gameT = id => { const g=GAMES.find(x=>x.id===id); return g?g.t:id; };
+function albSubs(){
+  const s=albS(), d=albDay();
+  if(!s.sub||s.sub.d!==d){
+    let h=0; for(const c of "sub"+d) h=(h*31+c.charCodeAt(0))>>>0;
+    const rnd=()=>{ h=(h*1664525+1013904223)>>>0; return h/4294967296; };
+    const pick=a=>a[Math.floor(rnd()*a.length)];
+    const solo=GAMES.map(g=>g.id).filter(id=>!CHAIN_GAMES.includes(id));
+    const a=pick([{k:"play",n:3},{k:"win",n:2}]);
+    const b=pick([{k:"distinct",n:3},{k:"play",n:5}]); if(b.k===a.k) b.n=5;
+    const c=pick([{k:"wingame"},{k:"playgame"}]); c.n=1; c.g=pick(solo);
+    s.sub={d, list:[a,b,c].map(x=>Object.assign({p:0, ok:false}, x)), games:[], bonus:false};
+    albSave(s);
+  }
+  return s.sub;
+}
+function albOnResult(id, win){
+  if(!ALB||!GAMES.some(g=>g.id===id)) return;
+  albSubs(); const s=albS(), S=s.sub; let got=[];
+  if(!S.games.includes(id)) S.games.push(id);
+  S.list.forEach(x=>{ if(x.ok) return;
+    if(x.k==="play") x.p++;
+    else if(x.k==="win"&&win) x.p++;
+    else if(x.k==="distinct") x.p=S.games.length;
+    else if(x.k==="wingame"&&id===x.g&&win) x.p=1;
+    else if(x.k==="playgame"&&id===x.g) x.p=1;
+    if(x.p>=x.n){ x.p=x.n; x.ok=true; got.push(SUB_KINDS[x.k](x)); } });
+  const bonus=!S.bonus&&S.list.every(x=>x.ok); if(bonus) S.bonus=true;
+  albSave(s);
+  got.forEach((t,i)=>setTimeout(()=>albGrant(1, L("Subreto: ","Side quest: ")+t), 600+i*1800));
+  if(bonus) setTimeout(()=>albGrant(1, L("¡Los 3 subretos de hoy!","All 3 side quests today!")), 600+got.length*1800);
+}
+function albOnVisit(h){
+  if(!ALB) return; const g=GAMES.find(x=>x.id===h); if(!g) return;
+  const s=albS(); if(s.first[h]) return; s.first[h]=1; albSave(s);
+  setTimeout(()=>albGrant(1, L("Primera partida: ","First game: ")+g.t), 900);
+}
+function albOnDaily(date){
+  if(!ALB) return; const s=albS(); if(s.daily[date]) return; s.daily[date]=1;
+  const ks=Object.keys(s.daily).sort(); if(ks.length>60) ks.slice(0,ks.length-60).forEach(k=>delete s.daily[k]);
+  albSave(s); setTimeout(()=>albGrant(1, L("Reto diario completado","Daily challenge done")), 400);
+}
+document.addEventListener("click", e=>{ if(e.target.closest&&e.target.closest("a.kofi")&&ALB){ const s=albS(); if(!s.kofi){ s.kofi=true; albSave(s); setTimeout(()=>albGrant(1, L("Gracias por pasarte por Ko-fi","Thanks for visiting Ko-fi")), 300); } } });
+
+/* ---------- tiradas ---------- */
+const SLOT_W = [
+  {base:78, rara:14, modo:6,  escudo:1.6, ultra:.4},
+  {base:78, rara:14, modo:6,  escudo:1.6, ultra:.4},
+  {base:78, rara:14, modo:6,  escudo:1.6, ultra:.4},
+  {base:42, rara:28, modo:18, escudo:8,   ultra:4},
+  {base:0,  rara:58, modo:22, escudo:13,  ultra:7}
+];
+function albRoll(){
+  const pools={}; ALB.ids.forEach(id=>{ const r=ALB.cards[id].r; (pools[r]=pools[r]||[]).push(id); });
+  const out=[];
+  SLOT_W.forEach(w=>{
+    let ks=Object.keys(w).filter(k=>w[k]>0&&pools[k]); if(!ks.length) ks=Object.keys(pools);
+    let id;
+    for(let t=0;t<6;t++){
+      let tot=ks.reduce((a,k)=>a+(w[k]||1),0), x=Math.random()*tot, r=ks[ks.length-1];
+      for(const k of ks){ x-=(w[k]||1); if(x<=0){ r=k; break; } }
+      const pl=pools[r]; id=pl[Math.floor(Math.random()*pl.length)];
+      if(!out.includes(id)) break;
+    }
+    out.push(id);
+  });
+  return out.sort((a,b)=>RAR[ALB.cards[a].r].o-RAR[ALB.cards[b].r].o);
+}
+
+/* ---------- dibujo de cartas ---------- */
+const PH_BUST = '<svg class="ac-ph" viewBox="0 0 100 125" aria-hidden="true"><path d="M50.5 24.5c-11.8-.4-19.6 8.6-19.2 20.4.4 12.3 8.3 22.6 19 22.4 10.9-.2 18.4-10.6 18.1-22.9-.3-11.3-7.4-19.5-17.9-19.9z"/><path d="M36 41c5-1.6 9.6-5.4 12.2-10.4 3.4 5.6 10.4 9.4 19.4 9.2"/><path d="M42.6 66.4 41.7 76c-12.6 2.6-22.9 9.8-26.8 24.5M57.9 66l1.2 9.8c12.4 2.4 22.2 9.4 26.3 24.7"/><path d="M41.7 76c2.9 5.2 13.6 5.6 17.4-.2"/></svg>';
+const crestSvg = c => { const ink=albInk(c.c1); return `<svg class="ac-crs" viewBox="0 0 100 116" aria-hidden="true"><path d="M50 4 90 15v38c0 27-17.6 46.4-40 58C27.6 99.4 10 80 10 53V15z" fill="${esc(c.c1)}" stroke="${esc(c.c2)}" stroke-width="5" stroke-linejoin="round"/><path d="M50 13.5 81 22v31c0 21.6-13.4 37.6-31 47.4C32.4 90.6 19 74.6 19 53V22z" fill="none" stroke="${esc(c.c2)}" stroke-width="2" opacity=".7"/><text x="50" y="66" text-anchor="middle" fill="${ink}" stroke="${esc(c.c1)}" stroke-width="5" paint-order="stroke" font-family="Anton,Impact,sans-serif" font-size="34">${esc(albInit(c.tn||c.n))}</text></svg>`; };
+const imgTag = src => `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" draggable="false">`;
+function albFace(c){
+  const rt=`<span class="ac-rt">${rarName(c.r)}</span>`;
+  if(c.kind==="player"){
+    return `<div class="ac-art" style="--ai:${albInk(c.c1)}">${c.img?imgTag(c.img):`<span class="ac-bn">${String(c.no).padStart(2,"0")}</span>${PH_BUST}`}</div>
+      <div class="ac-hd"><span>${String(c.no).padStart(2,"0")}</span><span>${esc(c.pos||"")}</span></div>
+      <div class="ac-nm">${esc(c.n)}</div><div class="ac-tm"><span>${esc(c.tn)}</span>${rt}</div>`;
+  }
+  if(c.kind==="crest"){
+    return `<div class="ac-hd"><span>00</span><span>${L("Club","Club")}</span></div><div class="ac-cr">${c.img?imgTag(c.img):crestSvg(c)}</div>
+      <div class="ac-nm">${esc(c.n)}</div><div class="ac-tm"><span>${L("Escudo del club","Club crest")}</span>${rt}</div>`;
+  }
+  const hd=`<div class="ac-hd"><span>${String(c.no).padStart(2,"0")}</span><span>Formidable</span></div>`;
+  let mid="";
+  if(c.kind==="game") mid=`<div class="ac-ic"><svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[c.ic]||""}</svg></div>`;
+  else if(c.kind==="album") mid=`<div class="ac-ic ac-alb"><i></i><i></i><i></i></div>`;
+  else if(c.kind==="logo") mid=`<div class="ac-logo"><b>Formidable<i class="fball"></i></b><span>.fut</span></div>`;
+  else if(c.kind==="balon") mid=`<div class="ac-ball"><i class="fball"></i></div>`;
+  return `${hd}${mid}<div class="ac-nm">${esc(c.n)}</div><div class="ac-tm"><span>${esc(c.sub||"")}</span>${rt}</div>`;
+}
+const ACK = '<div class="ac-b"><i class="fball"></i><b>Formidable</b><small>Álbum 25/26</small></div>';
+function albCard(id, o={}){
+  const c=ALB.cards[id]; if(!c) return "";
+  return `<div class="ac r-${c.r} k-${c.kind}${o.cls?" "+o.cls:""}" data-id="${esc(id)}" style="--c1:${esc(c.c1)};--c2:${esc(c.c2)}"><div class="ac-in"><div class="ac-f">${albFace(c)}<i class="ac-fo"></i><i class="ac-gl"></i></div>${o.back?ACK:""}</div></div>`;
+}
+
+/* ---------- inclinación al tacto (suave, con inercia) ---------- */
+function albTilt(el, o={}){
+  const max=o.max||14; let cur={x:.5,y:.5,o:0}, tgt={x:.5,y:.5,o:0}, raf=0, down=null, hover=false;
+  const apply=()=>{ el.style.setProperty("--px",(cur.x*100).toFixed(2)+"%"); el.style.setProperty("--py",(cur.y*100).toFixed(2)+"%");
+    el.style.setProperty("--ry",((cur.x-.5)*2*max).toFixed(2)+"deg"); el.style.setProperty("--rx",(-(cur.y-.5)*2*max).toFixed(2)+"deg"); el.style.setProperty("--o",cur.o.toFixed(3)); };
+  const loop=()=>{ const k=down||hover?.22:.09; let mv=0; for(const p of ["x","y","o"]){ const d=tgt[p]-cur[p]; cur[p]+=d*k; mv+=Math.abs(d); } apply(); raf = mv>.0015 ? requestAnimationFrame(loop) : 0; if(!raf){ cur={...tgt}; apply(); } };
+  const kick=()=>{ if(!raf) raf=requestAnimationFrame(loop); };
+  const pos=e=>{ const r=el.getBoundingClientRect(); return {x:Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)), y:Math.min(1,Math.max(0,(e.clientY-r.top)/r.height)), w:r.width, h:r.height}; };
+  const rest=()=>{ tgt={x:.5,y:.5,o:0}; kick(); };
+  el.addEventListener("pointerdown", e=>{ if(e.button>0) return; const p=pos(e); down={x0:e.clientX, y0:e.clientY, t:Date.now(), p0:p, moved:false, id:e.pointerId}; try{ el.setPointerCapture(e.pointerId); }catch(_){} tgt={x:p.x,y:p.y,o:1}; kick(); if(o.onDown) o.onDown(p,e); });
+  el.addEventListener("pointermove", e=>{ const p=pos(e);
+    if(down){ const dx=e.clientX-down.x0, dy=e.clientY-down.y0; if(Math.hypot(dx,dy)>7) down.moved=true; if(o.onDrag&&o.onDrag(p,dx,dy,down)===true) return; tgt={x:p.x,y:p.y,o:1}; kick(); }
+    else if(e.pointerType==="mouse"){ hover=true; tgt={x:p.x,y:p.y,o:.85}; kick(); } });
+  const up=e=>{ if(!down) return; const d=down; down=null; const dx=e.clientX-d.x0, dy=e.clientY-d.y0;
+    if(o.onUp&&o.onUp(d,dx,dy)===true){ rest(); return; }
+    if(!d.moved&&Date.now()-d.t<450){ if(o.onTap) o.onTap(); }
+    else if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)&&o.onSwipe){ o.onSwipe(dx<0?-1:1); }
+    if(e.pointerType==="mouse"&&e.type!=="pointercancel"){ const p=pos(e); tgt={x:p.x,y:p.y,o:.85}; kick(); } else rest(); };
+  el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+  el.addEventListener("pointerleave", e=>{ if(e.pointerType==="mouse"&&!down){ hover=false; rest(); } });
+  el.addEventListener("keydown", e=>{ if((e.key==="Enter"||e.key===" ")&&o.onTap){ e.preventDefault(); o.onTap(); } });
+  return {rest};
+}
+
+/* ---------- sobre ---------- */
+const PACK_SKIN = () => `<span class="pk-k">${L("Álbum","Album")} 25/26</span><i class="fball"></i><b class="pk-w">Formidable</b><span class="pk-n">5 ${L("cartas","cards")}</span><i class="pk-sh"></i>`;
+const packHtml = (cls="") => `<div class="pk ${cls}" tabindex="0" role="button" aria-label="${L("Abrir sobre","Open pack")}"><div class="pk-in"><div class="pk-s pk-body">${PACK_SKIN()}</div><div class="pk-s pk-top">${PACK_SKIN()}</div><i class="pk-cut"></i><i class="pk-tear"></i></div></div>`;
+
+function albOpen(){
+  const s0=albS(); if(s0.packs<=0||!ALB) return;
+  document.body.classList.add("pkon");
+  const o=document.createElement("div"); o.id="pko"; o.className="pko";
+  o.innerHTML=`<button class="pko-x" aria-label="${L("Cerrar","Close")}">✕</button><div class="pko-st"><div class="pko-burst"></div>${packHtml("in")}<div class="stk"></div></div><p class="pko-cap">${L("Desliza por arriba para abrirlo","Swipe across the top to open")}<span class="pko-arw">→</span></p><div class="pko-ct"></div>`;
+  document.body.appendChild(o);
+  const close=()=>{ o.classList.add("out"); document.body.classList.remove("pkon"); setTimeout(()=>{ o.remove(); if(location.hash.slice(1)==="album") albumPage(); else route(); },260); };
+  o.querySelector(".pko-x").onclick=close;
+  const pk=o.querySelector(".pk"), cap=o.querySelector(".pko-cap"), st=o.querySelector(".pko-st");
+  let t=0, tearing=false, done=false, lastTick=0;
+  const setT=v=>{ t=v; pk.style.setProperty("--t",(v*100).toFixed(1)+"%"); const tick=Math.floor(v*10); if(tick>lastTick){ hap(6); lastTick=tick; } };
+  const finishTear=()=>{ if(done) return; done=true; setT(1); hap(28); pk.classList.add("torn"); cap.innerHTML="";
+    const ids=albRoll(), s=albS(); s.packs=Math.max(0,s.packs-1);
+    const isNew=ids.map(id=>{ const n=!s.own[id]; s.own[id]=(s.own[id]||0)+1; if(n) s.neu[id]=1; return n; });
+    albSave(s);
+    setTimeout(()=>{ pk.classList.add("drop"); albReveal(o, ids, isNew, close); }, 420); };
+  albTilt(pk, {max:9,
+    onDown:(p)=>{ tearing = p.y<.32; if(tearing){ pk.classList.add("tearing"); setT(Math.max(t,.02)); } },
+    onDrag:(p,dx)=>{ if(!tearing||done) return false; setT(Math.max(t, Math.min(1, dx/(pk.getBoundingClientRect().width*.85)))); if(t>=1) finishTear(); return false; },
+    onUp:()=>{ if(done) return true; pk.classList.remove("tearing"); if(tearing&&t>.55){ finishTear(); return true; } if(tearing){ pk.classList.add("snap"); setT(0); lastTick=0; setTimeout(()=>pk.classList.remove("snap"),300); } tearing=false; return false; },
+    onTap:()=>{ if(done) return; pk.classList.remove("nudge"); void pk.offsetWidth; pk.classList.add("nudge"); hap(8); cap.classList.add("hl"); setTimeout(()=>cap.classList.remove("hl"),700); }
+  });
+  pk.addEventListener("keydown", e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); finishTear(); } });
+  setTimeout(()=>pk.classList.remove("in"), 30);
+}
+
+function albReveal(o, ids, isNew, close){
+  const stk=o.querySelector(".stk"), ct=o.querySelector(".pko-ct"), cap=o.querySelector(".pko-cap"), burst=o.querySelector(".pko-burst");
+  stk.innerHTML=ids.map((id,i)=>albCard(id,{back:true, cls:"flip"+(isNew[i]?" nw":"")})).join("");
+  const els=[...stk.children]; let i=0, busy=false;
+  els.forEach((el,k)=>{ el.style.setProperty("--k", k); el.style.zIndex=10-k; el.style.animationDelay=(k*70)+"ms"; });
+  stk.classList.add("rise");
+  const label=k=>{ const c=ALB.cards[ids[k]]; cap.innerHTML=`<b>${esc(c.n)}</b><span class="rt-${c.r}">${rarName(c.r)}${isNew[k]?` · ${L("¡Nueva!","New!")}`:` · ×${albS().own[ids[k]]}`}</span>`; };
+  const prime=()=>{ els.forEach((el,k)=>el.classList.toggle("topc",k===i)); const el=els[i]; if(!el) return; const r=ALB.cards[ids[i]].r; el.classList.add("pre-"+r); ct.textContent=`${i+1}/${ids.length}`; cap.innerHTML=`<span class="dim">${L("Toca para darle la vuelta","Tap to flip it")}</span>`; };
+  const reveal=()=>{ const el=els[i], r=ALB.cards[ids[i]].r; el.classList.remove("flip"); el.classList.add("shown");
+    hap(r==="ultra"?[20,40,30]:r==="escudo"?[16,30,16]:r==="base"?8:14);
+    if(RAR[r].o>=1){ burst.className="pko-burst b-"+r; void burst.offsetWidth; burst.classList.add("go"); }
+    label(i); };
+  const away=dir=>{ if(busy) return; busy=true; const el=els[i]; el.classList.add(dir>0?"awayR":"awayL"); hap(5); i++;
+    setTimeout(()=>{ el.remove(); busy=false; if(i>=els.length) return albSummary(o, ids, isNew, close); prime(); }, 330); };
+  els.forEach((el,k)=>{ albTilt(el,{max:16,
+    onTap:()=>{ if(k!==i||busy) return; if(el.classList.contains("flip")) reveal(); else away(-1); },
+    onSwipe:d=>{ if(k!==i||busy) return; if(el.classList.contains("flip")) reveal(); else away(d); } }); });
+  setTimeout(prime, 420);
+}
+
+function albSummary(o, ids, isNew, close){
+  const s=albS();
+  o.querySelector(".pko-st").innerHTML=`<div class="pko-sum">${ids.map((id,k)=>`<div class="sumc" style="--k:${k}">${albCard(id,{cls:"sm"})}${isNew[k]?`<em class="tg nw">${L("Nueva","New")}</em>`:`<em class="tg">×${s.own[id]}</em>`}</div>`).join("")}</div>`;
+  o.querySelector(".pko-ct").textContent="";
+  const nNew=isNew.filter(Boolean).length;
+  o.querySelector(".pko-cap").innerHTML=`<b>${nNew?L(`${nNew} ${nNew>1?"cartas nuevas":"carta nueva"}`,`${nNew} new card${nNew>1?"s":""}`):L("Todas repetidas","All duplicates")}</b><span class="dim">${albOwned(s)}/${ALB.ids.length} ${L("en tu álbum","in your album")}</span>`;
+  const bt=document.createElement("div"); bt.className="pko-bt";
+  bt.innerHTML=`${s.packs>0?`<button class="btn" id="pkmore">${L("Abrir otro","Open another")} <span>${s.packs}</span></button>`:""}<button class="btn ghost" id="pkdone">${L("Ver álbum","See album")}</button>`;
+  o.appendChild(bt);
+  bt.querySelector("#pkdone").onclick=()=>{ ATAB="album"; close(); };
+  const m=bt.querySelector("#pkmore"); if(m) m.onclick=()=>{ o.remove(); document.body.classList.remove("pkon"); albOpen(); };
+}
+
+/* ---------- visor de carta ---------- */
+function albView(id){
+  const list=ALB.ids.filter(x=>albS().own[x]>0); let i=list.indexOf(id); if(i<0) return;
+  const o=document.createElement("div"); o.id="alv"; o.className="pko alv";
+  document.body.appendChild(o); document.body.classList.add("pkon");
+  const close=()=>{ o.classList.add("out"); document.body.classList.remove("pkon"); setTimeout(()=>{ o.remove(); if(location.hash.slice(1)==="album") albumPage(); },220); };
+  const draw=()=>{ const cid=list[i], c=ALB.cards[cid], s=albS(); if(s.neu[cid]){ delete s.neu[cid]; albSave(s); }
+    const sec=ALB.secs.find(x=>x.id===c.sec);
+    o.innerHTML=`<button class="pko-x" aria-label="${L("Cerrar","Close")}">✕</button>
+      <div class="pko-st">${albCard(cid,{back:true, cls:"big"})}</div>
+      <div class="alv-tx"><b>${esc(c.n)}</b><span><em class="rt-${c.r}">${rarName(c.r)}</em> · ${esc(sec?sec.n:"")} · ${String(c.no).padStart(2,"0")}${s.own[cid]>1?` · ${L("Tienes","You have")} ×${s.own[cid]}`:""}</span><small>${L("Toca para darle la vuelta","Tap to flip it")}</small></div>
+      <div class="alv-nav"><button class="btn ghost" id="avp" aria-label="${L("Anterior","Previous")}" ${i?"":"disabled"}>←</button><span>${i+1}/${list.length}</span><button class="btn ghost" id="avn" aria-label="${L("Siguiente","Next")}" ${i<list.length-1?"":"disabled"}>→</button></div>`;
+    o.querySelector(".pko-x").onclick=close;
+    const el=o.querySelector(".ac"); el.tabIndex=0;
+    albTilt(el,{max:18, onTap:()=>{ el.classList.toggle("flip"); hap(6); }, onSwipe:d=>{ const j=i-d; if(j>=0&&j<list.length){ i=j; draw(); } }});
+    o.querySelector("#avp").onclick=()=>{ if(i>0){ i--; draw(); } };
+    o.querySelector("#avn").onclick=()=>{ if(i<list.length-1){ i++; draw(); } };
+  };
+  draw();
+}
+
+/* ---------- intercambio diario por código ---------- */
+const TR_PRE="FFUT-C1.";
+const b64e = o => { const u=new TextEncoder().encode(JSON.stringify(o)); let b=""; u.forEach(c=>b+=String.fromCharCode(c)); return btoa(b).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); };
+const b64d = t => { let b=t.replace(/-/g,"+").replace(/_/g,"/"); while(b.length%4) b+="="; const bin=atob(b), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); return JSON.parse(new TextDecoder().decode(u)); };
+const trSum = s => { let h=7; for(const c of s) h=(h*33+c.charCodeAt(0))%9973; return h.toString(36); };
+const trMake = o => { const body=b64e(o); return TR_PRE+body+"."+trSum(body); };
+function trRead(t){ t=String(t||"").replace(/\s+/g,""); if(t.indexOf(TR_PRE)!==0) return null; const [body,sum]=t.slice(TR_PRE.length).split("."); if(!body||trSum(body)!==sum) return null;
+  try{ const o=b64d(body); if(!o||!/^[or]$/.test(o.k)||typeof o.n!=="string"||!ALB.cards[o.c]) return null; return o; }catch(e){ return null; } }
+const trUsed = s => s.trade.day===albDay();
+async function albShare(code, title){
+  const txt=`${title}\n${code}`;
+  if(navigator.share){ try{ await navigator.share({text:txt}); return; }catch(e){ if(e&&e.name==="AbortError") return; } }
+  try{ await navigator.clipboard.writeText(code); onlToast(L("Código copiado","Code copied")); }catch(e){ onlToast(L("Copia el código del cuadro","Copy the code from the box")); }
+}
+
+/* ---------- página ---------- */
+function albTabAlbum(s){
+  const own=albOwned(s), tot=ALB.ids.length, pct=tot?Math.round(own*100/tot):0, dup=albDupes(s).reduce((a,id)=>a+s.own[id]-1,0);
+  return `<div class="alpro"><div><b>${own}<span>/${tot}</span></b><small>${pct}% ${L("completado","complete")}${dup?` · ${dup} ${L(dup>1?"repetidas":"repetida",dup>1?"duplicates":"duplicate")}`:""}</small></div><div class="bar"><i style="width:${pct}%"></i></div></div>
+  <nav class="alchips" aria-label="${L("Secciones","Sections")}">${ALB.secs.map(sec=>{ const o=sec.cards.filter(id=>s.own[id]>0).length; return `<a href="#album" data-sec="${esc(sec.id)}" class="alchip${o===sec.cards.length?" full":""}"><span class="dot" style="--c1:${esc(sec.c1)};--c2:${esc(sec.c2)}"></span>${esc(sec.n)}<em>${o}/${sec.cards.length}</em></a>`; }).join("")}</nav>
+  ${ALB.secs.map(sec=>{ const o=sec.cards.filter(id=>s.own[id]>0).length;
+    return `<section class="alsec" id="al-${esc(sec.id)}"><div class="alsh"><span class="dot" style="--c1:${esc(sec.c1)};--c2:${esc(sec.c2)}"></span><h3>${esc(sec.n)}</h3><span class="ct">${o}/${sec.cards.length}</span></div>
+      <div class="algrid">${sec.cards.map(id=>{ const c=ALB.cards[id], n=s.own[id]||0;
+        return n ? `<button class="alown" data-view="${esc(id)}" aria-label="${esc(c.n)}">${albCard(id,{cls:"sm"})}${n>1?`<em class="tg">×${n}</em>`:""}${s.neu[id]?`<em class="tg nw">${L("Nueva","New")}</em>`:""}</button>`
+                 : `<div class="alslot r-${c.r}"><span class="no">${String(c.no).padStart(2,"0")}</span><small>${esc(c.n)}</small></div>`; }).join("")}</div></section>`; }).join("")}`;
+}
+function albTabPacks(s){
+  const S=albSubs(), firsts=GAMES.filter(g=>s.first[g.id]).length, today=!!s.daily[albDay()];
+  const row=(ok,t,sub,extra="")=>`<li class="${ok?"ok":""}"><span class="ck">${ok?"✓":""}</span><span class="tx"><b>${t}</b>${sub?`<small>${sub}</small>`:""}</span>${extra}</li>`;
+  return `<div class="alpk">
+    <div class="alpk-pk">${packHtml("idle")}${s.packs?`<em class="alpk-n">${s.packs}</em>`:""}</div>
+    <div class="alpk-tx"><b>${s.packs?L(`Tienes ${s.packs} ${s.packs>1?"sobres":"sobre"}`,`You have ${s.packs} pack${s.packs>1?"s":""}`):L("No tienes sobres","No packs left")}</b><small>${L("Cada sobre trae 5 cartas. La última siempre es rara o mejor.","Each pack holds 5 cards. The last one is always rare or better.")}</small>
+    <button class="btn" id="alopen" ${s.packs?"":"disabled"}>${L("Abrir sobre","Open pack")}</button></div></div>
+    <h3 class="ph">${L("Consigue sobres","Earn packs")}</h3>
+    <ul class="alrw">
+      ${row(today, L("Reto diario","Daily challenge"), L("1 sobre al completarlo, cada día","1 pack for finishing it, every day"), today?"":`<a class="btn ghost sm" href="#diario">${L("Jugar","Play")}</a>`)}
+      ${S.list.map(x=>row(x.ok, SUB_KINDS[x.k](x), L("Subreto de hoy · 1 sobre","Today's side quest · 1 pack"), x.ok?"":`<span class="pg">${x.p}/${x.n}</span>`)).join("")}
+      ${row(S.bonus, L("Completa los 3 subretos","Finish all 3 side quests"), L("1 sobre extra","1 extra pack"))}
+      ${row(firsts>=GAMES.length, L("Primera partida en cada minijuego","First game in each minigame"), L("1 sobre por minijuego","1 pack per minigame"), `<span class="pg">${firsts}/${GAMES.length}</span>`)}
+      ${SITE.kofi?row(s.kofi, L("Pásate por Ko-fi","Visit Ko-fi"), L("1 sobre, solo por entrar","1 pack, just for visiting"), s.kofi?"":`<a class="btn ghost sm kofi-go" href="https://ko-fi.com/${encodeURIComponent(SITE.kofi)}" target="_blank" rel="noopener">Ko-fi</a>`):""}
+    </ul>
+    <p class="foot">${L("Los subretos cambian cada día. Tu colección se guarda en este dispositivo: pásala a otro con la copia de seguridad (Reto diario → Estadísticas).","Side quests change every day. Your collection is saved on this device: move it with the backup (Daily challenge → Stats).")}</p>`;
+}
+function albTabTrade(s){
+  const used=trUsed(s), pend=s.trade.pend, dup=albDupes(s), st=ALB_TR;
+  const grid=(ids,attr)=>`<div class="algrid tr">${ids.map(id=>`<button class="alown${st.sel===id?" sel":""}" ${attr}="${esc(id)}">${albCard(id,{cls:"sm"})}<em class="tg">×${s.own[id]}</em></button>`).join("")}</div>`;
+  let h=`<p class="rule">${L("Cambia <b>una carta repetida al día</b> con un amigo. Uno crea el código, el otro lo pega y devuelve otro código con su carta.","Swap <b>one duplicate card a day</b> with a friend. One makes a code, the other pastes it and sends back a code with their card.")}</p>`;
+  if(pend){
+    h+=`<div class="altr"><h3 class="ph">${L("Esperando a tu amigo","Waiting for your friend")}</h3><div class="altr-c">${albCard(pend.c,{cls:"sm"})}<div><p>${L("Has ofrecido esta carta. Envía el código y pega aquí la respuesta.","You offered this card. Send the code and paste the reply here.")}</p>
+      <textarea readonly rows="3" class="trcode">${esc(pend.code)}</textarea><div class="row"><button class="btn ghost" id="trshare">${L("Enviar código","Send code")}</button></div></div></div>
+      <textarea id="trin" rows="3" spellcheck="false" autocomplete="off" placeholder="${L("Pega aquí la respuesta de tu amigo","Paste your friend's reply here")}"></textarea>
+      <div class="row"><button class="btn" id="trfin">${L("Completar intercambio","Complete swap")}</button><button class="btn ghost" id="trcancel">${L("Cancelar","Cancel")}</button></div></div>`;
+    return h;
+  }
+  if(st.reply){
+    h+=`<div class="altr"><h3 class="ph">${L("¡Hecho! Envía esta respuesta","Done! Send this reply")}</h3><p>${L("Ya tienes tu carta nueva. Tu amigo necesita este código para recibir la tuya.","You've got your new card. Your friend needs this code to get yours.")}</p>
+      <textarea readonly rows="3" class="trcode">${esc(st.reply)}</textarea><div class="row"><button class="btn" id="trshare2">${L("Enviar respuesta","Send reply")}</button></div></div>`;
+    return h;
+  }
+  if(used){ return h+`<div class="altr none"><b>${L("Ya has hecho tu intercambio de hoy","You've already swapped today")}</b><small>${L("Vuelve mañana para cambiar otra.","Come back tomorrow for another.")}</small></div>`; }
+  if(st.offer){
+    const c=ALB.cards[st.offer.c];
+    h+=`<div class="altr"><h3 class="ph">${L("Te ofrecen","They offer")}</h3><div class="altr-c">${albCard(st.offer.c,{cls:"sm"})}<div><p><b>${esc(c.n)}</b> · ${rarName(c.r)}${s.own[st.offer.c]?` · ${L("ya la tienes","you have it")}`:` · <span class="nwt">${L("no la tienes","you don't have it")}</span>`}</p></div></div>
+      ${dup.length?`<p class="lbl">${L("Elige qué repetida das a cambio","Pick which duplicate you give back")}</p>${grid(dup,"data-give")}<div class="row"><button class="btn" id="tracc" ${st.sel?"":"disabled"}>${L("Aceptar intercambio","Accept swap")}</button><button class="btn ghost" id="trback">${L("Cancelar","Cancel")}</button></div>`
+                 :`<p class="lbl">${L("No tienes repetidas para dar a cambio. Abre más sobres y vuelve.","You have no duplicates to give back. Open more packs and come back.")}</p><div class="row"><button class="btn ghost" id="trback">${L("Volver","Back")}</button></div>`}</div>`;
+    return h;
+  }
+  h+=`<div class="altr"><h3 class="ph">${L("Tengo un código","I have a code")}</h3><textarea id="trin" rows="3" spellcheck="false" autocomplete="off" placeholder="${L("Pega aquí el código de tu amigo","Paste your friend's code here")}"></textarea><div class="row"><button class="btn ghost" id="trread">${L("Ver oferta","See offer")}</button></div></div>
+    <div class="altr"><h3 class="ph">${L("Ofrecer una repetida","Offer a duplicate")}</h3>${dup.length?`${grid(dup,"data-offer")}<div class="row"><button class="btn" id="trmake" ${st.sel?"":"disabled"}>${L("Crear código","Make code")}</button></div>`:`<p class="lbl">${L("Aún no tienes repetidas.","You have no duplicates yet.")}</p>`}</div>`;
+  return h;
+}
+function albBindTrade(){
+  const s=albS(), st=ALB_TR, re=()=>albumPage();
+  app.querySelectorAll("[data-offer],[data-give]").forEach(b=>b.onclick=()=>{ st.sel=b.dataset.offer||b.dataset.give; re(); });
+  on("trmake",()=>{ if(!st.sel) return; const c=ALB.cards[st.sel];
+    askSheet(L(`¿Ofrecer ${c.n}? Hoy ya no podrás hacer otro intercambio.`,`Offer ${c.n}? You won't be able to swap again today.`), L("Crear código","Make code"), ()=>{
+      const s2=albS(); if(trUsed(s2)||!(s2.own[st.sel]>1)) return re();
+      const n=Math.random().toString(36).slice(2,10); const code=trMake({k:"o",n,c:st.sel});
+      s2.own[st.sel]--; s2.trade={day:albDay(), pend:{n, c:st.sel, code}}; albSave(s2); st.sel=null; re(); }); },true);
+  on("trread",()=>{ const t=document.getElementById("trin"), o=trRead(t&&t.value);
+    if(!o||o.k!=="o"){ onlToast(L("Código no válido","Invalid code")); return; }
+    if(s.redeem.includes(o.n)){ onlToast(L("Ese código ya se usó en este dispositivo","That code was already used on this device")); return; }
+    st.offer=o; st.sel=null; re(); },true);
+  on("trback",()=>{ st.offer=null; st.sel=null; re(); },true);
+  on("tracc",()=>{ if(!st.sel||!st.offer) return; const give=ALB.cards[st.sel], get=ALB.cards[st.offer.c];
+    askSheet(L(`Das ${give.n} y recibes ${get.n}.`,`You give ${give.n} and get ${get.n}.`), L("Cambiar","Swap"), ()=>{
+      const s2=albS(); if(trUsed(s2)||!(s2.own[st.sel]>1)||s2.redeem.includes(st.offer.n)) return re();
+      s2.own[st.sel]--; const nw=!s2.own[st.offer.c]; s2.own[st.offer.c]=(s2.own[st.offer.c]||0)+1; if(nw) s2.neu[st.offer.c]=1;
+      s2.redeem.push(st.offer.n); if(s2.redeem.length>50) s2.redeem=s2.redeem.slice(-50);
+      s2.trade={day:albDay()}; albSave(s2);
+      st.reply=trMake({k:"r", n:st.offer.n, c:st.sel}); st.offer=null; st.sel=null; hap([12,30,12]); re(); }); },true);
+  on("trshare",()=>{ const p=albS().trade.pend; if(p) albShare(p.code, L("Mi oferta de intercambio en Formidable:","My Formidable swap offer:")); },true);
+  on("trshare2",()=>albShare(st.reply, L("Mi respuesta al intercambio en Formidable:","My Formidable swap reply:")),true);
+  on("trfin",()=>{ const t=document.getElementById("trin"), o=trRead(t&&t.value), s2=albS(), p=s2.trade.pend;
+    if(!o||o.k!=="r"||!p){ onlToast(L("Código no válido","Invalid code")); return; }
+    if(o.n!==p.n){ onlToast(L("Esa respuesta es de otro intercambio","That reply belongs to another swap")); return; }
+    const nw=!s2.own[o.c]; s2.own[o.c]=(s2.own[o.c]||0)+1; if(nw) s2.neu[o.c]=1; delete s2.trade.pend; albSave(s2); hap([12,30,12]);
+    onlToast(`${L("Recibido","Received")}: ${esc(ALB.cards[o.c].n)}`); re(); },true);
+  on("trcancel",()=>askSheet(L("¿Cancelar? Recuperas tu carta, pero hoy ya no podrás intercambiar.","Cancel? You get your card back, but you can't swap again today."), L("Cancelar intercambio","Cancel swap"), ()=>{
+    const s2=albS(), p=s2.trade.pend; if(p){ s2.own[p.c]=(s2.own[p.c]||0)+1; delete s2.trade.pend; albSave(s2); } re(); }, "liar"),true);
+}
+function albumPage(){
+  if(!ALB){ app.innerHTML=top(L("Álbum","Album"))+`<p class="load">${L("Cargando…","Loading…")}</p>`; bindBack(); return; }
+  const s=albS(), own=albOwned(s);
+  const tabs=[["album",L("Álbum","Album")],["sobres",L("Sobres","Packs")+(s.packs?` <em class="tn">${s.packs}</em>`:"")],["cambio",L("Intercambio","Swap")]];
+  app.innerHTML = top(L("Álbum","Album"), `<em>${own}</em>/${ALB.ids.length}`) + `
+    <div class="seg altabs">${tabs.map(([k,t])=>`<button data-tab="${k}" class="${ATAB===k?"on":""}">${t}</button>`).join("")}</div>
+    <div class="alw">${ATAB==="sobres"?albTabPacks(s):ATAB==="cambio"?albTabTrade(s):albTabAlbum(s)}</div>`;
+  bindBack();
+  app.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{ ATAB=b.dataset.tab; if(ATAB!=="cambio") ALB_TR={}; albumPage(); window.scrollTo(0,0); });
+  app.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>albView(b.dataset.view));
+  app.querySelectorAll("[data-sec]").forEach(a=>a.onclick=e=>{ e.preventDefault(); const t=document.getElementById("al-"+a.dataset.sec); if(t) t.scrollIntoView({behavior:"smooth", block:"start"}); });
+  const pk=app.querySelector(".alpk .pk"); if(pk){ albTilt(pk,{max:10, onTap:()=>{ if(albS().packs) albOpen(); }}); }
+  on("alopen", albOpen, true);
+  if(ATAB==="cambio") albBindTrade();
+}
+
+/* ---------- portada ---------- */
+function albHome(){
+  if(!ALB) return "";
+  const s=albS(), own=albOwned(s), tot=ALB.ids.length;
+  const pick=["f-balon","f-logo","f-album"];
+  return `<a class="alhome" href="#album"><span class="tx"><span class="k">${L("Álbum","Album")} · ${own}/${tot}</span><b>${L("Colecciona cartas","Collect cards")}</b><small>${s.packs?`<em class="pkc">${PACK_MINI}${s.packs} ${s.packs>1?L("sobres por abrir","packs to open"):L("sobre por abrir","pack to open")}</em>`:L("Gana sobres jugando cada día","Earn packs by playing every day")}</small></span>
+    <span class="fan" aria-hidden="true">${pick.map((id,k)=>`<span class="fc f${k}">${albCard(id,{cls:"sm"})}</span>`).join("")}</span></a>`;
+}
+
+const ROUTES = {cartas, "online-cartas":onlineCartas, mote, "online-chain":onlineChain, pingpong:()=>chainGame("pingpong"), letra:()=>chainGame("letra"), mina:()=>chainGame("mina"), mm, "online-qdm":onlineQdm, qdm, top5, "online-coop":onlineCoop, online:onlineHome, "online-sala":onlineLobby, "online-duelo":onlineDuel, "online-fin":onlineEnd, fiesta:partySetup, mezcla:mixSetup, diario:dailyPage, album:()=>albumPage(), legal:()=>legalPage("legal"), privacidad:()=>legalPage("privacidad"), cookies:()=>legalPage("cookies"), "mezcla-fin":mixEnd, "fiesta-turno":partyTurn, "fiesta-duelo":partyDuel, "fiesta-reto":partyReto, "fiesta-fin":partyEnd, compatriota:()=>pairGame("compatriota"), conexion:()=>pairGame("conexion"), conexion3:()=>pairGame("conexion3"), trayectoria, companeros, "reto-1000":reto, exacto, pistas, impostor, comparador, oculto, cuadricula, colores};
+const route = () => { const h=location.hash.slice(1); GAME={}; if(typeof albOnVisit==="function") try{ albOnVisit(h); }catch(e){}
   if(typeof curSess==="function"){ const S=curSess(); if(S&&S.playing&&!S.done&&h!==S.order[S.r]){ S.playing=false; saveDaily(); } }
   if(typeof mixOn==="function"&&mixOn()&&MIX.playing&&h!==mixHash(mixCur())){ MIX.playing=false; saveMix(); }
   if(!h) for(const k in NOREP) delete NOREP[k]; document.body.classList.remove("chainon"); const inP=(partyOn()&&PARTY.playing&&h===PARTY.order[PARTY.r]) || (ONL&&ONL.game===h&&(ONL.playing||ONL.over)); if(!inP) sheetOff(); document.body.classList.toggle("inparty", !!inP); const inD=typeof dailyOnFor==="function"&&dailyOnFor(h)&&!inP; document.body.classList.toggle("inmix", inD || (typeof mixOn==="function"&&mixOn()&&MIX.r<MIX.rounds&&h===mixHash(mixCur())&&!inP)); const inO=!!(ONL&&((h===ONL.game&&(ONL.playing||ONL.over))||h==="online-duelo"||h==="online-coop")); document.body.classList.toggle("inonl", inO); if(!inO&&typeof onlBarOff==="function") onlBarOff(); if(typeof onlGaveBadge==="function") setTimeout(onlGaveBadge,0); window.scrollTo(0,0); app.className = ROUTES[h] ? "wrap game" : "wrap home"; const g=GAMES.find(x=>x.id===h);  app.dataset.game = h||"home"; if(g&&typeof CARD_KIT!=="undefined"){app.style.setProperty("--cb",CARD_KIT[h][0]);app.style.setProperty("--cf",CARD_KIT[h][1]);} app.style.setProperty("--gc", g?g.c:"#3e63dd"); app.style.setProperty("--gcd", g?g.ci:"#46a302"); if(ONL_SEED!=null && ONL && h===ONL.game){ const orig=Math.random; Math.random=mulberry(ONL_SEED); ONL_SEED=null; try{ ROUTES[h](); } finally { Math.random=orig; } } else if(inD){ const orig=Math.random; Math.random=mulberry(dailySeed()); NOREP_OFF=true; try{ ROUTES[h](); } finally { Math.random=orig; NOREP_OFF=false; } } else (ROUTES[h]||home)(); requestAnimationFrame(fitAll); if(typeof adsFill==="function") setTimeout(adsFill,0); if(typeof gFoot==="function" && !document.getElementById("gfoot")) gFoot(); };
 
-fetch("data.json",{cache:"no-cache"}).then(r=>r.json()).then(d=>{
+Promise.all([fetch("data.json",{cache:"no-cache"}).then(r=>r.json()), fetch("album.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).catch(()=>null)]).then(([d,aj])=>{
+  try{ albBuild(aj); }catch(e){ console.error(e); }
   D=d; P=d.players; CK=Object.keys(d.clubs);
   if(LANG==="en"){ for(const k in D.nats) if(NAT_EN[k]) D.nats[k].n=NAT_EN[k]; for(const k in D.clubs) if(CLUB_EN[D.clubs[k].n]) D.clubs[k].n=CLUB_EN[D.clubs[k].n]; for(const k in D.ligas) if(LIGA_EN[D.ligas[k]]) D.ligas[k]=LIGA_EN[D.ligas[k]]; }
   P.forEach((p,i)=>{ p._k=[norm(p.n), ...(p.al||[]).map(norm)]; p.c.forEach(c=>(byClub[c]=byClub[c]||new Set()).add(i)); });
