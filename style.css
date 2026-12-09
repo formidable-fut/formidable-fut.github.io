@@ -1430,7 +1430,9 @@ body.pkon{overflow:hidden}
 /* balón estático: solo se mueven reflejos y gajos */
 .bl .pk-in,.bl.intro .pk-in{transform:none!important}
 .bl-tex{transform:translate3d(calc(var(--nx) * -6%),calc(var(--ny) * -6%),0) scale(1.02)}
-.bl-band{overflow:visible;transform:translate3d(calc(var(--nx) * -6%),calc(var(--ny) * -6%),0) scale(1.02)}
+.bl-mv{position:absolute;inset:0;transform:translate3d(calc(var(--nx) * -7%),calc(var(--ny) * -7%),0);will-change:transform}
+.bl-mv .bl-tex{inset:-16%;transform:none}
+.bl-mv .bl-band{overflow:visible;transform:none}
 .bl-band,.bl-tex{transition:none}
 .bl-spec{transform:translate3d(calc(-13% + var(--nx) * 2.5%),calc(-15% + var(--ny) * 2.5%),0)}
 .bl-shadow{transform:none}
