@@ -2059,7 +2059,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.17-f";
+const APP_V="05.17-g";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
@@ -3048,7 +3048,7 @@ function albCtl(el, o={}){
     /* los brillos repintan capas: se congelan mientras gira o vuela y van a ~30 fps el resto del tiempo */
     const moving=!!(tw.flip||tw.tx||tw.op||(g&&(g.mode==="flip"||g.mode==="swipe")));
     if(moving!==lastMv){ lastMv=moving; el.classList.toggle("mv",moving); }
-    if(now!==undefined&&(moving||now-lastShine<32)) return; lastShine=now||0;
+    if(now!==undefined&&(moving||now-lastShine<(g?32:66))) return; lastShine=now||0;
     const nx=(S.lx-.5)*2, ny=(S.ly-.5)*2;
     set("--nx",nx.toFixed(2)); set("--ny",ny.toFixed(2)); set("--o",S.lo.toFixed(2));
     set("--a",(Math.atan2(ny,nx)*180/Math.PI+90).toFixed(0)+"deg"); set("--d",Math.min(1,Math.hypot(nx,ny)).toFixed(2)); };
