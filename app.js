@@ -2040,7 +2040,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.14-d";
+const APP_V="05.15-c";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
@@ -2937,7 +2937,7 @@ const imgTag = src => `<img src="${esc(src)}" alt="" loading="lazy" decoding="as
 function albFace(c){
   const rt=`<span class="ac-rt">${rarName(c.r)}</span>`;
   if(c.kind==="player"){
-    return `<div class="ac-art" style="--ai:${albInk(c.c1)}">${c.img?imgTag(c.img):`<span class="ac-bn">${String(c.no).padStart(2,"0")}</span>${PH_BUST}`}</div>
+    return `<div class="ac-art" style="--ai:${albInk(c.c1)}">${c.img?imgTag(c.img):`<span class="ac-bn">${String(c.no).padStart(2,"0")}</span>${PH_BUST}`}<i class="ac-holo"></i></div>
       <div class="ac-hd"><span>${String(c.no).padStart(2,"0")}</span><span>${esc(c.pos||"")}</span></div>
       <div class="ac-nm">${esc(c.n)}</div><div class="ac-tm"><span>${esc(c.tn)}</span>${rt}</div>`;
   }
@@ -2953,7 +2953,7 @@ function albFace(c){
   else if(c.kind==="balon") mid=`<div class="ac-ball"><i class="fball"></i></div>`;
   return `${hd}${mid}<div class="ac-nm">${esc(c.n)}</div><div class="ac-tm"><span>${esc(c.sub||"")}</span>${rt}</div>`;
 }
-const ACK = '<div class="ac-b"><i class="fball"></i><b>Formidable</b><small>Álbum 25/26</small><i class="ac-gl"></i><i class="ac-rim"></i></div>';
+const ACK = '<div class="ac-b"><i class="fball"></i><b>Formidable<i class="fdot fball"></i></b><small>Álbum 25/26</small><i class="ac-gl"></i><i class="ac-rim"></i></div>';
 function albCard(id, o={}){
   const c=ALB.cards[id]; if(!c) return "";
   return `<div class="ac r-${c.r} k-${c.kind}${o.cls?" "+o.cls:""}" data-id="${esc(id)}" style="--c1:${esc(c.c1)};--c2:${esc(c.c2)}"><div class="ac-in"><div class="ac-f">${albFace(c)}<i class="ac-fo"></i><i class="ac-fo2"></i><i class="ac-gl"></i><i class="ac-sd"></i><i class="ac-rim"></i></div>${o.back?ACK:""}</div></div>`;
@@ -2996,16 +2996,24 @@ function albTilt(el, o={}){
 }
 
 /* ---------- sobre ---------- */
-const PACK_SKIN = () => `<span class="pk-k">${L("Álbum","Album")} 25/26</span><i class="fball"></i><b class="pk-w">Formidable</b><span class="pk-n">5 ${L("cartas","cards")}</span><i class="pk-sh"></i><i class="pk-fo"></i><i class="pk-vol"></i><i class="pk-shl"></i><i class="pk-shr"></i>`;
-/* corte irregular: la misma línea dentada separa la tira de arriba y el cuerpo */
+/* ---------- sobre 3D ---------- */
+const PK_CUT_Y = 17;
 function packCut(){
-  const pts=[]; let x=0, y=16; pts.push([0,y]);
-  while(x<100){ x=Math.min(100, x+2.2+Math.random()*2.6); y=16+(Math.random()-.5)*1.6; pts.push([x,y]); }
-  const line=pts.map(p=>`${p[0].toFixed(1)}% ${p[1].toFixed(2)}%`);
-  return { top:`polygon(0 0,100% 0,${[...line].reverse().join(",")})`, body:`polygon(${line.join(",")},100% 100%,0 100%)` };
+  const pts=[[0,PK_CUT_Y]]; let x=0;
+  while(x<100){ x=Math.min(100, x+2+Math.random()*2.4); pts.push([x, PK_CUT_Y+(Math.random()-.5)*1.5]); }
+  const f=p=>`${p[0].toFixed(1)}% ${p[1].toFixed(2)}%`, m=p=>[100-p[0],p[1]];
+  const top=pts=>`polygon(0 0,100% 0,${[...pts].reverse().map(f).join(",")})`, body=pts=>`polygon(${pts.map(f).join(",")},100% 100%,0 100%)`;
+  const mp=pts.map(m).reverse();
+  return {top:top(pts), body:body(pts), btop:top(mp), bbody:body(mp), pts};
 }
-const packHtml = (cls="", cut=null) => { const c=cut||{top:"inset(0 0 84% 0)", body:"inset(16% 0 0 0)"};
-  return `<div class="pk ${cls}" tabindex="0" role="button" aria-label="${L("Abrir sobre","Open pack")}"><div class="pk-in"><i class="pk-glow"></i><div class="pk-s pk-body" style="clip-path:${c.body}">${PACK_SKIN()}</div><div class="pk-s pk-top" style="clip-path:${c.top}">${PACK_SKIN()}</div><i class="pk-flash"></i></div></div>`; };
+const PK_ART = () => `<i class="pk3-pat"></i><i class="pk3-band"></i>
+  <span class="pk3-notch">${L("Abrir aquí","Tear here")}</span>
+  <span class="pk3-k">${L("Álbum","Album")} 25/26</span><i class="fball pk3-ball"></i><b class="pk3-w">Formidable<i class="fdot fball"></i></b><span class="pk3-n">${L("5 cartas","5 cards")}</span>
+  <i class="pk3-sh"></i><i class="pk3-vol"></i>`;
+const PK_BACK = () => `<i class="pk3-pat"></i><span class="pk3-bk">Formidable · ${L("Álbum","Album")} 25/26</span><i class="pk3-sh"></i><i class="pk3-vol"></i>`;
+const packHtml = (cls="", cut=null) => { const c=cut||packCut();
+  const half=(k,front,back)=>`<div class="pk3-g pk3-${k}"><div class="pk3-f" style="clip-path:${front}">${PK_ART()}</div><div class="pk3-b" style="clip-path:${back}">${PK_BACK()}</div><i class="pk3-e l"></i><i class="pk3-e r"></i>${k==="lid"?'<i class="pk3-e t"></i>':'<i class="pk3-e bt"></i>'}</div>`;
+  return `<div class="pk pk3 ${cls}" tabindex="0" role="button" aria-label="${L("Abrir sobre","Open pack")}"><div class="pk-in">${half("body",c.body,c.bbody)}${half("lid",c.top,c.btop)}<i class="pk3-cut"></i><i class="pk3-glow"></i></div></div>`; };
 
 function albSparks(host, r){
   if(RM()) return; const n=r==="leyenda"?34:r==="ultra"?28:20, f=document.createDocumentFragment();
@@ -3014,54 +3022,63 @@ function albSparks(host, r){
     s.style.setProperty("--s",(.5+Math.random()*1.1).toFixed(2)); s.style.animationDelay=(Math.random()*120)+"ms"; f.appendChild(s); }
   host.appendChild(f); setTimeout(()=>host.querySelectorAll(".sp").forEach(x=>x.remove()), 1600);
 }
+/* chispas que saltan del corte, con gravedad */
+function cutSparks(host, x, y, n, dir){
+  if(RM()) return; const f=document.createDocumentFragment();
+  for(let k=0;k<n;k++){ const s=document.createElement("i"); s.className="cs";
+    s.style.left=x+"px"; s.style.top=y+"px";
+    s.style.setProperty("--vx",((Math.random()*60+10)*(dir||((Math.random()<.5)?-1:1))).toFixed(0)+"px");
+    s.style.setProperty("--vy",(-(Math.random()*50+20)).toFixed(0)+"px");
+    s.style.setProperty("--r",(Math.random()*360).toFixed(0)+"deg"); f.appendChild(s); }
+  host.appendChild(f); setTimeout(()=>{ for(const s of host.querySelectorAll(".cs")) if(!s.dataset.k){ s.dataset.k=1; setTimeout(()=>s.remove(),900); } }, 0);
+}
 
 function albOpen(){
   const s0=albS(); if(albN(s0)<=0||!ALB) return;
   const src=document.querySelector(".alpk .pk"), sr=src&&src.getBoundingClientRect();
   document.body.classList.add("pkon");
-  const o=document.createElement("div"); o.id="pko"; o.className="pko";
-  o.innerHTML=`<i class="pko-tint"></i><button class="pko-x" aria-label="${L("Cerrar","Close")}">✕</button><div class="pko-st"><i class="pko-rays"></i><div class="pko-burst"></div><div class="stk"></div>${packHtml("in intro", packCut())}<div class="pko-fx"></div></div><p class="pko-cap">${L("Rasga la parte de arriba con el dedo","Tear the top open with your finger")}<span class="pko-arw">↔</span></p><div class="pko-ct"></div>`;
+  const o=document.createElement("div"); o.id="pko"; o.className="pko pko3";
+  const cut=packCut();
+  o.innerHTML=`<i class="pko-tint"></i><button class="pko-x" aria-label="${L("Cerrar","Close")}">✕</button><div class="pko-st"><i class="pko-rays"></i><div class="pko-burst"></div><div class="stk"></div>${packHtml("intro", cut)}<i class="pko-beams"><i></i><i></i><i></i><i></i><i></i></i><div class="pko-fx"></div></div><p class="pko-cap">${L("Corta la parte de arriba con el dedo","Slice the top open with your finger")}</p><div class="pko-ct"></div>`;
   document.body.appendChild(o);
   const close=()=>{ o.classList.add("out"); document.body.classList.remove("pkon"); setTimeout(()=>{ o.remove(); if(location.hash.slice(1)==="album") albumPage(); else route(); },260); };
   o.querySelector(".pko-x").onclick=close;
-  const pk=o.querySelector(".pk"), cap=o.querySelector(".pko-cap"), stk=o.querySelector(".stk");
-  let t=0, tearing=false, done=false, lastTick=0, x0=0, dir=0;
-  const setT=v=>{ t=v; pk.style.setProperty("--t",v.toFixed(3)); const tick=Math.floor(v*12); if(tick>lastTick){ hap(5); lastTick=tick; } };
-  let ids=null, isNew=null;
-  const finishTear=()=>{ if(done) return; done=true; setT(1); hap([18,40,22]); pk.classList.remove("tearing"); pk.classList.add("torn"); tilt.idle(false);
-    ids=albRoll(); const s=albS(); if(!albIlim()) s.packs=Math.max(0,s.packs-1);
-    isNew=ids.map(id=>{ const n=!s.own[id]; s.own[id]=(s.own[id]||0)+1; if(n) s.neu[id]=1; return n; });
+  const pk=o.querySelector(".pk"), cap=o.querySelector(".pko-cap"), stk=o.querySelector(".stk"), fx=o.querySelector(".pko-fx"), st=o.querySelector(".pko-st");
+  let t=0, slicing=false, done=false, lastTick=0, dir=0, lastSp=0;
+  const setT=v=>{ t=v; pk.style.setProperty("--t",v.toFixed(3)); const tick=Math.floor(v*14); if(tick>lastTick){ hap(4); lastTick=tick; } };
+  const finish=()=>{ if(done) return; done=true; setT(1); tilt.stop(); pk.classList.remove("slicing","press"); hap([20,30,40]);
+    const ids=albRoll(), s=albS(); if(!albIlim()) s.packs=Math.max(0,s.packs-1);
+    const isNew=ids.map(id=>{ const n=!s.own[id]; s.own[id]=(s.own[id]||0)+1; if(n) s.neu[id]=1; return n; });
     albSave(s);
     stk.innerHTML=ids.map((id,i)=>albCard(id,{back:true, cls:"flip"+(isNew[i]?" nw":"")})).join("");
     [...stk.children].forEach((el,k)=>{ el.style.setProperty("--k",k); el.style.zIndex=10-k; });
-    setTimeout(()=>{ o.classList.add("pull"); cap.innerHTML=`${L("Desliza hacia arriba para sacar las cartas","Swipe up to pull the cards out")}<span class="pko-arw up">↑</span>`; }, 520);
+    // el sobre vuelve al centro y estalla
+    pk.style.setProperty("--rx","0deg"); pk.style.setProperty("--ry","0deg"); pk.style.setProperty("--nx","0"); pk.style.setProperty("--ny","0");
+    pk.classList.add("pop"); o.classList.add("popped"); cap.innerHTML="";
+    const r=st.getBoundingClientRect(), pr=pk.getBoundingClientRect(); cutSparks(fx, pr.left-r.left+pr.width/2, pr.top-r.top+pr.height*PK_CUT_Y/100, 26);
+    setTimeout(()=>o.classList.add("rise"), 260);
+    setTimeout(()=>o.classList.add("drop"), 1050);
+    setTimeout(()=>{ pk.remove(); o.querySelector(".pko-beams").remove(); o.classList.add("staged"); albReveal(o, ids, isNew, close); }, 1650);
   };
-  // tirar de las cartas hacia arriba
-  let pull=0, pulled=false;
-  const setPull=v=>{ pull=Math.max(0,Math.min(1,v)); o.style.setProperty("--pull",pull.toFixed(3)); };
-  const doPull=()=>{ if(pulled) return; pulled=true; hap(14); o.classList.add("pulled"); setPull(1); cap.innerHTML="";
-    setTimeout(()=>{ o.classList.add("out-pk"); }, 380);
-    setTimeout(()=>{ pk.remove(); o.classList.add("staged"); albReveal(o, ids, isNew, close); }, 980); };
-  const st=o.querySelector(".pko-st"); let py=null;
-  st.addEventListener("pointerdown", e=>{ if(!o.classList.contains("pull")||pulled) return; py=e.clientY; try{ st.setPointerCapture(e.pointerId); }catch(_){} });
-  st.addEventListener("pointermove", e=>{ if(py==null||pulled) return; const v=(py-e.clientY)/(st.getBoundingClientRect().height*.35); setPull(v); if(Math.floor(v*8)>Math.floor((v-.05)*8)) hap(3); if(v>=1) doPull(); });
-  const pu=()=>{ if(py==null) return; py=null; if(pulled) return; if(pull>.35) doPull(); else { o.classList.add("snapp"); setPull(0); setTimeout(()=>o.classList.remove("snapp"),300); } };
-  st.addEventListener("pointerup", e=>{ const tap=py!=null&&Math.abs(py-e.clientY)<8; pu(); if(tap&&o.classList.contains("pull")&&!pulled) doPull(); });
-  st.addEventListener("pointercancel", pu);
-  const tilt=albTilt(pk, {max:9, idle:true,
-    onDown:(p,e)=>{ if(done) return; tearing = p.y<.36; x0=e.clientX; dir=0; if(tearing){ pk.classList.add("tearing"); } },
-    onDrag:(p,dx)=>{ if(!tearing||done) return false; if(!dir&&Math.abs(dx)>6){ dir=dx<0?-1:1; pk.dataset.dir=dir; }
-      if(dir) setT(Math.max(t, Math.min(1, dx*dir/(pk.getBoundingClientRect().width*.8)))); if(t>=1) finishTear(); return false; },
-    onUp:()=>{ if(done) return true; pk.classList.remove("tearing"); if(tearing&&t>.6){ finishTear(); return true; } if(tearing&&t>0){ pk.classList.add("snap"); setT(0); lastTick=0; setTimeout(()=>pk.classList.remove("snap"),350); } tearing=false; return false; },
+  const tilt=albTilt(pk, {max:12, idle:true,
+    onDown:(p,e)=>{ if(done) return; slicing = p.y<.42; dir=0; pk.classList.add("press"); hap(6); if(slicing) pk.classList.add("slicing"); },
+    onDrag:(p,dx,dy,d)=>{ if(!slicing||done) return false;
+      if(!dir&&Math.abs(dx)>6){ dir=dx<0?-1:1; pk.dataset.dir=dir; }
+      if(dir){ setT(Math.max(t, Math.min(1, dx*dir/(p.w*.78))));
+        const now=performance.now(); if(now-lastSp>45){ lastSp=now; const r=st.getBoundingClientRect(), pr=pk.getBoundingClientRect(); const cx=dir>0?pr.left+pr.width*t:pr.right-pr.width*t; cutSparks(fx, cx-r.left, pr.top-r.top+pr.height*PK_CUT_Y/100, 3, -dir); }
+        if(t>=1) finish(); }
+      return false; },
+    onUp:()=>{ pk.classList.remove("press"); if(done) return true; pk.classList.remove("slicing"); if(slicing&&t>.62){ finish(); return true; }
+      if(slicing&&t>0){ pk.classList.add("snap"); setT(0); lastTick=0; setTimeout(()=>pk.classList.remove("snap"),400); } slicing=false; return false; },
     onTap:()=>{ if(done) return; pk.classList.remove("nudge"); void pk.offsetWidth; pk.classList.add("nudge"); hap(8); cap.classList.add("hl"); setTimeout(()=>cap.classList.remove("hl"),700); }
   });
-  pk.addEventListener("keydown", e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); if(!done) finishTear(); else doPull(); } });
+  pk.addEventListener("keydown", e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); finish(); } });
   if(sr&&sr.width&&!RM()){ const r=pk.getBoundingClientRect(), sc=sr.width/r.width;
-    pk.classList.remove("in"); pk.style.transition="none"; pk.style.transform=`translate(${(sr.left+sr.width/2)-(r.left+r.width/2)}px,${(sr.top+sr.height/2)-(r.top+r.height/2)}px) scale(${sc})`;
+    pk.style.transition="none"; pk.style.transform=`translate(${(sr.left+sr.width/2)-(r.left+r.width/2)}px,${(sr.top+sr.height/2)-(r.top+r.height/2)}px) scale(${sc})`;
     o.classList.add("fromtab"); src.style.visibility="hidden";
-    requestAnimationFrame(()=>requestAnimationFrame(()=>{ pk.style.transition="transform .75s cubic-bezier(.2,.9,.25,1.04)"; pk.style.transform=""; }));
-    setTimeout(()=>{ pk.style.transition=""; pk.classList.remove("intro"); }, 800);
-  } else { setTimeout(()=>pk.classList.remove("in"), 40); setTimeout(()=>pk.classList.remove("intro"), 900); }
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{ pk.style.transition="transform .8s cubic-bezier(.2,.9,.25,1.04)"; pk.style.transform=""; }));
+    setTimeout(()=>{ pk.style.transition=""; pk.classList.remove("intro"); }, 850);
+  } else { setTimeout(()=>pk.classList.remove("intro"), 900); }
 }
 
 function albReveal(o, ids, isNew, close){
@@ -3122,12 +3139,13 @@ function albView(id){
     o.innerHTML=`<button class="pko-x" aria-label="${L("Cerrar","Close")}">✕</button>
       <div class="pko-st">${albCard(cid,{back:true, cls:"big"})}</div>
       <div class="alv-tx"><b>${esc(c.n)}</b><span><em class="rt-${c.r}">${rarName(c.r)}</em> · ${esc(sec?sec.n:"")} · ${String(c.no).padStart(2,"0")}${s.own[cid]>1?` · ${L("Tienes","You have")} ×${s.own[cid]}`:""}</span><small>${L("Toca para darle la vuelta","Tap to flip it")}</small></div>
-      <div class="alv-nav"><button class="btn ghost" id="avp" aria-label="${L("Anterior","Previous")}" ${i?"":"disabled"}>←</button><span>${i+1}/${list.length}</span><button class="btn ghost" id="avn" aria-label="${L("Siguiente","Next")}" ${i<list.length-1?"":"disabled"}>→</button></div>`;
+      <div class="alv-nav"><button class="btn ghost" id="avp" aria-label="${L("Anterior","Previous")}" ${i?"":"disabled"}>←</button><span>${i+1}/${list.length}</span><button class="btn ghost avf${albFavs(s).includes(cid)?" on":""}" id="avf" aria-label="${L("Favorita","Favourite")}">★</button><button class="btn ghost" id="avn" aria-label="${L("Siguiente","Next")}" ${i<list.length-1?"":"disabled"}>→</button></div>`;
     o.querySelector(".pko-x").onclick=close;
     const el=o.querySelector(".ac"); el.tabIndex=0;
     albTilt(el,{max:18, idle:true, onTap:()=>{ el.classList.add("anim"); setTimeout(()=>el.classList.remove("anim"), 950); el.classList.toggle("flip"); hap(6); }, onSwipe:d=>{ const j=i-d; if(j>=0&&j<list.length){ i=j; draw(); } }});
     o.querySelector("#avp").onclick=()=>{ if(i>0){ i--; draw(); } };
     o.querySelector("#avn").onclick=()=>{ if(i<list.length-1){ i++; draw(); } };
+    o.querySelector("#avf").onclick=()=>{ const on=!albFavs(albS()).includes(cid); if(albFavSet(cid,on)){ hap(10); onlToast(on?L("Añadida a favoritas","Added to favourites"):L("Quitada de favoritas","Removed from favourites")); draw(); } };
   };
   draw();
 }
@@ -3147,10 +3165,35 @@ async function albShare(code, title){
   try{ await navigator.clipboard.writeText(code); onlToast(L("Código copiado","Code copied")); }catch(e){ onlToast(L("Copia el código del cuadro","Copy the code from the box")); }
 }
 
+/* ---------- favoritas (solo escaparate) ---------- */
+const albFavs = s => { const f=Array.isArray(s.fav)?s.fav.slice(0,3):[]; while(f.length<3) f.push(null); return f.map(id=>id&&ALB.cards[id]&&s.own[id]>0?id:null); };
+function albFavRow(s){
+  if(!albOwned(s)) return "";
+  const f=albFavs(s);
+  return `<section class="alfav"><div class="alfav-h"><b>${L("Mis favoritas","My favourites")}</b><small>${L("Tu escaparate","Your showcase")}</small></div><div class="alfav-g">${f.map((id,k)=>id
+    ?`<button class="alfav-c" data-favv="${esc(id)}" aria-label="${esc(ALB.cards[id].n)}">${albCard(id,{cls:"sm"})}</button>`
+    :`<button class="alfav-e" data-favp="${k}"><span>+</span><small>${L("Elegir","Choose")}</small></button>`).join("")}</div></section>`;
+}
+function albFavSet(id, on){
+  const s=albS(), f=albFavs(s);
+  if(on){ if(f.includes(id)) return true; const k=f.indexOf(null); if(k<0){ onlToast(L("Ya tienes 3 favoritas: quita una primero","You already have 3 favourites: remove one first")); return false; } f[k]=id; }
+  else { const k=f.indexOf(id); if(k>=0) f[k]=null; }
+  s.fav=f; albSave(s); return true;
+}
+function albPick(slot){
+  const s=albS(), f=albFavs(s), list=ALB.ids.filter(id=>s.own[id]>0&&!f.includes(id));
+  const o=document.createElement("div"); o.className="alpick"; document.body.classList.add("pkon");
+  o.innerHTML=`<div class="alpick-bg"></div><div class="alpick-s"><div class="alpick-h"><b>${L("Elige una favorita","Pick a favourite")}</b><button class="pko-x" aria-label="${L("Cerrar","Close")}">✕</button></div><div class="algrid">${list.map(id=>`<button class="alown" data-pick="${esc(id)}">${albCard(id,{cls:"sm"})}</button>`).join("")}</div></div>`;
+  document.body.appendChild(o);
+  const close=()=>{ o.remove(); document.body.classList.remove("pkon"); };
+  o.querySelector(".alpick-bg").onclick=close; o.querySelector(".pko-x").onclick=close;
+  o.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{ const s2=albS(), f2=albFavs(s2); f2[slot]=b.dataset.pick; s2.fav=f2; albSave(s2); hap(10); close(); albumPage(); });
+}
+
 /* ---------- página ---------- */
 function albTabAlbum(s){
   const own=albOwned(s), tot=ALB.ids.length, pct=tot?Math.round(own*100/tot):0, dup=albDupes(s).reduce((a,id)=>a+s.own[id]-1,0);
-  return `<div class="alpro"><div><b>${own}<span>/${tot}</span></b><small>${pct}% ${L("completado","complete")}${dup?` · ${dup} ${L(dup>1?"repetidas":"repetida",dup>1?"duplicates":"duplicate")}`:""}</small></div><div class="bar"><i style="width:${pct}%"></i></div></div>
+  return `${albFavRow(s)}<div class="alpro"><div><b>${own}<span>/${tot}</span></b><small>${pct}% ${L("completado","complete")}${dup?` · ${dup} ${L(dup>1?"repetidas":"repetida",dup>1?"duplicates":"duplicate")}`:""}</small></div><div class="bar"><i style="width:${pct}%"></i></div></div>
   <nav class="alchips" aria-label="${L("Secciones","Sections")}">${ALB.secs.map(sec=>{ const o=sec.cards.filter(id=>s.own[id]>0).length; return `<a href="#album" data-sec="${esc(sec.id)}" class="alchip${o===sec.cards.length?" full":""}"><span class="dot" style="--c1:${esc(sec.c1)};--c2:${esc(sec.c2)}"></span>${esc(sec.n)}<em>${o}/${sec.cards.length}</em></a>`; }).join("")}</nav>
   ${ALB.secs.map(sec=>{ const o=sec.cards.filter(id=>s.own[id]>0).length;
     return `<section class="alsec" id="al-${esc(sec.id)}"><div class="alsh"><span class="dot" style="--c1:${esc(sec.c1)};--c2:${esc(sec.c2)}"></span><h3>${esc(sec.n)}</h3><span class="ct">${o}/${sec.cards.length}</span></div>
@@ -3243,6 +3286,8 @@ function albumPage(){
   bindBack();
   app.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{ ATAB=b.dataset.tab; if(ATAB!=="cambio") ALB_TR={}; albumPage(); window.scrollTo(0,0); });
   app.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>albView(b.dataset.view));
+  app.querySelectorAll("[data-favv]").forEach(b=>b.onclick=()=>albView(b.dataset.favv));
+  app.querySelectorAll("[data-favp]").forEach(b=>b.onclick=()=>albPick(+b.dataset.favp));
   app.querySelectorAll("[data-sec]").forEach(a=>a.onclick=e=>{ e.preventDefault(); const t=document.getElementById("al-"+a.dataset.sec); if(t) t.scrollIntoView({behavior:"smooth", block:"start"}); });
   const pk=app.querySelector(".alpk .pk"); if(pk){ albTilt(pk,{max:10, idle:true, onTap:()=>{ if(albN(albS())) albOpen(); }}); }
   on("alopen", albOpen, true);
