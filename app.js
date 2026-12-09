@@ -14,15 +14,18 @@ const SITE = { name:"Formidable.fut", domain:"", kofi:"", adsClient:"", adsSlots
 const kofiBox = () => SITE.kofi ? `<a class="kofi" href="https://ko-fi.com/${encodeURIComponent(SITE.kofi)}" target="_blank" rel="noopener"><span aria-hidden="true">☕</span><span><b>Invítame a un café</b><small>Ayuda a mantener Formidable gratis</small></span></a>`
   : `<button type="button" class="kofi soon" data-kofi-soon><span aria-hidden="true">☕</span><span><b>Invítame a un café</b><small>Muy pronto · Ayuda a mantener Formidable gratis</small></span></button>`;
 document.addEventListener("click", e=>{ if(e.target.closest("[data-kofi-soon]")) onlToast("Las donaciones llegarán muy pronto. ¡Gracias!"); });
+/* acceso rápido a Ko-fi en la cabecera, junto al idioma y el modo */
+const kofiBtn = () => SITE.kofi ? `<a class="kofi-h" href="https://ko-fi.com/${encodeURIComponent(SITE.kofi)}" target="_blank" rel="noopener" aria-label="Invítame a un café en Ko-fi"><span aria-hidden="true">☕</span><b>Café</b></a>`
+  : `<button type="button" class="kofi-h" data-kofi-soon aria-label="Invítame a un café (muy pronto)"><span aria-hidden="true">☕</span><b>Café</b></button>`;
 /* vista previa de anuncios: botón oculto "AD" del pie (solo cambia lo que ves tú en este dispositivo) */
 const adPrev = () => !SITE.adsClient && store.get("adprev", false);
 const AD_SIZES = {home:"320×100 / 300×250", daily:"300×250", end:"300×250", game:"320×50 / 320×100"};
 const adSlot = name => SITE.adsClient ? `<div class="ad" data-ad="${name}"><span class="adl">Publicidad</span></div>`
   : adPrev() ? `<div class="ad prev ad-${name}"><span class="adl">Publicidad</span><div class="adbox"><b>Anuncio</b><small>${AD_SIZES[name]||""}</small></div></div>` : "";
 const adAnchor = () => { let b=document.getElementById("adanc"); if(!adPrev()){ if(b) b.remove(); document.body.classList.remove("hasanc"); return; }
-  if(b) return; b=document.createElement("div"); b.id="adanc"; b.className="adanc"; b.innerHTML=`<span class="adl">Publicidad</span><div class="adbox"><b>Anuncio fijo inferior</b><small>320×50 · lo pone AdSense automáticamente</small></div><button type="button" aria-label="Cerrar anuncio">✕</button>`;
-  b.querySelector("button").onclick=()=>{ b.remove(); document.body.classList.remove("hasanc"); store.set("adanc:off", Date.now()); };
-  if(Date.now()-store.get("adanc:off",0) < 10*60*1000) return; document.body.appendChild(b); document.body.classList.add("hasanc"); };
+  if(b) return; b=document.createElement("div"); b.id="adanc"; b.className="adanc"; b.innerHTML=`<span class="adl">Publicidad</span><div class="adbox"><b>Anuncio fijo inferior</b><small>320×50 · vuelve en cada pantalla</small></div><button type="button" aria-label="Cerrar anuncio">✕</button>`;
+  b.querySelector("button").onclick=()=>{ b.remove(); document.body.classList.remove("hasanc"); };
+  document.body.appendChild(b); document.body.classList.add("hasanc"); };
 let VIGN_T = 0, VIGN_N = 0;
 /* simulación del anuncio a pantalla completa que AdSense muestra al cambiar de página (como mucho cada pocos minutos) */
 const adVignette = () => { if(!adPrev() || document.body.classList.contains("pkon")) return; VIGN_N++; if(VIGN_N<4 || Date.now()-VIGN_T<3*60*1000) return; VIGN_T=Date.now(); VIGN_N=0;
@@ -318,7 +321,7 @@ function home(){
     return `<a class="gc" href="#${g.id}" style="--cb:${cb};--cf:${cf}"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[g.ic]}</svg></span><span class="hd"><span class="no">${String(k+1).padStart(2,"0")}</span><span class="tg">${tg}</span></span><b>${esc(g.t)}</b><small>${esc(g.s)}</small><span class="go"><i>${arr}</i>Jugar</span>${st?`<span class="stk">Racha ${st}</span>`:""}</a>`; };
   app.innerHTML = `
   <header class="hero">
-    <div class="row"><span>Minijuegos de fútbol · 25/26</span><span class="hbtns">${langBtn()}${modeBtn()}</span></div>
+    <div class="row"><span>Minijuegos de fútbol · 25/26</span><span class="hbtns">${kofiBtn()}${langBtn()}${modeBtn()}</span></div>
     <h1 class="fit fill"><span class="fit-in">Formidable<i></i></span></h1>
     <nav class="dots" aria-label="Ir a un juego">${GAMES.map(g=>`<a href="#${g.id}" aria-label="${esc(g.t)}" style="--cb:${CARD_KIT[g.id][0]};--cf:${CARD_KIT[g.id][1]}"><svg viewBox="0 0 48 48">${ICONS[g.ic]}</svg></a>`).join("")}</nav>
     ${(()=>{ const D=dailyToday(), ok=D.res.filter(Boolean).length, sn=dailyStreakNow(); return `<a class="dyhome${D.done?" done":""}" href="#diario"><span class="dyk">Reto diario · #${dayNum(D.date)}${sn?` · 🔥 ${sn}`:""}</span><b>${D.done?`${D.res.map(x=>x?"🟩":"🟥").join("")} ${ok}/${D.order.length}`:D.r>0?`Continuar · ${D.r+1}/${D.order.length}`:"Juega el reto de hoy"}</b><span class="dyc">${D.done?"Vuelve mañana a por otro":"5 minijuegos · los mismos para todos"}</span></a>`; })()}
@@ -2088,7 +2091,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.19-b";
+const APP_V="05.19-c";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
@@ -2956,7 +2959,7 @@ function albOnDaily(date){
   const ks=Object.keys(s.daily).sort(); if(ks.length>60) ks.slice(0,ks.length-60).forEach(k=>delete s.daily[k]);
   albSave(s); setTimeout(()=>albGrant(1, L("Reto diario completado","Daily challenge done")), 400);
 }
-document.addEventListener("click", e=>{ if(e.target.closest&&e.target.closest("a.kofi")&&ALB){ const s=albS(); if(!s.kofi){ s.kofi=true; albSave(s); setTimeout(()=>albGrant(1, L("Gracias por pasarte por Ko-fi","Thanks for visiting Ko-fi")), 300); } } });
+document.addEventListener("click", e=>{ if(e.target.closest&&e.target.closest("a.kofi,a.kofi-go,a.kofi-h")&&ALB){ const s=albS(); if(!s.kofi){ s.kofi=true; albSave(s); setTimeout(()=>{ albGrant(2, L("¡Gracias por pasarte por Ko-fi!","Thanks for visiting Ko-fi!")); if(location.hash.slice(1)==="album") albumPage(); }, 300); } } });
 
 /* ---------- tiradas ---------- */
 const SLOT_W = [
@@ -3349,21 +3352,21 @@ function albTabAlbum(s){
         return n ? `<button class="alown" data-view="${esc(id)}" aria-label="${esc(c.n)}">${albCard(id,{cls:"sm"})}${n>1?`<em class="tg">×${n}</em>`:""}${s.neu[id]?`<em class="tg nw">${L("Nueva","New")}</em>`:""}</button>`
                  : `<div class="alslot r-${c.r}"><span class="no">${String(c.no).padStart(2,"0")}</span><small>${esc(c.n)}</small></div>`; }).join("")}</div></section>`; }).join("")}`;
 }
-/* anuncio con recompensa (vista previa hasta activar AdSense): 2 sobres, máximo 3 veces al día */
-const RW_MAX = 3;
+/* anuncio con recompensa (vista previa hasta activar AdSense): 1 sobre por anuncio, máximo 2 al día */
+const RW_MAX = 2;
 const rwLeft = s => RW_MAX - ((s.rw && s.rw.d===albDay()) ? s.rw.n : 0);
 function albRewardBox(s){
   if(!adPrev() && !SITE.adsClient) return "";
   const left=rwLeft(s);
-  return `<div class="alrwd"><span class="alrwd-ic" aria-hidden="true">▶</span><span class="tx"><b>${L("Mira un anuncio · +2 sobres","Watch an ad · +2 packs")}</b><small>${left>0?L(`Te quedan ${left} hoy`,`${left} left today`):L("Vuelve mañana","Come back tomorrow")}</small></span><button class="btn sm" id="alrwbtn" ${left>0?"":"disabled"}>${L("Ver","Watch")}</button></div>`;
+  return `<div class="alrwd"><span class="alrwd-ic" aria-hidden="true">▶</span><span class="tx"><b>${L("Mira un anuncio · +1 sobre","Watch an ad · +1 pack")}</b><small>${left>0?L(`Te quedan ${left} hoy`,`${left} left today`):L("Vuelve mañana","Come back tomorrow")}</small></span><button class="btn sm" id="alrwbtn" ${left>0?"":"disabled"}>${L("Ver","Watch")}</button></div>`;
 }
 function albRewardPlay(){
   const s=albS(); if(rwLeft(s)<=0) return;
   const o=document.createElement("div"); o.className="advig rw"; let t=5;
   o.innerHTML=`<div class="advig-c"><span class="adl">${L("Publicidad","Ad")}</span><div class="adbox"><b>${L("Anuncio con recompensa","Rewarded ad")}</b><small>${L("Vista previa: así se verá el vídeo de 15–30 s","Preview: this is where the 15–30 s video goes")}</small></div><button type="button" class="btn" disabled>${t}</button></div>`;
   document.body.appendChild(o); const btn=o.querySelector("button");
-  const iv=setInterval(()=>{ t--; if(t>0){ btn.textContent=t; return; } clearInterval(iv); btn.disabled=false; btn.textContent=L("Recoger 2 sobres","Collect 2 packs"); }, 1000);
-  btn.onclick=()=>{ o.remove(); const s2=albS(); s2.rw = (s2.rw&&s2.rw.d===albDay()) ? {d:s2.rw.d, n:s2.rw.n+1} : {d:albDay(), n:1}; albSave(s2); albGrant(2, L("Anuncio visto","Ad watched")); if(location.hash.slice(1)==="album") albumPage(); };
+  const iv=setInterval(()=>{ t--; if(t>0){ btn.textContent=t; return; } clearInterval(iv); btn.disabled=false; btn.textContent=L("Recoger 1 sobre","Collect 1 pack"); }, 1000);
+  btn.onclick=()=>{ o.remove(); const s2=albS(); s2.rw = (s2.rw&&s2.rw.d===albDay()) ? {d:s2.rw.d, n:s2.rw.n+1} : {d:albDay(), n:1}; albSave(s2); albGrant(1, L("Anuncio visto","Ad watched")); if(location.hash.slice(1)==="album") albumPage(); };
 }
 document.addEventListener("click", e=>{ if(e.target.closest&&e.target.closest("#alrwbtn")) albRewardPlay();
   const ad=e.target.closest&&e.target.closest(".ilim.adt"); if(!ad) return; const on=!store.get("adprev",false); store.set("adprev", on);
@@ -3383,7 +3386,7 @@ function albTabPacks(s){
         <ol class="gl">${S.list.map(x=>`<li class="${x.ok?"ok":""}"><span class="dt">${x.ok?"✓":""}</span><span>${SUB_KINDS[x.k](x)}</span>${x.ok?"":`<span class="pg">${x.p}/${x.n}</span>`}</li>`).join("")}</ol></li>
       <li class="grp dd${firsts>=GAMES.length?" ok":""}"><details><summary class="gh"><span class="ck">${firsts>=GAMES.length?"✓":""}</span><span class="tx"><b>${L("Primera partida en cada minijuego","First game in each minigame")}</b><small>${L("1 sobre por cada uno","1 pack each")}</small></span><span class="pg">${firsts}/${GAMES.length}</span><span class="chev" aria-hidden="true"></span></summary>
         <ol class="gl">${[...GAMES].sort((x,y)=>!!s.first[x.id]-!!s.first[y.id]).map(g=>`<li class="${s.first[g.id]?"ok":""}"><span class="dt">${s.first[g.id]?"✓":""}</span><span>${esc(g.t)}</span>${s.first[g.id]?"":`<a class="btn ghost sm" href="#${g.id}">${L("Jugar","Play")}</a>`}</li>`).join("")}</ol></details></li>
-      ${SITE.kofi?row(s.kofi, L("Pásate por Ko-fi","Visit Ko-fi"), L("1 sobre, solo por entrar","1 pack, just for visiting"), s.kofi?"":`<a class="btn ghost sm kofi-go" href="https://ko-fi.com/${encodeURIComponent(SITE.kofi)}" target="_blank" rel="noopener">Ko-fi</a>`):""}
+      ${row(s.kofi, L("¡Invítame a un café!","Buy me a coffee!"), L("Visita mi página de Ko-fi · 2 sobres","Visit my Ko-fi page · 2 packs"), s.kofi?"":SITE.kofi?`<a class="btn ghost sm kofi-go" href="https://ko-fi.com/${encodeURIComponent(SITE.kofi)}" target="_blank" rel="noopener">Ko-fi</a>`:`<button class="btn ghost sm" data-kofi-soon>${L("Pronto","Soon")}</button>`)}
     </ul>
     <p class="foot">${L("Las diarias cambian cada día. Tu colección se guarda en este dispositivo: pásala a otro con la copia de seguridad (Reto diario → Estadísticas).","Dailies change every day. Your collection is saved on this device: move it with the backup (Daily challenge → Stats).")}</p>`;
 }

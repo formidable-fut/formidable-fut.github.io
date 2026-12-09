@@ -1857,6 +1857,14 @@ body.pkon .adanc{display:none}
 button.kofi{width:100%;border:0;font:inherit;text-align:left;cursor:pointer}
 .kofi.soon{opacity:.92}
 .kofi span:last-child{display:flex;flex-direction:column}
+.kofi-h{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 11px 0 9px;border-radius:99px;border:0;background:#ff5e5b;color:#fff;font:700 12px/1 var(--ui,inherit);text-decoration:none;cursor:pointer;position:relative;animation:kofiPulse 2.4s ease-in-out infinite}
+.kofi-h span{font-size:14px;display:inline-block;animation:kofiCup 2.4s ease-in-out infinite}
+.kofi-h::after{content:"";position:absolute;inset:-3px;border-radius:inherit;box-shadow:0 0 0 2px #ff5e5b;opacity:0;animation:kofiRing 2.4s ease-out infinite}
+@keyframes kofiPulse{0%,70%,100%{transform:scale(1)}78%{transform:scale(1.08)}86%{transform:scale(.97)}}
+@keyframes kofiCup{0%,70%,100%{transform:rotate(0)}76%{transform:rotate(-14deg)}82%{transform:rotate(10deg)}88%{transform:rotate(-4deg)}}
+@keyframes kofiRing{0%,68%{opacity:0;transform:scale(1)}74%{opacity:.8}100%{opacity:0;transform:scale(1.35)}}
+.hbtns{display:inline-flex;align-items:center;gap:6px}
+@media (prefers-reduced-motion:reduce){.kofi-h,.kofi-h span,.kofi-h::after{animation:none}}
 /* visor */
 .alv .pko-st{min-height:auto}
 .alv .ac.big{width:min(74vw,330px);cursor:pointer}
