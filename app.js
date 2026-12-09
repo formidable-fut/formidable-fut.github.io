@@ -2040,7 +2040,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.13-b";
+const APP_V="05.14-a";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
@@ -2804,7 +2804,8 @@ const RAR = {
   rara:   {es:"Rara",   en:"Rare",   o:1},
   modo:   {es:"Modo",   en:"Mode",   o:2},
   escudo: {es:"Escudo", en:"Crest",  o:3},
-  ultra:  {es:"Ultra",  en:"Ultra",  o:4}
+  ultra:  {es:"Ultra",  en:"Ultra",  o:4},
+  leyenda:{es:"Leyenda",en:"Legend", o:5}
 };
 const rarName = r => L(RAR[r].es, RAR[r].en);
 const CHAIN_GAMES = ["letra","pingpong","mina"];
@@ -2824,7 +2825,7 @@ function albBuild(j){
   secs.push(fs);
   ((j&&j.teams)||[]).forEach(t=>{
     const s={id:t.id, n:t.n, c1:t.c1, c2:t.c2, crest:t.crest, cards:[]};
-    const cid=t.id+"-00"; cards[cid]={id:cid, sec:t.id, no:0, n:t.n, r:"escudo", kind:"crest", img:t.crest, c1:t.c1, c2:t.c2, tn:t.n}; s.cards.push(cid);
+    if(!t.nocrest){ const cid=t.id+"-00"; cards[cid]={id:cid, sec:t.id, no:0, n:t.n, r:"escudo", kind:"crest", img:t.crest, c1:t.c1, c2:t.c2, tn:t.n}; s.cards.push(cid); }
     t.cards.forEach(c=>{ const id=t.id+"-"+String(c.no).padStart(2,"0"); cards[id]={id, sec:t.id, no:c.no, n:c.n, pos:c.pos, r:c.r, kind:"player", img:c.img, c1:t.c1, c2:t.c2, tn:t.n}; s.cards.push(id); });
     secs.push(s);
   });
@@ -2906,11 +2907,11 @@ document.addEventListener("click", e=>{ if(e.target.closest&&e.target.closest("a
 
 /* ---------- tiradas ---------- */
 const SLOT_W = [
-  {base:78, rara:14, modo:6,  escudo:1.6, ultra:.4},
-  {base:78, rara:14, modo:6,  escudo:1.6, ultra:.4},
-  {base:78, rara:14, modo:6,  escudo:1.6, ultra:.4},
-  {base:42, rara:28, modo:18, escudo:8,   ultra:4},
-  {base:0,  rara:58, modo:22, escudo:13,  ultra:7}
+  {base:78, rara:14, modo:6,  escudo:1.6, ultra:.4, leyenda:.08},
+  {base:78, rara:14, modo:6,  escudo:1.6, ultra:.4, leyenda:.08},
+  {base:78, rara:14, modo:6,  escudo:1.6, ultra:.4, leyenda:.08},
+  {base:42, rara:28, modo:18, escudo:8,   ultra:4,  leyenda:1},
+  {base:0,  rara:56, modo:22, escudo:12,  ultra:7.5,leyenda:2.5}
 ];
 function albRoll(){
   const pools={}; ALB.ids.forEach(id=>{ const r=ALB.cards[id].r; (pools[r]=pools[r]||[]).push(id); });
@@ -2952,94 +2953,141 @@ function albFace(c){
   else if(c.kind==="balon") mid=`<div class="ac-ball"><i class="fball"></i></div>`;
   return `${hd}${mid}<div class="ac-nm">${esc(c.n)}</div><div class="ac-tm"><span>${esc(c.sub||"")}</span>${rt}</div>`;
 }
-const ACK = '<div class="ac-b"><i class="fball"></i><b>Formidable</b><small>Álbum 25/26</small></div>';
+const ACK = '<div class="ac-b"><i class="fball"></i><b>Formidable</b><small>Álbum 25/26</small><i class="ac-gl"></i><i class="ac-rim"></i></div>';
 function albCard(id, o={}){
   const c=ALB.cards[id]; if(!c) return "";
-  return `<div class="ac r-${c.r} k-${c.kind}${o.cls?" "+o.cls:""}" data-id="${esc(id)}" style="--c1:${esc(c.c1)};--c2:${esc(c.c2)}"><div class="ac-in"><div class="ac-f">${albFace(c)}<i class="ac-fo"></i><i class="ac-gl"></i></div>${o.back?ACK:""}</div></div>`;
+  return `<div class="ac r-${c.r} k-${c.kind}${o.cls?" "+o.cls:""}" data-id="${esc(id)}" style="--c1:${esc(c.c1)};--c2:${esc(c.c2)}"><div class="ac-in"><div class="ac-f">${albFace(c)}<i class="ac-fo"></i><i class="ac-fo2"></i><i class="ac-gl"></i><i class="ac-rim"></i></div>${o.back?ACK:""}</div></div>`;
 }
 
-/* ---------- inclinación al tacto (suave, con inercia) ---------- */
+/* ---------- inclinación al tacto (suave, con inercia y vaivén en reposo) ---------- */
+const RM = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 function albTilt(el, o={}){
-  const max=o.max||14; let cur={x:.5,y:.5,o:0}, tgt={x:.5,y:.5,o:0}, raf=0, down=null, hover=false;
-  const apply=()=>{ el.style.setProperty("--px",(cur.x*100).toFixed(2)+"%"); el.style.setProperty("--py",(cur.y*100).toFixed(2)+"%");
-    el.style.setProperty("--ry",((cur.x-.5)*2*max).toFixed(2)+"deg"); el.style.setProperty("--rx",(-(cur.y-.5)*2*max).toFixed(2)+"deg"); el.style.setProperty("--o",cur.o.toFixed(3)); };
-  const loop=()=>{ const k=down||hover?.22:.09; let mv=0; for(const p of ["x","y","o"]){ const d=tgt[p]-cur[p]; cur[p]+=d*k; mv+=Math.abs(d); } apply(); raf = mv>.0015 ? requestAnimationFrame(loop) : 0; if(!raf){ cur={...tgt}; apply(); } };
+  const max=o.max||14; let cur={x:.5,y:.5,o:0}, tgt={x:.5,y:.5,o:0}, raf=0, down=null, hover=false, t0=performance.now(), idle=!!o.idle&&!RM(), off=false;
+  const apply=()=>{ const nx=(cur.x-.5)*2, ny=(cur.y-.5)*2, s=el.style;
+    s.setProperty("--px",(cur.x*100).toFixed(2)+"%"); s.setProperty("--py",(cur.y*100).toFixed(2)+"%");
+    s.setProperty("--nx",nx.toFixed(3)); s.setProperty("--ny",ny.toFixed(3));
+    s.setProperty("--ry",(nx*max).toFixed(2)+"deg"); s.setProperty("--rx",(-ny*max).toFixed(2)+"deg");
+    s.setProperty("--a",(Math.atan2(ny,nx)*180/Math.PI+90).toFixed(1)+"deg"); s.setProperty("--d",Math.min(1,Math.hypot(nx,ny)).toFixed(3));
+    s.setProperty("--o",cur.o.toFixed(3)); };
+  const loop=now=>{
+    if(off||!el.isConnected){ raf=0; return; }
+    if(idle&&!down&&!hover){ const t=(now-t0)/1000; tgt={x:.5+.2*Math.sin(t*.9), y:.5+.14*Math.cos(t*.7), o:.55}; }
+    const k=down||hover?.22:idle?.06:.09; let mv=0;
+    for(const p of ["x","y","o"]){ const d=tgt[p]-cur[p]; cur[p]+=d*k; mv+=Math.abs(d); }
+    apply(); raf = (mv>.0015||(idle&&!down&&!hover)) ? requestAnimationFrame(loop) : 0; if(!raf){ cur={...tgt}; apply(); } };
   const kick=()=>{ if(!raf) raf=requestAnimationFrame(loop); };
   const pos=e=>{ const r=el.getBoundingClientRect(); return {x:Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)), y:Math.min(1,Math.max(0,(e.clientY-r.top)/r.height)), w:r.width, h:r.height}; };
   const rest=()=>{ tgt={x:.5,y:.5,o:0}; kick(); };
-  el.addEventListener("pointerdown", e=>{ if(e.button>0) return; const p=pos(e); down={x0:e.clientX, y0:e.clientY, t:Date.now(), p0:p, moved:false, id:e.pointerId}; try{ el.setPointerCapture(e.pointerId); }catch(_){} tgt={x:p.x,y:p.y,o:1}; kick(); if(o.onDown) o.onDown(p,e); });
-  el.addEventListener("pointermove", e=>{ const p=pos(e);
+  el.addEventListener("pointerdown", e=>{ if(e.button>0||off) return; const p=pos(e); down={x0:e.clientX, y0:e.clientY, t:Date.now(), p0:p, moved:false}; try{ el.setPointerCapture(e.pointerId); }catch(_){} tgt={x:p.x,y:p.y,o:1}; kick(); if(o.onDown) o.onDown(p,e); });
+  el.addEventListener("pointermove", e=>{ if(off) return; const p=pos(e);
     if(down){ const dx=e.clientX-down.x0, dy=e.clientY-down.y0; if(Math.hypot(dx,dy)>7) down.moved=true; if(o.onDrag&&o.onDrag(p,dx,dy,down)===true) return; tgt={x:p.x,y:p.y,o:1}; kick(); }
-    else if(e.pointerType==="mouse"){ hover=true; tgt={x:p.x,y:p.y,o:.85}; kick(); } });
+    else if(e.pointerType==="mouse"){ hover=true; tgt={x:p.x,y:p.y,o:.9}; kick(); } });
   const up=e=>{ if(!down) return; const d=down; down=null; const dx=e.clientX-d.x0, dy=e.clientY-d.y0;
     if(o.onUp&&o.onUp(d,dx,dy)===true){ rest(); return; }
     if(!d.moved&&Date.now()-d.t<450){ if(o.onTap) o.onTap(); }
     else if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)&&o.onSwipe){ o.onSwipe(dx<0?-1:1); }
-    if(e.pointerType==="mouse"&&e.type!=="pointercancel"){ const p=pos(e); tgt={x:p.x,y:p.y,o:.85}; kick(); } else rest(); };
+    if(e.pointerType==="mouse"&&e.type!=="pointercancel"){ const p=pos(e); tgt={x:p.x,y:p.y,o:.9}; kick(); } else rest(); };
   el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
   el.addEventListener("pointerleave", e=>{ if(e.pointerType==="mouse"&&!down){ hover=false; rest(); } });
   el.addEventListener("keydown", e=>{ if((e.key==="Enter"||e.key===" ")&&o.onTap){ e.preventDefault(); o.onTap(); } });
-  return {rest};
+  kick();
+  return {rest, stop:()=>{ off=true; }, idle:v=>{ idle=v&&!RM(); kick(); }};
 }
 
 /* ---------- sobre ---------- */
-const PACK_SKIN = () => `<span class="pk-k">${L("Álbum","Album")} 25/26</span><i class="fball"></i><b class="pk-w">Formidable</b><span class="pk-n">5 ${L("cartas","cards")}</span><i class="pk-sh"></i>`;
-const packHtml = (cls="") => `<div class="pk ${cls}" tabindex="0" role="button" aria-label="${L("Abrir sobre","Open pack")}"><div class="pk-in"><div class="pk-s pk-body">${PACK_SKIN()}</div><div class="pk-s pk-top">${PACK_SKIN()}</div><i class="pk-cut"></i><i class="pk-tear"></i></div></div>`;
+const PACK_SKIN = () => `<span class="pk-k">${L("Álbum","Album")} 25/26</span><i class="fball"></i><b class="pk-w">Formidable</b><span class="pk-n">5 ${L("cartas","cards")}</span><i class="pk-sh"></i><i class="pk-fo"></i>`;
+/* corte irregular: la misma línea dentada separa la tira de arriba y el cuerpo */
+function packCut(){
+  const pts=[]; let x=0, y=16; pts.push([0,y]);
+  while(x<100){ x=Math.min(100, x+2.2+Math.random()*2.6); y=16+(Math.random()-.5)*1.6; pts.push([x,y]); }
+  const line=pts.map(p=>`${p[0].toFixed(1)}% ${p[1].toFixed(2)}%`);
+  return { top:`polygon(0 0,100% 0,${[...line].reverse().join(",")})`, body:`polygon(${line.join(",")},100% 100%,0 100%)` };
+}
+const packHtml = (cls="", cut=null) => { const c=cut||{top:"inset(0 0 84% 0)", body:"inset(16% 0 0 0)"};
+  return `<div class="pk ${cls}" tabindex="0" role="button" aria-label="${L("Abrir sobre","Open pack")}"><div class="pk-in"><i class="pk-glow"></i><div class="pk-s pk-body" style="clip-path:${c.body}">${PACK_SKIN()}</div><div class="pk-s pk-top" style="clip-path:${c.top}">${PACK_SKIN()}</div><i class="pk-flash"></i></div></div>`; };
+
+function albSparks(host, r){
+  if(RM()) return; const n=r==="leyenda"?34:r==="ultra"?28:20, f=document.createDocumentFragment();
+  for(let k=0;k<n;k++){ const s=document.createElement("i"), a=Math.random()*Math.PI*2, d=120+Math.random()*190;
+    s.className="sp sp-"+r; s.style.setProperty("--dx",(Math.cos(a)*d).toFixed(0)+"px"); s.style.setProperty("--dy",(Math.sin(a)*d).toFixed(0)+"px");
+    s.style.setProperty("--s",(.5+Math.random()*1.1).toFixed(2)); s.style.animationDelay=(Math.random()*120)+"ms"; f.appendChild(s); }
+  host.appendChild(f); setTimeout(()=>host.querySelectorAll(".sp").forEach(x=>x.remove()), 1600);
+}
 
 function albOpen(){
   const s0=albS(); if(albN(s0)<=0||!ALB) return;
   document.body.classList.add("pkon");
   const o=document.createElement("div"); o.id="pko"; o.className="pko";
-  o.innerHTML=`<button class="pko-x" aria-label="${L("Cerrar","Close")}">✕</button><div class="pko-st"><div class="pko-burst"></div>${packHtml("in")}<div class="stk"></div></div><p class="pko-cap">${L("Desliza por arriba para abrirlo","Swipe across the top to open")}<span class="pko-arw">→</span></p><div class="pko-ct"></div>`;
+  o.innerHTML=`<i class="pko-tint"></i><button class="pko-x" aria-label="${L("Cerrar","Close")}">✕</button><div class="pko-st"><i class="pko-rays"></i><div class="pko-burst"></div><div class="stk"></div>${packHtml("in intro", packCut())}<div class="pko-fx"></div></div><p class="pko-cap">${L("Desliza por la parte de arriba para rasgarlo","Swipe across the top to tear it open")}<span class="pko-arw">→</span></p><div class="pko-ct"></div>`;
   document.body.appendChild(o);
   const close=()=>{ o.classList.add("out"); document.body.classList.remove("pkon"); setTimeout(()=>{ o.remove(); if(location.hash.slice(1)==="album") albumPage(); else route(); },260); };
   o.querySelector(".pko-x").onclick=close;
-  const pk=o.querySelector(".pk"), cap=o.querySelector(".pko-cap"), st=o.querySelector(".pko-st");
-  let t=0, tearing=false, done=false, lastTick=0;
-  const setT=v=>{ t=v; pk.style.setProperty("--t",(v*100).toFixed(1)+"%"); const tick=Math.floor(v*10); if(tick>lastTick){ hap(6); lastTick=tick; } };
-  const finishTear=()=>{ if(done) return; done=true; setT(1); hap(28); pk.classList.add("torn"); cap.innerHTML="";
-    const ids=albRoll(), s=albS(); if(!albIlim()) s.packs=Math.max(0,s.packs-1);
-    const isNew=ids.map(id=>{ const n=!s.own[id]; s.own[id]=(s.own[id]||0)+1; if(n) s.neu[id]=1; return n; });
+  const pk=o.querySelector(".pk"), cap=o.querySelector(".pko-cap"), stk=o.querySelector(".stk");
+  let t=0, tearing=false, done=false, lastTick=0, x0=0;
+  const setT=v=>{ t=v; pk.style.setProperty("--t",v.toFixed(3)); const tick=Math.floor(v*12); if(tick>lastTick){ hap(5); lastTick=tick; } };
+  let ids=null, isNew=null;
+  const finishTear=()=>{ if(done) return; done=true; setT(1); hap([18,40,22]); pk.classList.remove("tearing"); pk.classList.add("torn"); tilt.idle(false);
+    ids=albRoll(); const s=albS(); if(!albIlim()) s.packs=Math.max(0,s.packs-1);
+    isNew=ids.map(id=>{ const n=!s.own[id]; s.own[id]=(s.own[id]||0)+1; if(n) s.neu[id]=1; return n; });
     albSave(s);
-    setTimeout(()=>{ pk.classList.add("drop"); albReveal(o, ids, isNew, close); }, 420); };
-  albTilt(pk, {max:9,
-    onDown:(p)=>{ tearing = p.y<.32; if(tearing){ pk.classList.add("tearing"); setT(Math.max(t,.02)); } },
-    onDrag:(p,dx)=>{ if(!tearing||done) return false; setT(Math.max(t, Math.min(1, dx/(pk.getBoundingClientRect().width*.85)))); if(t>=1) finishTear(); return false; },
-    onUp:()=>{ if(done) return true; pk.classList.remove("tearing"); if(tearing&&t>.55){ finishTear(); return true; } if(tearing){ pk.classList.add("snap"); setT(0); lastTick=0; setTimeout(()=>pk.classList.remove("snap"),300); } tearing=false; return false; },
+    stk.innerHTML=ids.map((id,i)=>albCard(id,{back:true, cls:"flip"+(isNew[i]?" nw":"")})).join("");
+    [...stk.children].forEach((el,k)=>{ el.style.setProperty("--k",k); el.style.zIndex=10-k; });
+    setTimeout(()=>{ o.classList.add("pull"); cap.innerHTML=`${L("Desliza hacia arriba para sacar las cartas","Swipe up to pull the cards out")}<span class="pko-arw up">↑</span>`; }, 520);
+  };
+  // tirar de las cartas hacia arriba
+  let pull=0, pulled=false;
+  const setPull=v=>{ pull=Math.max(0,Math.min(1,v)); o.style.setProperty("--pull",pull.toFixed(3)); };
+  const doPull=()=>{ if(pulled) return; pulled=true; hap(14); o.classList.add("pulled"); setPull(1); cap.innerHTML="";
+    setTimeout(()=>{ o.classList.add("out-pk"); }, 380);
+    setTimeout(()=>{ pk.remove(); o.classList.add("staged"); albReveal(o, ids, isNew, close); }, 980); };
+  const st=o.querySelector(".pko-st"); let py=null;
+  st.addEventListener("pointerdown", e=>{ if(!o.classList.contains("pull")||pulled) return; py=e.clientY; try{ st.setPointerCapture(e.pointerId); }catch(_){} });
+  st.addEventListener("pointermove", e=>{ if(py==null||pulled) return; const v=(py-e.clientY)/(st.getBoundingClientRect().height*.35); setPull(v); if(Math.floor(v*8)>Math.floor((v-.05)*8)) hap(3); if(v>=1) doPull(); });
+  const pu=()=>{ if(py==null) return; py=null; if(pulled) return; if(pull>.35) doPull(); else { o.classList.add("snapp"); setPull(0); setTimeout(()=>o.classList.remove("snapp"),300); } };
+  st.addEventListener("pointerup", e=>{ const tap=py!=null&&Math.abs(py-e.clientY)<8; pu(); if(tap&&o.classList.contains("pull")&&!pulled) doPull(); });
+  st.addEventListener("pointercancel", pu);
+  const tilt=albTilt(pk, {max:9, idle:true,
+    onDown:(p,e)=>{ if(done) return; tearing = p.y<.34; x0=e.clientX; if(tearing){ pk.classList.add("tearing"); } },
+    onDrag:(p,dx)=>{ if(!tearing||done) return false; setT(Math.max(t, Math.min(1, dx/(pk.getBoundingClientRect().width*.82)))); if(t>=1) finishTear(); return false; },
+    onUp:()=>{ if(done) return true; pk.classList.remove("tearing"); if(tearing&&t>.6){ finishTear(); return true; } if(tearing&&t>0){ pk.classList.add("snap"); setT(0); lastTick=0; setTimeout(()=>pk.classList.remove("snap"),350); } tearing=false; return false; },
     onTap:()=>{ if(done) return; pk.classList.remove("nudge"); void pk.offsetWidth; pk.classList.add("nudge"); hap(8); cap.classList.add("hl"); setTimeout(()=>cap.classList.remove("hl"),700); }
   });
-  pk.addEventListener("keydown", e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); finishTear(); } });
-  setTimeout(()=>pk.classList.remove("in"), 30);
+  pk.addEventListener("keydown", e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); if(!done) finishTear(); else doPull(); } });
+  setTimeout(()=>pk.classList.remove("in"), 40); setTimeout(()=>pk.classList.remove("intro"), 900);
 }
 
 function albReveal(o, ids, isNew, close){
-  const stk=o.querySelector(".stk"), ct=o.querySelector(".pko-ct"), cap=o.querySelector(".pko-cap"), burst=o.querySelector(".pko-burst");
-  stk.innerHTML=ids.map((id,i)=>albCard(id,{back:true, cls:"flip"+(isNew[i]?" nw":"")})).join("");
-  const els=[...stk.children]; let i=0, busy=false;
-  els.forEach((el,k)=>{ el.style.setProperty("--k", k); el.style.zIndex=10-k; el.style.animationDelay=(k*70)+"ms"; });
-  stk.classList.add("rise");
+  const stk=o.querySelector(".stk"), ct=o.querySelector(".pko-ct"), cap=o.querySelector(".pko-cap"), burst=o.querySelector(".pko-burst"), fx=o.querySelector(".pko-fx"), tint=o.querySelector(".pko-tint");
+  const els=[...stk.children]; let i=0, busy=false, tilts=[];
   const label=k=>{ const c=ALB.cards[ids[k]]; cap.innerHTML=`<b>${esc(c.n)}</b><span class="rt-${c.r}">${rarName(c.r)}${isNew[k]?` · ${L("¡Nueva!","New!")}`:` · ×${albS().own[ids[k]]}`}</span>`; };
-  const prime=()=>{ els.forEach((el,k)=>el.classList.toggle("topc",k===i)); const el=els[i]; if(!el) return; const r=ALB.cards[ids[i]].r; el.classList.add("pre-"+r); ct.textContent=`${i+1}/${ids.length}`; cap.innerHTML=`<span class="dim">${L("Toca para darle la vuelta","Tap to flip it")}</span>`; };
-  const reveal=()=>{ const el=els[i], r=ALB.cards[ids[i]].r; el.classList.remove("flip"); el.classList.add("shown");
-    hap(r==="ultra"?[20,40,30]:r==="escudo"?[16,30,16]:r==="base"?8:14);
-    if(RAR[r].o>=1){ burst.className="pko-burst b-"+r; void burst.offsetWidth; burst.classList.add("go"); }
-    label(i); };
-  const away=dir=>{ if(busy) return; busy=true; const el=els[i]; el.classList.add(dir>0?"awayR":"awayL"); hap(5); i++;
-    setTimeout(()=>{ el.remove(); busy=false; if(i>=els.length) return albSummary(o, ids, isNew, close); prime(); }, 330); };
-  els.forEach((el,k)=>{ albTilt(el,{max:16,
+  const setMood=r=>{ o.dataset.r=r||""; };
+  const prime=()=>{ els.forEach((el,k)=>el.classList.toggle("topc",k===i)); const el=els[i]; if(!el) return; const r=ALB.cards[ids[i]].r;
+    el.classList.add("pre-"+r); ct.textContent=`${i+1}/${ids.length}`; setMood("");
+    cap.innerHTML=`<span class="dim">${RAR[r].o>=3?L("Algo brilla… toca para descubrirla","Something's shining… tap to reveal"):L("Toca para darle la vuelta","Tap to flip it")}</span>`; };
+  const reveal=()=>{ const el=els[i], r=ALB.cards[ids[i]].r, big=RAR[r].o>=3; busy=true;
+    const go=()=>{ el.classList.add("anim"); setTimeout(()=>el.classList.remove("anim"), 950); el.classList.remove("flip","charge"); el.classList.add("shown"); busy=false;
+      hap(r==="leyenda"?[30,50,30,50,60]:r==="ultra"?[24,40,30]:r==="escudo"?[16,30,16]:r==="base"?8:14);
+      if(RAR[r].o>=1){ burst.className="pko-burst b-"+r; void burst.offsetWidth; burst.classList.add("go"); }
+      if(big){ setMood(r); albSparks(fx, r); }
+      if(tilts[i]) tilts[i].idle(true);
+      label(i); };
+    if(big&&!RM()){ el.classList.add("charge"); hap([6,60,6,60,6]); setTimeout(go, 650); } else go(); };
+  const away=dir=>{ if(busy) return; busy=true; const el=els[i]; if(tilts[i]) tilts[i].stop(); el.classList.add(dir>0?"awayR":"awayL"); hap(5); i++; setMood("");
+    setTimeout(()=>{ el.remove(); busy=false; if(i>=els.length) return albSummary(o, ids, isNew, close); prime(); }, 360); };
+  els.forEach((el,k)=>{ tilts[k]=albTilt(el,{max:16,
     onTap:()=>{ if(k!==i||busy) return; if(el.classList.contains("flip")) reveal(); else away(-1); },
     onSwipe:d=>{ if(k!==i||busy) return; if(el.classList.contains("flip")) reveal(); else away(d); } }); });
-  setTimeout(prime, 420);
+  prime();
 }
 
 function albSummary(o, ids, isNew, close){
-  const s=albS();
+  const s=albS(); o.dataset.r=""; o.classList.add("sum");
   o.querySelector(".pko-st").innerHTML=`<div class="pko-sum">${ids.map((id,k)=>`<div class="sumc" style="--k:${k}">${albCard(id,{cls:"sm"})}${isNew[k]?`<em class="tg nw">${L("Nueva","New")}</em>`:`<em class="tg">×${s.own[id]}</em>`}</div>`).join("")}</div>`;
   o.querySelector(".pko-ct").textContent="";
   const nNew=isNew.filter(Boolean).length;
   o.querySelector(".pko-cap").innerHTML=`<b>${nNew?L(`${nNew} ${nNew>1?"cartas nuevas":"carta nueva"}`,`${nNew} new card${nNew>1?"s":""}`):L("Todas repetidas","All duplicates")}</b><span class="dim">${albOwned(s)}/${ALB.ids.length} ${L("en tu álbum","in your album")}</span>`;
   const bt=document.createElement("div"); bt.className="pko-bt";
-  bt.innerHTML=`${albN(s)>0?`<button class="btn" id="pkmore">${L("Abrir otro","Open another")} <span>${albN(s)}</span></button>`:""}<button class="btn ghost" id="pkdone">${L("Ver álbum","See album")}</button>`;
+  bt.innerHTML=`${albN(s)>0?`<button class="btn" id="pkmore">${L("Abrir otro","Open another")} <span>${albIlim()?"∞":albN(s)}</span></button>`:""}<button class="btn ghost" id="pkdone">${L("Ver álbum","See album")}</button>`;
   o.appendChild(bt);
   bt.querySelector("#pkdone").onclick=()=>{ ATAB="album"; close(); };
   const m=bt.querySelector("#pkmore"); if(m) m.onclick=()=>{ o.remove(); document.body.classList.remove("pkon"); albOpen(); };
@@ -3059,7 +3107,7 @@ function albView(id){
       <div class="alv-nav"><button class="btn ghost" id="avp" aria-label="${L("Anterior","Previous")}" ${i?"":"disabled"}>←</button><span>${i+1}/${list.length}</span><button class="btn ghost" id="avn" aria-label="${L("Siguiente","Next")}" ${i<list.length-1?"":"disabled"}>→</button></div>`;
     o.querySelector(".pko-x").onclick=close;
     const el=o.querySelector(".ac"); el.tabIndex=0;
-    albTilt(el,{max:18, onTap:()=>{ el.classList.toggle("flip"); hap(6); }, onSwipe:d=>{ const j=i-d; if(j>=0&&j<list.length){ i=j; draw(); } }});
+    albTilt(el,{max:18, idle:true, onTap:()=>{ el.classList.add("anim"); setTimeout(()=>el.classList.remove("anim"), 950); el.classList.toggle("flip"); hap(6); }, onSwipe:d=>{ const j=i-d; if(j>=0&&j<list.length){ i=j; draw(); } }});
     o.querySelector("#avp").onclick=()=>{ if(i>0){ i--; draw(); } };
     o.querySelector("#avn").onclick=()=>{ if(i<list.length-1){ i++; draw(); } };
   };
@@ -3178,7 +3226,7 @@ function albumPage(){
   app.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{ ATAB=b.dataset.tab; if(ATAB!=="cambio") ALB_TR={}; albumPage(); window.scrollTo(0,0); });
   app.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>albView(b.dataset.view));
   app.querySelectorAll("[data-sec]").forEach(a=>a.onclick=e=>{ e.preventDefault(); const t=document.getElementById("al-"+a.dataset.sec); if(t) t.scrollIntoView({behavior:"smooth", block:"start"}); });
-  const pk=app.querySelector(".alpk .pk"); if(pk){ albTilt(pk,{max:10, onTap:()=>{ if(albN(albS())) albOpen(); }}); }
+  const pk=app.querySelector(".alpk .pk"); if(pk){ albTilt(pk,{max:10, idle:true, onTap:()=>{ if(albN(albS())) albOpen(); }}); }
   on("alopen", albOpen, true);
   if(ATAB==="cambio") albBindTrade();
 }
