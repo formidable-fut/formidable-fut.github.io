@@ -2059,7 +2059,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.17-d";
+const APP_V="05.17-e";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
@@ -3005,6 +3005,7 @@ function albTilt(el, o={}){
     set("--o",cur.o.toFixed(2)); };
   const loop=now=>{
     if(off||!el.isConnected){ raf=0; return; }
+    if(document.body.classList.contains("pkon")&&!el.closest(".pko")){ raf=0; setTimeout(kick,500); return; }
     if(idle&&!down&&!hover){ const t=(now-t0)/1000; tgt={x:.5+.2*Math.sin(t*.9), y:.5+.14*Math.cos(t*.7), o:.55}; }
     const k=down||hover?.22:idle?.06:.09; let mv=0;
     for(const p of ["x","y","o"]){ const d=tgt[p]-cur[p]; cur[p]+=d*k; mv+=Math.abs(d); }
@@ -3040,12 +3041,13 @@ function albCtl(el, o={}){
   el.classList.add("ctl");
   const set=(k,v)=>{ if(lastSet[k]!==v){ lastSet[k]=v; el.style.setProperty(k,v); } };
   const tween=(k,to,ms,ease=easeOut,cb)=>{ if(red) ms=Math.min(ms,1); tw[k]={from:S[k], to, t0:performance.now(), ms, ease, cb}; kick(); };
-  let lastShine=0;
+  let lastShine=0, lastMv=false;
   const paint=(now)=>{
     inn.style.transform=`translate3d(${S.tx.toFixed(1)}px,${S.ty.toFixed(1)}px,0) rotateZ(${S.rz.toFixed(2)}deg) scale(${S.sc.toFixed(3)}) rotateX(${S.rx.toFixed(2)}deg) rotateY(${(S.flip+S.ry).toFixed(2)}deg)`;
     if(S.op!==1||lastSet.op!==1){ inn.style.opacity=S.op.toFixed(3); lastSet.op=S.op; }
     /* los brillos repintan capas: se congelan mientras gira o vuela y van a ~30 fps el resto del tiempo */
-    const moving=tw.flip||tw.tx||tw.op||(g&&(g.mode==="flip"||g.mode==="swipe"));
+    const moving=!!(tw.flip||tw.tx||tw.op||(g&&(g.mode==="flip"||g.mode==="swipe")));
+    if(moving!==lastMv){ lastMv=moving; el.classList.toggle("mv",moving); }
     if(now!==undefined&&(moving||now-lastShine<32)) return; lastShine=now||0;
     const nx=(S.lx-.5)*2, ny=(S.ly-.5)*2;
     set("--nx",nx.toFixed(2)); set("--ny",ny.toFixed(2)); set("--o",S.lo.toFixed(2));
@@ -3200,9 +3202,11 @@ function albReveal(o, ids, isNew, close){
   const fxOn=k=>{ const el=els[k], r=ALB.cards[ids[k]].r;
     el.classList.add("shown"); el.classList.remove("pre-"+r);
     hap(r==="leyenda"?[30,50,30,50,60]:r==="oro"?[26,44,30,44]:r==="ultra"?[24,40,30]:r==="ent"?[18,34,18]:r==="base"?8:14);
-    if(RAR[r].o>=1){ burst.className="pko-burst b-"+r; void burst.offsetWidth; burst.classList.add("go"); }
-    if(BIG(r)){ setMood(r); albSparks(fx, r); }
-    ctl[k].idle(true); label(k); };
+    label(k);
+    setTimeout(()=>{ if(!o.isConnected) return;
+      if(RAR[r].o>=1){ burst.className="pko-burst b-"+r; void burst.offsetWidth; burst.classList.add("go"); }
+      if(BIG(r)){ setMood(r); albSparks(fx, r); }
+      ctl[k].idle(true); }, 300); };
   const reveal=byDrag=>{ const k=i; if(shown[k]||busy) return; shown[k]=true;
     if(byDrag){ fxOn(k); hold(260); return; }
     busy=true; const go=()=>{ ctl[k].flipTo(0); fxOn(k); hold(320); };

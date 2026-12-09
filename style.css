@@ -1624,6 +1624,10 @@ solo un velo de luz */
 .bm-god .bm-ring{background:radial-gradient(circle,transparent 56%,#fff6d6 63%,rgba(255,200,220,.7) 68%,rgba(196,236,255,.5) 72%,transparent 78%)}
 .pko-burst{will-change:transform,opacity}
 .ac.ctl .ac-in{will-change:transform}
+/* mientras gira o vuela: solo cara e ilustración; nada de máscaras, mezclas ni texturas */
+.ac.ctl:not(.mv) :is(.ac-fo,.ac-fo2,.ac-holo,.ac-gl,.ac-rim){animation:layIn .28s ease-out}
+@keyframes layIn{from{opacity:0}}
+.ac.mv .ac-fo,.ac.mv .ac-fo2,.ac.mv .ac-holo,.ac.mv .ac-gl,.ac.mv .ac-sd,.ac.mv .ac-rim,.ac.mv .ac-f::after,.ac.mv .ac-f::before{visibility:hidden}
 /* visor */
 .alv .pko-st{min-height:auto}
 .alv .ac.big{width:min(74vw,330px);cursor:pointer}
