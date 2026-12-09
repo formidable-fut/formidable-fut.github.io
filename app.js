@@ -2042,7 +2042,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.16-i";
+const APP_V="05.17-a";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
@@ -2801,13 +2801,16 @@ function onlineEnd(){
    Todo el progreso vive en este dispositivo (store "album").
    ===================================================================== */
 let ALB = null, ATAB = "album", ALB_VIEW = null, ALB_TR = {};
+const BIG = r => RAR[r].o>=4;
 const RAR = {
   base:   {es:"Base",   en:"Base",   o:0},
   rara:   {es:"Rara",   en:"Rare",   o:1},
-  modo:   {es:"Modo",   en:"Mode",   o:2},
-  escudo: {es:"Escudo", en:"Crest",  o:3},
-  ultra:  {es:"Ultra",  en:"Ultra",  o:4},
-  leyenda:{es:"Leyenda",en:"Legend", o:5}
+  escudo: {es:"Escudo", en:"Crest",  o:2},
+  modo:   {es:"Modo",   en:"Mode",   o:3},
+  ent:    {es:"Míster", en:"Manager",o:4},
+  ultra:  {es:"Ultra",  en:"Ultra",  o:5},
+  oro:    {es:"Estrella",en:"Star",  o:6},
+  leyenda:{es:"Leyenda",en:"Legend", o:7}
 };
 const rarName = r => L(RAR[r].es, RAR[r].en);
 const CHAIN_GAMES = ["letra","pingpong","mina"];
@@ -2822,7 +2825,7 @@ function albBuild(j){
   const fs={id:"formidable", n:"Formidable", c1:"#141518", c2:"#e2a704", cards:[]};
   GAMES.forEach((g,i)=>{ const id="f-"+g.id, k=CARD_KIT[g.id]||[g.c,"#fff"]; cards[id]={id, sec:"formidable", no:i+1, n:g.t, sub:g.s, r:"modo", kind:"game", ic:g.ic, c1:k[0], c2:k[1]}; fs.cards.push(id); });
   let no=GAMES.length;
-  [["album","Álbum","Colecciona, cambia, completa","modo"],["logo","El sello","Minijuegos de fútbol","ultra"],["balon","El balón","Edición dorada","ultra"]].forEach(([k,n,sub,r])=>{
+  [["album","Álbum","Colecciona, cambia, completa","modo"],["logo","El sello","Minijuegos de fútbol","ultra"],["balon","El balón","Edición dorada","oro"]].forEach(([k,n,sub,r])=>{
     const id="f-"+k; cards[id]={id, sec:"formidable", no:++no, n, sub, r, kind:k, c1:k==="album"?"#1d1e21":"#141518", c2:"#e2a704"}; fs.cards.push(id); });
   secs.push(fs);
   ((j&&j.teams)||[]).forEach(t=>{
@@ -2845,7 +2848,7 @@ const albSave = s => store.set("album", s);
 const albIlim = () => !!store.get("ilim", false);
 const albN = s => albIlim() ? 99 : s.packs;
 document.addEventListener("click", e=>{ const b=e.target.closest&&e.target.closest(".ilim"); if(!b) return; const on=!albIlim(); store.set("ilim", on);
-  if(on&&ALB){ const s=albS(); ["base","rara","modo","escudo","ultra","leyenda"].forEach(r=>{ const id=ALB.ids.find(x=>ALB.cards[x].r===r&&!(s.own[x]>0))||ALB.ids.find(x=>ALB.cards[x].r===r); if(id&&!(s.own[id]>0)){ s.own[id]=1; s.neu[id]=1; } }); albSave(s); } document.querySelectorAll(".ilim").forEach(x=>x.classList.toggle("on", on)); onlToast(on?"ILIM ✓":"ILIM ✕"); if(location.hash.slice(1)==="album") albumPage(); else if(!location.hash.slice(1)) route(); });
+  if(on&&ALB){ const s=albS(); Object.keys(RAR).forEach(r=>{ const id=ALB.ids.find(x=>ALB.cards[x].r===r&&!(s.own[x]>0))||ALB.ids.find(x=>ALB.cards[x].r===r); if(id&&!(s.own[id]>0)){ s.own[id]=1; s.neu[id]=1; } }); albSave(s); } document.querySelectorAll(".ilim").forEach(x=>x.classList.toggle("on", on)); onlToast(on?"ILIM ✓":"ILIM ✕"); if(location.hash.slice(1)==="album") albumPage(); else if(!location.hash.slice(1)) route(); });
 const albOwned = s => ALB ? ALB.ids.filter(id=>s.own[id]>0).length : 0;
 const albDupes = s => ALB ? ALB.ids.filter(id=>s.own[id]>1) : [];
 
@@ -2911,19 +2914,19 @@ document.addEventListener("click", e=>{ if(e.target.closest&&e.target.closest("a
 
 /* ---------- tiradas ---------- */
 const SLOT_W = [
-  {base:78, rara:14, modo:6,  escudo:1.6, ultra:.4, leyenda:.08},
-  {base:78, rara:14, modo:6,  escudo:1.6, ultra:.4, leyenda:.08},
-  {base:78, rara:14, modo:6,  escudo:1.6, ultra:.4, leyenda:.08},
-  {base:42, rara:28, modo:18, escudo:8,   ultra:4,  leyenda:1},
-  {base:0,  rara:56, modo:22, escudo:12,  ultra:7.5,leyenda:2.5}
+  {base:76, rara:14, escudo:4,  modo:4,  ent:1.2, ultra:.6, oro:.15, leyenda:.06},
+  {base:76, rara:14, escudo:4,  modo:4,  ent:1.2, ultra:.6, oro:.15, leyenda:.06},
+  {base:76, rara:14, escudo:4,  modo:4,  ent:1.2, ultra:.6, oro:.15, leyenda:.06},
+  {base:40, rara:28, escudo:12, modo:10, ent:5,   ultra:3.5,oro:1,   leyenda:.5},
+  {base:0,  rara:50, escudo:16, modo:12, ent:9,   ultra:8,  oro:3.5, leyenda:1.5}
 ];
-/* GOD pack: 1 de cada 1000 (1 de cada 8 con ILIM para probarlo). Sin base ni raras, la última siempre leyenda. */
+/* balón dorado: 1 de cada 1000 (1 de cada 8 con ILIM). Solo míster, ultra, estrella y leyenda; la última siempre leyenda. */
 const GOD_P = () => albIlim() ? 1/8 : 1/1000;
 const GOD_W = [
-  {modo:22, escudo:40, ultra:28, leyenda:10},
-  {modo:22, escudo:40, ultra:28, leyenda:10},
-  {modo:18, escudo:38, ultra:32, leyenda:12},
-  {modo:10, escudo:35, ultra:40, leyenda:15},
+  {ent:30, ultra:42, oro:20, leyenda:8},
+  {ent:30, ultra:42, oro:20, leyenda:8},
+  {ent:25, ultra:42, oro:23, leyenda:10},
+  {ent:18, ultra:42, oro:28, leyenda:12},
   {leyenda:1}
 ];
 function albRoll(){
@@ -3019,11 +3022,19 @@ const BALL_SKIN = () => `<div class="bl-mv"><i class="bl-tex"></i>
 const packHtml = (cls="") => `<div class="pk bl ${cls}" tabindex="0" role="button" aria-label="${L("Abrir balón","Open ball")}"><div class="pk-in"><i class="bl-core"></i><div class="bl-h bl-top"><div class="bl-sk">${BALL_SKIN()}</div></div><div class="bl-h bl-bot"><div class="bl-sk">${BALL_SKIN()}</div></div><i class="bl-seam"></i></div><i class="bl-shadow"></i></div>`;
 
 function albSparks(host, r){
-  if(RM()) return; const n=r==="leyenda"?30:r==="ultra"?24:16, f=document.createDocumentFragment();
+  if(RM()) return; const n={god:46,leyenda:32,oro:28,ultra:24,ent:20}[r]||16, f=document.createDocumentFragment();
   for(let k=0;k<n;k++){ const s=document.createElement("i"), a=Math.random()*Math.PI*2, d=120+Math.random()*190;
     s.className="sp sp-"+r; s.style.setProperty("--dx",(Math.cos(a)*d).toFixed(0)+"px"); s.style.setProperty("--dy",(Math.sin(a)*d).toFixed(0)+"px");
     s.style.setProperty("--s",(.5+Math.random()*1.1).toFixed(2)); s.style.animationDelay=(Math.random()*120)+"ms"; f.appendChild(s); }
   host.appendChild(f); setTimeout(()=>host.querySelectorAll(".sp").forEach(x=>x.remove()), 1600);
+}
+/* destello al abrir: color, tamaño y duración según la mejor carta */
+function albBloom(o, top){
+  o.querySelectorAll(".pko-bloom").forEach(x=>x.remove());
+  const b=document.createElement("div"); b.className="pko-bloom bm-"+top;
+  b.innerHTML='<i class="bm-wash"></i><i class="bm-glow"></i><i class="bm-rays"></i><i class="bm-core"></i><i class="bm-ring"></i><i class="bm-ring r2"></i><i class="bm-ring r3"></i>';
+  o.appendChild(b); void b.offsetWidth; b.classList.add("go");
+  setTimeout(()=>b.remove(), top==="god"?4200:3000);
 }
 function cutSparks(host, x, y, n, dir){
   if(RM()) return; const f=document.createDocumentFragment(), made=[];
@@ -3055,12 +3066,12 @@ function albOpen(){
     ["--rx","--ry"].forEach(k=>pk.style.setProperty(k,"0deg")); ["--nx","--ny"].forEach(k=>pk.style.setProperty(k,"0"));
     cap.innerHTML="";
     const top=ids.reduce((m,id)=>RAR[ALB.cards[id].r].o>RAR[m].o?ALB.cards[id].r:m,"base"); o.dataset.top=top;
-    if(ids.god){ o.classList.add("god"); const g=document.createElement("div"); g.className="pko-god"; g.innerHTML=`<i></i><b>GOD PACK</b><small>${L("5 cartas superiores · leyenda asegurada","5 top-tier cards · legend guaranteed")}</small>`; o.appendChild(g); setTimeout(()=>g.remove(), 2500); s.gods=(s.gods||0)+1; albSave(s); }
+    if(ids.god){ o.classList.add("god"); s.gods=(s.gods||0)+1; albSave(s); }
     pk.classList.add("crack");
-    setTimeout(()=>{ if(RAR[top].o>=1) albSparks(fx, top==="rara"||top==="modo"?"escudo":top); if(RAR[top].o>=3) hap(top==="leyenda"?[40,40,60,40,90]:[30,40,60]); }, 90);
+    setTimeout(()=>{ albBloom(o, ids.god?"god":top); if(RAR[top].o>=1) albSparks(fx, ids.god?"god":top); if(ids.god) setTimeout(()=>albSparks(fx,"leyenda"),500); if(ids.god||BIG(top)) hap(ids.god?[50,40,70,40,90,40,120]:top==="leyenda"?[40,40,60,40,90]:[30,40,60]); }, 70);
     setTimeout(()=>{ pk.classList.add("pop"); o.classList.add("popped"); }, 70);
-    setTimeout(()=>{ o.classList.add("staged"); }, ids.god?2300:190);
-    setTimeout(()=>{ pk.remove(); albReveal(o, ids, isNew, close); }, ids.god?2700:1300);
+    setTimeout(()=>{ o.classList.add("staged"); }, ids.god?1200:190);
+    setTimeout(()=>{ pk.remove(); albReveal(o, ids, isNew, close); }, ids.god?2200:1300);
   };
   const tilt=albTilt(pk, {max:0, idle:true,
     onDown:(p)=>{ if(done) return; slicing = p.y>.3&&p.y<.7; dir=0; pk.classList.add("press"); hap(6); if(slicing) pk.classList.add("slicing"); },
@@ -3090,12 +3101,12 @@ function albReveal(o, ids, isNew, close){
   const setMood=r=>{ o.dataset.r=r||""; };
   const prime=()=>{ els.forEach((el,k)=>el.classList.toggle("topc",k===i)); const el=els[i]; if(!el) return; const r=ALB.cards[ids[i]].r;
     el.classList.add("pre-"+r); ct.textContent=`${i+1}/${ids.length}`; setMood("");
-    cap.innerHTML=`<span class="dim">${RAR[r].o>=3?L("Algo brilla… toca para descubrirla","Something's shining… tap to reveal"):L("Toca para darle la vuelta","Tap to flip it")}</span>`; };
-  const reveal=(fromDrag)=>{ const el=els[i]; if(!el||el.classList.contains("shown")) return; const r=ALB.cards[ids[i]].r, big=RAR[r].o>=3; busy=true;
+    cap.innerHTML=`<span class="dim">${BIG(r)?L("Algo brilla… toca para descubrirla","Something's shining… tap to reveal"):L("Toca para darle la vuelta","Tap to flip it")}</span>`; };
+  const reveal=(fromDrag)=>{ const el=els[i]; if(!el||el.classList.contains("shown")) return; const r=ALB.cards[ids[i]].r, big=BIG(r); busy=true;
     const go=()=>{ const tgt=fromDrag==="R"?"360deg":"0deg"; el.classList.add("anim","shown"); el.classList.remove("flip","charge"); el.style.setProperty("--flip",tgt);
       setTimeout(()=>{ el.classList.remove("anim"); el.style.removeProperty("--flip"); }, 650);
       busy=false;
-      hap(r==="leyenda"?[30,50,30,50,60]:r==="ultra"?[24,40,30]:r==="escudo"?[16,30,16]:r==="base"?8:14);
+      hap(r==="leyenda"?[30,50,30,50,60]:r==="oro"?[26,44,30,44]:r==="ultra"?[24,40,30]:r==="ent"?[18,34,18]:r==="base"?8:14);
       if(RAR[r].o>=1){ burst.className="pko-burst b-"+r; void burst.offsetWidth; burst.classList.add("go"); }
       if(big){ setMood(r); albSparks(fx, r); }
       if(tilts[i]) tilts[i].idle(true);
@@ -3125,13 +3136,20 @@ function albSummary(o, ids, isNew, close){
   const s=albS(); o.dataset.r=""; o.classList.add("sum");
   o.querySelector(".pko-st").innerHTML=`<div class="pko-sum">${ids.map((id,k)=>`<div class="sumc" style="--k:${k}">${albCard(id,{cls:"sm"})}${isNew[k]?`<em class="tg nw">${L("Nueva","New")}</em>`:`<em class="tg">×${s.own[id]}</em>`}</div>`).join("")}</div>`;
   o.querySelector(".pko-ct").textContent="";
-  const nNew=isNew.filter(Boolean).length, isGod=o.classList.contains("god");
-  o.querySelector(".pko-cap").innerHTML=`${isGod?`<em class="godtag">GOD PACK</em>`:""}<b>${nNew?L(`${nNew} ${nNew>1?"cartas nuevas":"carta nueva"}`,`${nNew} new card${nNew>1?"s":""}`):L("Todas repetidas","All duplicates")}</b><span class="dim">${albOwned(s)}/${ALB.ids.length} ${L("en tu álbum","in your album")}</span>`;
+  const nNew=isNew.filter(Boolean).length;
+  o.querySelector(".pko-cap").innerHTML=`<b>${nNew?L(`${nNew} ${nNew>1?"cartas nuevas":"carta nueva"}`,`${nNew} new card${nNew>1?"s":""}`):L("Todas repetidas","All duplicates")}</b><span class="dim">${albOwned(s)}/${ALB.ids.length} ${L("en tu álbum","in your album")}</span>`;
   const bt=document.createElement("div"); bt.className="pko-bt";
   bt.innerHTML=`${albN(s)>0?`<button class="btn" id="pkmore">${L("Abrir otro","Open another")} <span>${albIlim()?"∞":albN(s)}</span></button>`:""}<button class="btn ghost" id="pkdone">${L("Ver álbum","See album")}</button>`;
   o.appendChild(bt);
   bt.querySelector("#pkdone").onclick=()=>{ ATAB="album"; close(); };
   const m=bt.querySelector("#pkmore"); if(m) m.onclick=()=>{ o.remove(); document.body.classList.remove("pkon"); albOpen(); };
+  /* ampliar una carta del resumen */
+  o.querySelectorAll(".sumc").forEach((sc,k)=>{ sc.setAttribute("role","button"); sc.tabIndex=0; sc.setAttribute("aria-label",ALB.cards[ids[k]].n);
+    const zoom=()=>{ const z=document.createElement("div"); z.className="sumz"; z.innerHTML=`<div class="sumz-c">${albCard(ids[k],{cls:"big"})}</div><p class="sumz-tx"><b>${esc(ALB.cards[ids[k]].n)}</b><span class="rt-${ALB.cards[ids[k]].r}">${rarName(ALB.cards[ids[k]].r)}</span></p>`;
+      o.appendChild(z); hap(6); const el=z.querySelector(".ac"); let t;
+      const shut=()=>{ if(z.classList.contains("out")) return; z.classList.add("out"); if(t) t.stop(); setTimeout(()=>z.remove(),220); };
+      t=albTilt(el,{max:18, idle:true, onTap:shut, onSwipe:shut}); z.addEventListener("click",e=>{ if(!e.target.closest(".ac")) shut(); }); };
+    sc.addEventListener("click", zoom); sc.addEventListener("keydown", e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); zoom(); } }); });
 }
 
 /* ---------- visor de carta ---------- */
