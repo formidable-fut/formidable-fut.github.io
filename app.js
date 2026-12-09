@@ -83,7 +83,7 @@ const I18N_EN = {
 "Escribe un jugador…":"Type a player…","Escribe un club…":"Type a club…","Escribe un equipo…":"Type a club…","Escribe una selección…":"Type a national team…","Sigue escribiendo… (":"Keep typing… (","Elige…":"Choose…","Elige un jugador":"Pick a player","Elige casilla":"Pick a slot","elige casilla":"pick a slot","elige uno":"pick one","Fact Checker":"Fact Checker","No lo sé · Fallo":"Don't know · Miss","Responde":"Answer","Pulsa tu nombre antes que nadie y escribe tu respuesta. Si fallas, no puedes volver a pulsar hasta que fallen los demás; si aciertas, sigues pudiendo pulsar. Gana quien más acierte.":"Tap your name before anyone else and type your answer. If you miss, you can't tap again until everyone else misses; if you're right, you can keep tapping. Most correct answers wins.",
 // pistas, atributos
 "Posición":"Position","Selección":"National team","Títulos":"Titles","Tarjetas rojas":"Red cards","Rojas en clubes":"Club red cards","tarjetas rojas en clubes":"red cards for clubs","asistencias en clubes":"assists for clubs","Todos tienen 6 o más rojas en clubes":"All have 6+ club red cards","Goles, partidos y selección: Wikipedia y prensa (otoño de 2026). Asistencias, rojas y goles por competición: Transfermarkt (oct. 2025), solo en clubes.":"Goals, appearances and caps: Wikipedia and press (autumn 2026). Assists, red cards and goals by competition: Transfermarkt (Oct 2025), clubs only.","Más veterano":"Older","En activo":"Active","en activo":"active","Sigue en activo":"Still active","Sigue en activo (sin equipo ahora mismo)":"Still active (currently without a club)","Retirado en":"Retired in","Nacido en":"Born in","nacido en":", born in",", nacido en":", born in","Debutó como profesional en":"Turned professional in","Jugó en":"Played for","No jugó en":"Didn't play for","Pasó por":"Played for","También jugó en":"Also played for","Clubes en los que ha jugado":"Clubs he played for","Clubes en su carrera":"Clubs in his career","Clubes en común":"Clubs in common","Ligas en común":"Leagues in common","Clubes confirmados:":"Confirmed clubs:","Ligas confirmadas:":"Confirmed leagues:","Nunca en":"Never at","Nunca en la":"Never in the","Volvió":"Came back","Nunca volvió":"Never came back","Volvió a un club":"Returned to a club",", y volvió a uno de ellos":", and returned to one of them","Un solo club en su carrera":"A one-club player","goles en su carrera":"career goals","goles con su selección":"international goals","goles en Champions":"Champions League goals","partidos en su carrera":"career appearances","partidos oficiales":"official appearances","asistencias en su carrera":"career assists","tarjetas rojas":"red cards","títulos":"titles","títulos en su carrera":"career titles","Se desbloquea si fallas":"Unlocks if you miss","Acertado en el intento":"Solved on attempt","Cada fallo desbloquea una pista nueva. Tienes 6 intentos.":"Each miss unlocks a new clue. You have 6 attempts.","Adivina el jugador. Cada fallo destapa más. Tienes 6 intentos.":"Guess the player. Each miss reveals more. You have 6 attempts.","Di un jugador y verás qué comparte con el secreto.":"Name a player and see what he shares with the secret one.","no. ▲ el secreto tiene más (o nació después), ▼ menos.":"no. ▲ the secret one has more (or was born later), ▼ less.","¿Quién es?":"Who is he?","¿Qué jugador es?":"Which player is it?","¿Qué equipo es?":"Which club is it?","¿Qué selección es?":"Which national team is it?","¡Era":"It was","Una solución posible:":"A possible answer:",". Una solución posible era:":". A possible answer was:","Valía, por ejemplo,":"For example,","Valían, por ejemplo:":"Valid answers included:","Por ejemplo, valía":"For example,","Faltaban, por ejemplo:":"Missing, for example:","Minas prohibidas:":"Forbidden mines:","Las casillas vacías muestran una respuesta posible.":"Empty squares show a possible answer.",
-"1 intento":"1 attempt","3 intentos":"3 attempts","9 intentos":"9 attempts","3 fallos":"3 misses","6 pistas":"6 clues","9 casillas":"9 squares","12 casillas":"12 slots","Un solo intento.":"Only one attempt.","Tres intentos.":"Three attempts.","Sin límite de fallos.":"No limit on misses.","Sin límite de intentos.":"No limit on attempts.","fallos restantes":"misses left","menos intentos":"fewer attempts","Cuenta el color base: celeste vale como azul. Tres intentos.":"Base colour counts: sky blue counts as blue. Three attempts.","Un solo color: di un equipo que se identifique":"One colour: name a club identified","solo con este color":"with this colour only","estos dos colores":"these two colours","como seña de identidad.":"as its trademark.","(como el Liverpool con el rojo).":"(like Liverpool with red).","Di un equipo que tenga":"Name a club with","Sin color único":"No single colour",
+"1 intento":"1 attempt","3 intentos":"3 attempts","9 intentos":"9 attempts","12 intentos":"12 attempts","(puedes fallar 3). Ganas si la completas.":"(you can miss 3). You win by completing it.","Reto diario: consigue una racha de":"Daily challenge: get a streak of","o más</b> para superarlo.":"or more</b> to beat it.","Necesitabas":"You needed","3 fallos":"3 misses","6 pistas":"6 clues","9 casillas":"9 squares","12 casillas":"12 slots","Un solo intento.":"Only one attempt.","Tres intentos.":"Three attempts.","Sin límite de fallos.":"No limit on misses.","Sin límite de intentos.":"No limit on attempts.","fallos restantes":"misses left","menos intentos":"fewer attempts","Cuenta el color base: celeste vale como azul. Tres intentos.":"Base colour counts: sky blue counts as blue. Three attempts.","Un solo color: di un equipo que se identifique":"One colour: name a club identified","solo con este color":"with this colour only","estos dos colores":"these two colours","como seña de identidad.":"as its trademark.","(como el Liverpool con el rojo).":"(like Liverpool with red).","Di un equipo que tenga":"Name a club with","Sin color único":"No single colour",
 "blanco":"white","negro":"black","rojo":"red","azul":"blue","celeste":"sky blue","amarillo":"yellow","verde":"green","granate":"maroon","morado":"purple","naranja":"orange","rosa":"pink","dorado":"gold",
 "Portero":"Goalkeeper","Defensa":"Defender","Centrocampista":"Midfielder","Delantero":"Forward",
 "Rellena cada casilla con un jugador que cumpla su fila":"Fill each square with a player who fits its row","su columna. No puedes repetir jugadores. Tienes":"its column. You can't repeat players. You have","para las 9 casillas.":"for the 9 squares.","Toca una casilla para rellenarla.":"Tap a square to fill it.","Esa casilla ya la ha rellenado":"That square was already filled by","Cinco de estos jugadores comparten algo. Toca al que":"Five of these players share something. Tap the one who","encaja. Un solo intento.":"fits. Only one attempt.","Di un jugador que haya jugado en estos":"Name a player who played for these","que haya jugado en estos dos clubes.":"who played for these two clubs.","Di un jugador de la":"Name a player from the","Di un jugador que haya coincidido con":"Name a player who played alongside","en algún club o en su selección (a la vez, no en épocas distintas).":"at a club or for the national team (at the same time, not in different eras).","No coincidió con":"Never played with","No coincidió con ninguno":"Played with neither","Jugó en ambos, pero no es de su misma nacionalidad":"Played for both, but isn't the same nationality","misma nacionalidad":"same nationality","Di los 5.":"Name all 5.","Si hay empate en el 5º puesto, vale cualquiera de ellos.":"If there's a tie for 5th place, any of them counts.","no está en el top 5":"isn't in the top 5","está empatado y ese puesto ya está":"is tied and that spot is already taken","está empatado, pero ese puesto ya lo tienes":"is tied, but you already have that spot","Todos sus goles: clubes + selección":"All his goals: clubs + national team","Goles con su selección":"International goals","Goles en Champions":"Champions League goals","Goles en Champions / Copa de Europa":"Champions League / European Cup goals","Goles en clubes alemanes":"Goals for German clubs","Goles en clubes españoles":"Goals for Spanish clubs","Goles en clubes franceses":"Goals for French clubs","Goles en clubes ingleses":"Goals for English clubs","Goles en clubes italianos":"Goals for Italian clubs","Goles en toda su trayectoria en clubes":"Goals across his whole club career","con su selección":"for his national team","en Champions":"in the Champions League","ligas fuera del top 5":"leagues outside the top 5","Cifra exacta":"Exact figure",
@@ -290,7 +290,7 @@ function kitSVG(id, cls){
     <text x="100" y="78" text-anchor="middle" class="kname" fill="${k.n}" ${k.name.length>8?`textLength="96" lengthAdjust="spacingAndGlyphs"`:""}>${k.name}</text>
     <text x="100" y="${nsize>60?160:148}" text-anchor="middle" class="knum" font-size="${nsize}" fill="${k.n}">${numStr}</text></svg>`;
 }
-const CARD_KIT = {"cartas": ["#0b6a60", "#fff", "Al mejor de 5"], "mote": ["#7a2479", "#fff", "1 intento"], "mm": ["#155a72", "#fff", "Racha"], "letra": ["#6b5100", "#fff", "Por turnos"], "pingpong": ["#176b40", "#fff", "Por turnos"], "mina": ["#2b2b2b", "#fff", "Por turnos"], "top5": ["#a3284f", "#fff", "3 fallos"], "qdm": ["#5a2f8f", "#fff", "30 s"], "trayectoria": ["#8a5a2b", "#fff", "3 fallos"], "companeros": ["#2f7d6d", "#fff", "3 intentos"], "conexion3": ["#13306b", "#fff", "3 equipos"], "compatriota": ["#c8322b", "#fff", "3 intentos"], "conexion": ["#13306b", "#fff", "3 intentos"], "reto-1000": ["#0e8c80", "#fff", "12 casillas"], "exacto": ["#0d6206", "#fff", "Cifra exacta"], "pistas": ["#e0457b", "#fff", "6 pistas"], "impostor": ["#141414", "#fff", "1 de 6"], "comparador": ["#2e83cf", "#fff", "Atributos"], "oculto": ["#4b2a7b", "#fff", "Letra a letra"], "cuadricula": ["#e8661c", "#fff", "9 casillas"], "colores": ["#7a1630", "#fff", "3 intentos"]};
+const CARD_KIT = {"cartas": ["#0b6a60", "#fff", "Al mejor de 5"], "mote": ["#7a2479", "#fff", "1 intento"], "mm": ["#155a72", "#fff", "Racha"], "letra": ["#6b5100", "#fff", "Por turnos"], "pingpong": ["#176b40", "#fff", "Por turnos"], "mina": ["#2b2b2b", "#fff", "Por turnos"], "top5": ["#a3284f", "#fff", "3 fallos"], "qdm": ["#5a2f8f", "#fff", "30 s"], "trayectoria": ["#8a5a2b", "#fff", "3 fallos"], "companeros": ["#2f7d6d", "#fff", "3 intentos"], "conexion3": ["#13306b", "#fff", "3 equipos"], "compatriota": ["#c8322b", "#fff", "3 intentos"], "conexion": ["#13306b", "#fff", "3 intentos"], "reto-1000": ["#0e8c80", "#fff", "12 casillas"], "exacto": ["#0d6206", "#fff", "Cifra exacta"], "pistas": ["#e0457b", "#fff", "6 pistas"], "impostor": ["#141414", "#fff", "1 de 6"], "comparador": ["#2e83cf", "#fff", "Atributos"], "oculto": ["#4b2a7b", "#fff", "Letra a letra"], "cuadricula": ["#e8661c", "#fff", "3 fallos"], "colores": ["#7a1630", "#fff", "3 intentos"]};
 const SUN='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="10" r="3.6"/><path d="M10 1.5v2.2M10 16.3v2.2M1.5 10h2.2M16.3 10h2.2M4 4l1.6 1.6M14.4 14.4 16 16M4 16l1.6-1.6M14.4 5.6 16 4"/></svg>';
 const MOON='<svg viewBox="0 0 20 20" fill="currentColor"><path d="M16.5 12.6A7 7 0 0 1 7.4 3.5a7 7 0 1 0 9.1 9.1z"/></svg>';
 const theme = () => document.documentElement.dataset.theme;
@@ -906,14 +906,15 @@ function mmSeq(n){
 function mm(){
   const id="mm", local=partyOn()&&PARTY.playing&&PARTY.order[PARTY.r]===id;
   const onl=typeof ONL!=="undefined"&&ONL&&ONL.kind==="mmr"&&(ONL.playing||!ONL.over);
-  const pls=local?PARTY.players:null, CAP=15;
+  const pls=local?PARTY.players:null, CAP=15, dly=!local&&!onl&&typeof dailyOnFor==="function"&&dailyOnFor(id), GOAL=5;
   let st;
   const start = () => { st={seq:mmSeq(onl?CAP:60), k:0, score:0, over:false, rev:null, alive:local?pls.map(()=>true):null, turn:local?Math.floor(Math.random()*pls.length):0}; };
   const rec = () => store.get("rec:mm",0);
   const card = (i, k, show) => `<div class="mmc"><div class="mn">${esc(P[i].n)}</div><div class="nat">${natTxt(P[i].nat)}</div><div class="mv">${show?P[i][k]:"?"}</div></div>`;
   const render = () => {
     const q=st.seq[st.k], rv=st.rev;
-    app.innerHTML = top("Mayor o menor", local?`Ronda <em>${PARTY.r+1}</em>/${PARTY.rounds}`:`Racha <em>${st.score}</em> · Récord ${rec()}`) + `
+    app.innerHTML = top("Mayor o menor", local?`Ronda <em>${PARTY.r+1}</em>/${PARTY.rounds}`:dly?`Racha <em>${st.score}</em>/${GOAL}`:`Racha <em>${st.score}</em> · Récord ${rec()}`) + `
+      ${dly?`<p class="rule">Reto diario: consigue una racha de <b>${GOAL} o más</b> para superarlo.</p>`:""}
       ${local?`<div class="chal">${pls.map((p,i)=>`<span class="${st.alive[i]?"":"out"} ${i===st.turn&&!st.over?"now":""}">${esc(p.n)}</span>`).join("")}</div>${st.over?"":`<div class="qstart">Turno de <b>${esc(pls[st.turn].n)}</b></div>`}`:""}
       <div class="mmq"><small>¿El segundo tiene más o menos…</small><b>${esc(q.t)}</b></div>
       <div class="mm">${card(q.a,q.k,true)}<span class="amp">vs</span>${card(q.b,q.k,!!rv||st.over)}</div>
@@ -924,7 +925,7 @@ function mm(){
     on("mas",()=>guess(1)); on("menos",()=>guess(-1)); on("next",()=>{ start(); render(); });
     on("mmend",()=>{ if(st.over) return; askEnd(()=>{ if(st.over) return; st.over=true; render(); PARTY.playing=false; award([]); const last=PARTY.r===PARTY.rounds-1;
       showSheet("bad", `<span class="sh-ic">✕</span><div class="sh-tx"><b>Nadie puntúa</b><small>Ronda terminada</small></div><button class="btn" id="shgo">${last?"Ver clasificación":"Siguiente ronda"}</button>`); document.getElementById("shgo").onclick=nextRound; armNext(); }); });
-    if(st.over&&!local) document.getElementById("res").innerHTML=resBox(st.score>0&&(st.cap||st.score>=rec()), st.cap?"¡Perfecto!":`Racha de ${st.score}`, "");
+    if(st.over&&!local) document.getElementById("res").innerHTML=dly?resBox(st.score>=GOAL, `Racha de ${st.score}`, st.score>=GOAL?"":`Necesitabas ${GOAL}.`):resBox(st.score>0&&(st.cap||st.score>=rec()), st.cap?"¡Perfecto!":`Racha de ${st.score}`, "");
     GAME={id, timeout(){ if(!st.over&&!st.rev) guess(0); }};
   };
   const guess = dir => {
@@ -941,7 +942,7 @@ function mm(){
       const fin = !ok || st.k>=st.seq.length;
       if(fin) st.k--; /* al terminar se queda a la vista la pregunta fallada (o la última), no la siguiente */
       if(onl && typeof onlSendProg==="function") onlSendProg({filled:st.score, left:0, done:fin});
-      if(fin){ st.over=true; st.cap=ok; render(); bumpStreak(id, ok); return; }
+      if(fin){ st.over=true; st.cap=ok; render(); bumpStreak(id, dly ? st.score>=GOAL : ok); return; }
       render();
     }, 1300);
   };
@@ -1143,18 +1144,33 @@ const LEVELS_1000 = [
   {t:3000, min:250, k:2, d:"Jugadores con 250+ goles. Cada turno eliges entre 2."},
   {t:4000, min:300, k:4, d:"Jugadores con 300+ goles. Cada turno eliges entre 4."}
 ];
+/* máximo de goles posible con estos turnos: asignación óptima (húngaro) turno→casilla,
+   donde cada turno aporta el mejor de sus candidatos para esa casilla */
+function retoBest(pool, k){
+  const n=SLOTS.length, w=[];
+  for(let g=0;g<n;g++){ const cs=pool.slice(g*k, g*k+k); w.push(SLOTS.map(s=>Math.max(0,...cs.map(i=>slotVal(P[i],s.k))))); }
+  const INF=1e9, u=Array(n+1).fill(0), v=Array(n+1).fill(0), p=Array(n+1).fill(0), way=Array(n+1).fill(0);
+  for(let i=1;i<=n;i++){ p[0]=i; let j0=0; const minv=Array(n+1).fill(INF), used=Array(n+1).fill(false);
+    do{ used[j0]=true; const i0=p[j0]; let d=INF, j1=0;
+      for(let j=1;j<=n;j++) if(!used[j]){ const c=-w[i0-1][j-1]-u[i0]-v[j]; if(c<minv[j]){ minv[j]=c; way[j]=j0; } if(minv[j]<d){ d=minv[j]; j1=j; } }
+      for(let j=0;j<=n;j++){ if(used[j]){ u[p[j]]+=d; v[j]-=d; } else minv[j]-=d; } j0=j1; } while(p[j0]!==0);
+    do{ const j1=way[j0]; p[j0]=p[j1]; j0=j1; } while(j0); }
+  let s=0; for(let j=1;j<=n;j++) s+=w[p[j]-1][j-1]; return s;
+}
 function reto(){
   const onl = typeof ONL!=="undefined" && !!ONL && ONL.kind==="reto" && ONL.game==="reto-1000" && (ONL.playing||!ONL.over);
-  let st, lv = onl ? ONL.retoLv : store.get("reto:lv", 0);
-  const fresh = () => { const L=LEVELS_1000[lv]; const pool=shuffle(P.map((p,i)=>i).filter(i=>P[i].g>=L.min));
+  const dly = !onl && typeof dailyOnFor==="function" && dailyOnFor("reto-1000");
+  let st, lv = onl ? ONL.retoLv : dly ? Math.floor(Math.random()*LEVELS_1000.length) : store.get("reto:lv", 0);
+  const fresh = () => { const L=LEVELS_1000[lv], base=P.map((p,i)=>i).filter(i=>P[i].g>=L.min); let pool;
+    for(let t=0;t<60;t++){ pool=shuffle(base); if(retoBest(pool, L.k)>=L.t*1.05) break; }
     return {L, pool, k:0, fill:SLOTS.map(()=>null), total:0, cand:null, sel:null}; };
   const deal = () => { st.cand = st.pool.splice(0, st.L.k); st.sel = st.L.k===1 ? st.cand[0] : null; };
   const render = anim => {
-    const L=st.L, id="reto-"+L.t, done = st.k>=SLOTS.length||st.gave, win = !st.gave&&st.total>=L.t;
+    const L=st.L, id=dly?"reto-1000":"reto-"+L.t, done = st.k>=SLOTS.length||st.gave, win = !st.gave&&st.total>=L.t;
     if(!done && !st.cand) deal();
     const started = st.k>0;
     app.innerHTML = top("Reto "+L.t, streakPill(id)) +
-      `${onl?"":`<div class="seg modeseg" role="group" aria-label="Objetivo">${LEVELS_1000.map((x,j)=>`<button class="${j===lv?"on":""}" data-lv="${j}">${x.t}</button>`).join("")}</div>`}
+      `${onl||dly?"":`<div class="seg modeseg" role="group" aria-label="Objetivo">${LEVELS_1000.map((x,j)=>`<button class="${j===lv?"on":""}" data-lv="${j}">${x.t}</button>`).join("")}</div>`}
       <p class="rule">${L.d} Pon cada jugador en una casilla (solo cuentan esos goles) y suma <b>${L.t}+</b>.</p>
       <div class="board rb"><div class="rtop">${!done&&L.k===1?(()=>{const c=P[st.sel];return `<div class="rp fresh"><div class="pname one" style="--full:${c.n.length}">${esc(c.n)}</div><div class="nat">${natTxt(c.nat)} · ${POS[c.pos]}</div></div>`;})():`<div class="rp"><p class="cap">${done?"Final":`Jugador ${st.k+1}/${SLOTS.length}: ${st.sel==null?"elige uno":"elige casilla"}`}</p></div>`}
         <div class="score"><span class="big" id="tot">${anim?anim.from:st.total}</span><span class="of">/${L.t}</span></div></div>
@@ -1165,7 +1181,7 @@ function reto(){
       <div class="opts" id="slots">${SLOTS.map((s,j)=>{ const f=st.fill[j];
         return f ? `<div class="opt sl sl-${s.k} filled${f.v>0?"":" zero"}${f.n?" new":""}">${slotSym(s.k)}<span class="st">${s.t}</span><b>${f.v}</b><small>${esc(P[f.i].n.split(" ").slice(-1)[0])}</small></div>`
           : `<button class="opt sl sl-${s.k}" data-j="${j}" ${done||st.sel==null?"disabled":""} title="${s.d}">${slotSym(s.k)}<span class="st">${s.t}</span></button>`; }).join("")}</div>
-      ${done&&!onl?`<div class="row" style="margin-top:14px"><button class="btn" id="again">Otra vez</button></div>`:""}${!done&&!onl?`<div class="row" style="margin-top:14px"><button class="btn surr" id="give">✕ Me rindo</button></div>`:""}`;
+      ${done&&!onl&&!dly?`<div class="row" style="margin-top:14px"><button class="btn" id="again">Otra vez</button></div>`:""}${!done&&!onl?`<div class="row" style="margin-top:14px"><button class="btn surr" id="give">✕ Me rindo</button></div>`:""}`;
     bindBack();
     app.querySelectorAll("[data-lv]").forEach(b=>b.onclick=()=>{ lv=+b.dataset.lv; store.set("reto:lv",lv); st=fresh(); render(); });
     app.querySelectorAll("#cand button").forEach(b=>b.onclick=()=>{ st.sel=+b.dataset.i; render(); });
@@ -1475,7 +1491,7 @@ function cuadKit(){
       const rowClubs = shuffle(bigClubs.filter(k=>!cols.some(c=>c.key==="c:"+k))).slice(0,3-nNat-nStat).map(mkClub);
       const rows = shuffle([...rowClubs, ...shuffle(bigNats).slice(0,nNat).map(mkNat), ...shuffle(STATS).slice(0,nStat)]);
       const ans = rows.map(r=>cols.map(c=>answers(r,c)));
-      if(ans.every(row=>row.every(a=>a.length>=2))) return {rows, cols, ans, cell:Array(9).fill(null), left:9, sel:null, done:false};
+      if(ans.every(row=>row.every(a=>a.length>=2))) return {rows, cols, ans, cell:Array(9).fill(null), left:12, sel:null, done:false};
     }
   };
   return {gen};
@@ -1487,7 +1503,7 @@ function cuadricula(){
   const render = () => {
     const filled = st.cell.filter(x=>x!=null).length;
     app.innerHTML = top("Cuadrícula 3x3", streakPill(id)) +
-      `<p class="rule">Rellena cada casilla con un jugador que cumpla su fila <b>y</b> su columna. No puedes repetir jugadores. Tienes <b>9 intentos</b> para las 9 casillas.</p>
+      `<p class="rule">Rellena cada casilla con un jugador que cumpla su fila <b>y</b> su columna. No puedes repetir jugadores. Tienes <b>12 intentos</b> para las 9 casillas (puedes fallar 3). Ganas si la completas.</p>
       <div class="xg">
         <div class="xh xc"><b>${st.done?filled+"/9":st.left}</b><small>${st.done?"aciertos":"intentos"}</small></div>
         ${st.cols.map(c=>`<div class="xh">${c.h}</div>`).join("")}
@@ -1676,13 +1692,14 @@ function legalPage(kind){
 }
 /* ---------- Reto diario: 5 minijuegos iguales para todos cada día ---------- */
 const DAILY_POOL = ["conexion","compatriota","mote","trayectoria","companeros","oculto","pistas","impostor","colores","comparador","top5","exacto"];
+const DAILY_POOL2 = DAILY_POOL.concat(["cuadricula","mm","reto-1000"]), DAILY_POOL2_FROM = "2026-12-10";
 const DAILY_START = "2026-11-01";
 const DAILY_KEEP = 3; // aciertos mínimos para mantener la racha
 const madridDate = (d=new Date()) => new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Madrid"}).format(d);
 const dayShift = (ds, n) => madridDate(new Date(Date.parse(ds+"T12:00:00Z")+n*864e5));
 const dayNum = ds => Math.round((Date.parse(ds+"T12:00:00Z")-Date.parse(DAILY_START+"T12:00:00Z"))/864e5)+1;
 const strHash = str => { let h=2166136261; for(const ch of str){ h^=ch.charCodeAt(0); h=Math.imul(h,16777619); } return h>>>0; };
-const makeDay = d => { const r=mulberry(strHash("ffut-dia-"+d)), pool=DAILY_POOL.slice();
+const makeDay = d => { const r=mulberry(strHash("ffut-dia-"+d)), pool=(d>=DAILY_POOL2_FROM?DAILY_POOL2:DAILY_POOL).slice();
   for(let i=pool.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [pool[i],pool[j]]=[pool[j],pool[i]]; }
   return {date:d, order:pool.slice(0,5), r:0, res:[], playing:false, done:false}; };
 let DAILY = store.get("daily", null), ARC = store.get("daily-arc", null), DTAB = "hoy", DLAST = null;
@@ -2042,7 +2059,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.17-a";
+const APP_V="05.17-b";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
@@ -2168,7 +2185,7 @@ function onlNextRound(r){
   ONL.round={r, game, kind:M.kind, prog:{}, out:new Set(ONL.players.map((p,i)=>p.ret?i:-1).filter(i=>i>=0)), over:false, att:{}};
   if(M.kind==="coop"||M.kind==="coopvs"){
     const n=ONL.players.filter((p,i)=>onlActive(i)).length;
-    ONL.coop={r, seed, grid:cuadGenSeeded(seed), cells:Array(9).fill(null), left:9+3*Math.max(0,n-1), sel:{}, msg:"", over:false};
+    ONL.coop={r, seed, grid:cuadGenSeeded(seed), cells:Array(9).fill(null), left:12+3*Math.max(0,n-1), sel:{}, msg:"", over:false};
     onlBroadcast({t:"round", r, rounds:ONL.cfg.rounds, game, seed, players:onlPublic()});
     onlBroadcast({t:"coop", c:onlCoopPub()});
     return;
