@@ -18,7 +18,7 @@ document.addEventListener("click", e=>{ if(e.target.closest("[data-kofi-soon]"))
 const kofiBtn = () => SITE.kofi ? `<a class="kofi-h" href="https://ko-fi.com/${encodeURIComponent(SITE.kofi)}" target="_blank" rel="noopener" aria-label="Invítame a un café en Ko-fi"><span aria-hidden="true">☕</span><b>Café</b></a>`
   : `<button type="button" class="kofi-h" data-kofi-soon aria-label="Invítame a un café (muy pronto)"><span aria-hidden="true">☕</span><b>Café</b></button>`;
 /* vista previa de anuncios: botón oculto "AD" del pie (solo cambia lo que ves tú en este dispositivo) */
-const adPrev = () => !SITE.adsClient && store.get("adprev", false);
+const adPrev = () => !SITE.adsClient && store.get("adprev", true);
 const AD_SIZES = {home:"320×100 / 300×250", daily:"300×250", end:"300×250", game:"320×50 / 320×100"};
 const adSlot = name => SITE.adsClient ? `<div class="ad" data-ad="${name}"><span class="adl">Publicidad</span></div>`
   : adPrev() ? `<div class="ad prev ad-${name}"><span class="adl">Publicidad</span><div class="adbox"><b>Anuncio</b><small>${AD_SIZES[name]||""}</small></div></div>` : "";
@@ -41,8 +41,8 @@ function adsFill(){
     try{ (window.adsbygoogle=window.adsbygoogle||[]).push({}); }catch(e){} });
 }
 function gFoot(){ let f=document.getElementById("gfoot"); if(!f){ f=document.createElement("footer"); f.id="gfoot"; f.className="sfoot gfoot"; app.after(f); }
-  f.innerHTML=`<nav><a href="#legal">Aviso legal</a><a href="#privacidad">Privacidad</a><a href="#cookies">Cookies</a>${langBtn()}<button class="ilim${store.get("ilim",false)?" on":""}" aria-hidden="true" tabindex="-1">ILIM</button><button class="ilim adt${store.get("adprev",false)?" on":""}" aria-hidden="true" tabindex="-1">AD</button></nav>${adSlot("game")}<p>© ${new Date().getFullYear()} ${esc(SITE.name)} · Juego no oficial</p><p class="src">Goles, partidos, selección, Champions y trayectorias: Wikipedia y Wikidata, actualizados cada semana (última: 9 dic. 2026). Asistencias y rojas: Transfermarkt (oct. 2025), solo retirados; títulos, solo en parte de la base.</p>`; }
-const siteFoot = () => `<footer class="sfoot">${kofiBox()}<nav><a href="#legal">Aviso legal</a><a href="#privacidad">Privacidad</a><a href="#cookies">Cookies</a>${langBtn()}<button class="ilim${store.get("ilim",false)?" on":""}" aria-hidden="true" tabindex="-1">ILIM</button><button class="ilim adt${store.get("adprev",false)?" on":""}" aria-hidden="true" tabindex="-1">AD</button></nav><p>© ${new Date().getFullYear()} ${esc(SITE.name)}. Juego no oficial, sin relación con clubes, ligas ni federaciones. Los nombres de futbolistas y clubes se usan solo como datos informativos.</p><p class="src">Goles, partidos, selección, Champions y trayectorias: Wikipedia y Wikidata, actualizados cada semana (última: 9 dic. 2026). Asistencias y rojas: Transfermarkt (oct. 2025), solo retirados; títulos, solo en parte de la base.</p></footer>`;
+  f.innerHTML=`<nav><a href="#legal">Aviso legal</a><a href="#privacidad">Privacidad</a><a href="#cookies">Cookies</a>${langBtn()}<button class="ilim${store.get("ilim",false)?" on":""}" aria-hidden="true" tabindex="-1">ILIM</button><button class="ilim adt${store.get("adprev",true)?" on":""}" aria-hidden="true" tabindex="-1">AD</button></nav>${adSlot("game")}<p>© ${new Date().getFullYear()} ${esc(SITE.name)} · Juego no oficial</p><p class="src">Goles, partidos, selección, Champions y trayectorias: Wikipedia y Wikidata, actualizados cada semana (última: 9 dic. 2026). Asistencias y rojas: Transfermarkt (oct. 2025), solo retirados; títulos, solo en parte de la base.</p>`; }
+const siteFoot = () => `<footer class="sfoot">${kofiBox()}<nav><a href="#legal">Aviso legal</a><a href="#privacidad">Privacidad</a><a href="#cookies">Cookies</a>${langBtn()}<button class="ilim${store.get("ilim",false)?" on":""}" aria-hidden="true" tabindex="-1">ILIM</button><button class="ilim adt${store.get("adprev",true)?" on":""}" aria-hidden="true" tabindex="-1">AD</button></nav><p>© ${new Date().getFullYear()} ${esc(SITE.name)}. Juego no oficial, sin relación con clubes, ligas ni federaciones. Los nombres de futbolistas y clubes se usan solo como datos informativos.</p><p class="src">Goles, partidos, selección, Champions y trayectorias: Wikipedia y Wikidata, actualizados cada semana (última: 9 dic. 2026). Asistencias y rojas: Transfermarkt (oct. 2025), solo retirados; títulos, solo en parte de la base.</p></footer>`;
 const ARRW = '<svg class="arw" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const FOTOS_LOCALES = {};
 const FOTO_API = { base: "", url: p => null };
@@ -2091,7 +2091,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.19-e";
+const APP_V="05.19-f";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
@@ -3369,7 +3369,7 @@ function albRewardPlay(){
   btn.onclick=()=>{ o.remove(); const s2=albS(); s2.rw = (s2.rw&&s2.rw.d===albDay()) ? {d:s2.rw.d, n:s2.rw.n+1} : {d:albDay(), n:1}; albSave(s2); albGrant(1, L("Anuncio visto","Ad watched")); if(location.hash.slice(1)==="album") albumPage(); };
 }
 document.addEventListener("click", e=>{ if(e.target.closest&&e.target.closest("#alrwbtn")) albRewardPlay();
-  const ad=e.target.closest&&e.target.closest(".ilim.adt"); if(!ad) return; const on=!store.get("adprev",false); store.set("adprev", on);
+  const ad=e.target.closest&&e.target.closest(".ilim.adt"); if(!ad) return; const on=!store.get("adprev",true); store.set("adprev", on);
   document.querySelectorAll(".ilim.adt").forEach(x=>x.classList.toggle("on", on)); onlToast(on?"Anuncios de prueba ✓":"Anuncios de prueba ✕"); route(); });
 function albTabPacks(s){
   const S=albSubs(), firsts=GAMES.filter(g=>s.first[g.id]).length, today=!!s.daily[albDay()];
