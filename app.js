@@ -2042,7 +2042,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.16-e";
+const APP_V="05.16-f";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
@@ -3080,10 +3080,10 @@ function albReveal(o, ids, isNew, close){
   const prime=()=>{ els.forEach((el,k)=>el.classList.toggle("topc",k===i)); const el=els[i]; if(!el) return; const r=ALB.cards[ids[i]].r;
     el.classList.add("pre-"+r); ct.textContent=`${i+1}/${ids.length}`; setMood("");
     cap.innerHTML=`<span class="dim">${RAR[r].o>=3?L("Algo brilla… toca para descubrirla","Something's shining… tap to reveal"):L("Toca para darle la vuelta","Tap to flip it")}</span>`; };
-  const reveal=(fromDrag)=>{ const el=els[i], r=ALB.cards[ids[i]].r, big=RAR[r].o>=3; busy=true;
-    const go=()=>{ el.classList.add("anim"); const tgt=fromDrag==="R"?"360deg":"0deg"; el.style.setProperty("--flip",tgt); el.classList.remove("charge");
-      setTimeout(()=>{ el.classList.remove("anim","flip"); el.style.removeProperty("--flip"); }, 950);
-      el.classList.add("shown"); busy=false;
+  const reveal=(fromDrag)=>{ const el=els[i]; if(!el||el.classList.contains("shown")) return; const r=ALB.cards[ids[i]].r, big=RAR[r].o>=3; busy=true;
+    const go=()=>{ const tgt=fromDrag==="R"?"360deg":"0deg"; el.classList.add("anim","shown"); el.classList.remove("flip","charge"); el.style.setProperty("--flip",tgt);
+      setTimeout(()=>{ el.classList.remove("anim"); el.style.removeProperty("--flip"); }, 650);
+      busy=false;
       hap(r==="leyenda"?[30,50,30,50,60]:r==="ultra"?[24,40,30]:r==="escudo"?[16,30,16]:r==="base"?8:14);
       if(RAR[r].o>=1){ burst.className="pko-burst b-"+r; void burst.offsetWidth; burst.classList.add("go"); }
       if(big){ setMood(r); albSparks(fx, r); }
@@ -3094,15 +3094,15 @@ function albReveal(o, ids, isNew, close){
     setTimeout(()=>{ el.remove(); busy=false; if(i>=els.length) return albSummary(o, ids, isNew, close); prime(); }, 360); };
   /* girar la carta arrastrando: sigue al dedo */
   els.forEach((el,k)=>{ let fl=null; tilts[k]=albTilt(el,{max:16,
-    onDrag:(p,dx,dy,d)=>{ if(k!==i||busy||!el.classList.contains("flip")) return false;
+    onDrag:(p,dx,dy,d)=>{ if(k!==i||busy||el.classList.contains("shown")) return false;
       if(!fl&&Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)) fl={w:p.w};
       if(!fl) return false; const pr=Math.min(1,Math.abs(dx)/(fl.w*.75)); fl.pr=pr; fl.s=dx<0?"L":"R";
       el.style.setProperty("--flip",(dx<0?180-pr*180:180+pr*180).toFixed(1)+"deg"); return true; },
     onUp:()=>{ if(!fl) return false; const f=fl; fl=null;
-      if(f.pr>.42){ reveal(f.s); } else { el.classList.add("anim"); el.style.setProperty("--flip","180deg"); setTimeout(()=>{ el.classList.remove("anim"); el.style.removeProperty("--flip"); },950); }
+      if(f.pr>.42){ reveal(f.s); } else { el.classList.add("anim"); el.style.setProperty("--flip","180deg"); setTimeout(()=>{ if(!el.classList.contains("shown")){ el.classList.remove("anim"); el.style.removeProperty("--flip"); } },650); }
       return true; },
-    onTap:()=>{ if(k!==i||busy) return; if(el.classList.contains("flip")) reveal(); else away(-1); },
-    onSwipe:d=>{ if(k!==i||busy) return; if(!el.classList.contains("flip")) away(d); } }); });
+    onTap:()=>{ if(k!==i||busy) return; if(!el.classList.contains("shown")) reveal(); else if(!el.classList.contains("anim")) away(-1); },
+    onSwipe:d=>{ if(k!==i||busy) return; if(el.classList.contains("shown")&&!el.classList.contains("anim")) away(d); } }); });
   prime();
 }
 
@@ -3133,7 +3133,7 @@ function albView(id){
       <div class="alv-nav"><button class="btn ghost" id="avp" aria-label="${L("Anterior","Previous")}" ${i?"":"disabled"}>←</button><span>${i+1}/${list.length}</span><button class="btn ghost avf${albFavs(s).includes(cid)?" on":""}" id="avf" aria-label="${L("Favorita","Favourite")}">★</button><button class="btn ghost" id="avn" aria-label="${L("Siguiente","Next")}" ${i<list.length-1?"":"disabled"}>→</button></div>`;
     o.querySelector(".pko-x").onclick=close;
     const el=o.querySelector(".ac"); el.tabIndex=0;
-    albTilt(el,{max:18, idle:true, onTap:()=>{ el.classList.add("anim"); setTimeout(()=>el.classList.remove("anim"), 950); el.classList.toggle("flip"); hap(6); }, onSwipe:d=>{ const j=i-d; if(j>=0&&j<list.length){ i=j; draw(); } }});
+    albTilt(el,{max:18, idle:true, onTap:()=>{ if(el.classList.contains("anim")) return; el.classList.add("anim"); setTimeout(()=>el.classList.remove("anim"), 650); el.classList.toggle("flip"); hap(6); }, onSwipe:d=>{ const j=i-d; if(j>=0&&j<list.length){ i=j; draw(); } }});
     o.querySelector("#avp").onclick=()=>{ if(i>0){ i--; draw(); } };
     o.querySelector("#avn").onclick=()=>{ if(i<list.length-1){ i++; draw(); } };
     o.querySelector("#avf").onclick=()=>{ const on=!albFavs(albS()).includes(cid); if(albFavSet(cid,on)){ hap(10); onlToast(on?L("Añadida a favoritas","Added to favourites"):L("Quitada de favoritas","Removed from favourites")); draw(); } };
