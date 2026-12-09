@@ -123,6 +123,7 @@ const trText = t => { const s=t.trim(); if(!s || !/[a-záéíóúñ]/i.test(s)) 
   let out=t; for(const [k,v] of TR.pieces){ if(out.includes(k)) out=out.split(k).join(v); }
   for(const [re,v] of TR_RULES) out=out.replace(re,v); return out; };
 const TR_RULES = [
+[/^Juega en (.+) desde (\d+)$/,"Plays for $1 since $2"],[/^Ahora juega en (.+) desde (\d+)$/,"Now plays for $1 since $2"],[/^Ha pasado por (\d+) clubes/,"Has played for $1 clubs"],[/^No ha jugado en /,"Never played for "],[/^Ha jugado en ambos, pero no es de su misma nacionalidad$/,"Played for both, but isn't the same nationality"],
   [/\bJugador (\d+) de (\d+)/g,"Player $1 of $2"],[/^Jugador (\d+)$/,"Player $1"],[/\bRonda (\d+) de (\d+)/g,"Round $1 of $2"],[/^(\d+) de (\d+)$/,"$1 of $2"],
   [/^Era (.+)$/,"It was $1"],[/Llevabas (\d+) de (\d+) goles\./,"You had $1 of $2 goals."],[/^Versión /,"Version "],[/\bde (\d{4}) a (\d{4})\b/g,"from $1 to $2"],[/\bde (\d{4}) a hoy\b/g,"from $1 to today"],
   [/\(con /g,"(with "],[/ en (?=the )/g," for "],[/ en $/," at "],[/\bRonda (\d+)/g,"Round $1"],[/ vale$/," is valid"],[/\bpuntos\b/g,"points"],[/\bpunto\b/g,"point"],[/\bSubasta\b/g,"Auction"],[/\bare de /g,"are from "],[/\bis de /g,"is from "],[/ en (?=[A-Z0-9])/g," at "],[/ (el|la|los|las) (?=[A-Z0-9])/g," "],[/(\S) y (?=\S)/g,"$1 & "],
@@ -395,8 +396,8 @@ function pairGame(mode){
     if(!ok){
       const miss=st.cs.filter(k=>!q.c.includes(k)).map(clubN);
       if(mode==="compatriota" && i===st.pi) why="Es el mismo jugador";
-      else if(miss.length) why="No jugó en "+miss.join(" ni en ");
-      else why="Jugó en ambos, pero no es de su misma nacionalidad";
+      else if(miss.length) why="No ha jugado en "+miss.join(" ni en ");
+      else why="Ha jugado en ambos, pero no es de su misma nacionalidad";
     }
     st.tries.push({i,ok,why});
     if(ok){ st.done=true; st.win=true; bumpStreak(id,true); }
@@ -1282,10 +1283,11 @@ function pistas(){
           p.nt?`${p.nt} goles con su selección`:`${p.pj} partidos oficiales`,
           t.length?(isActive(p)?(p.fa?`Sigue en activo (sin equipo ahora mismo)`:`Sigue en activo`):`Retirado en ${lastY(p)}`):`${p.pj} partidos oficiales`,
           t.length?`Debutó como profesional en ${debutY(p)}`:`Nacido en ${p.b}`,
-          nClubs(p)>=2?`Pasó por ${nClubs(p)} clubes${cameBack(p)?", y volvió a uno de ellos":""}`:`Un solo club en su carrera`
+          nClubs(p)>=2?`${isActive(p)?"Ha pasado":"Pasó"} por ${nClubs(p)} clubes${cameBack(p)?", y volvió a uno de ellos":""}`:`Un solo club en su carrera`
         ]).slice(0,2);
-        const club1 = stints[0]?`Jugó en ${esc(clubN(stints[0][0]))} ${yrs(stints[0])}`:`Jugó en ${esc(clubN(p.c[0]))}`;
-        const club2 = stints[1]?`También jugó en ${esc(clubN(stints[1][0]))} ${yrs(stints[1])}`:(p.c[1]?`También jugó en ${esc(clubN(p.c[1]))}`:`${POS[p.pos]}, nacido en ${p.b}`);
+        const cur = s => s[2]==null;
+        const club1 = stints[0]?(cur(stints[0])?`Juega en ${esc(clubN(stints[0][0]))} desde ${stints[0][1]}`:`Jugó en ${esc(clubN(stints[0][0]))} ${yrs(stints[0])}`):`Jugó en ${esc(clubN(p.c[0]))}`;
+        const club2 = stints[1]?(cur(stints[1])?`Ahora juega en ${esc(clubN(stints[1][0]))} desde ${stints[1][1]}`:`También jugó en ${esc(clubN(stints[1][0]))} ${yrs(stints[1])}`):(p.c[1]?`También jugó en ${esc(clubN(p.c[1]))}`:`${POS[p.pos]}, nacido en ${p.b}`);
         st.list=[vague[0], club1, vague[1], `${POS[p.pos]}, nacido en ${p.b}`, club2, `Nacionalidad: ${natTxt(p.nat)} · ha jugado en ${ls.map(esc).join(", ")||"ligas fuera del top 5"}`];
       }
       const list=st.list;
@@ -2040,7 +2042,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.15-c";
+const APP_V="05.15-e";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
