@@ -1154,9 +1154,7 @@ body.pkon{overflow:hidden}
 body.pkon:has(> .pko:not(.alv)) #app{animation:bgOff 0s .32s forwards}
 /* visor de carta: fondo opaco desde el primer fotograma y la página de detrás fuera de inmediato */
 body.pkon:has(> .alv) #app{visibility:hidden;content-visibility:hidden}
-.pko.alv{animation:none}.pko.alv .pko-st{animation:alvIn .26s ease-out both}
-@keyframes alvIn{from{transform:scale(.94) translateY(8px)}}
-.alv .ac:not(.bk) .ac-b{display:none}
+.pko.alv{animation:none}
 @keyframes bgOff{to{visibility:hidden}}
 .hdlg{display:inline-flex;align-items:flex-end;gap:.12em}.hdlg .fball{width:.34em;height:.34em;margin-bottom:.16em;flex:none}
 .pko{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:max(20px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom));background:radial-gradient(110% 70% at 50% 38%,#26282e 0%,#121316 55%,#08090a 100%);color:#f3f1eb;animation:pkoin .3s ease both}

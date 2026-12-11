@@ -2133,7 +2133,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.20-p";
+const APP_V="05.20-s";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
@@ -2935,6 +2935,8 @@ function albS(){
   let s=store.get("album",null);
   if(!s||typeof s!=="object"){ s={own:{}, neu:{}, packs:2, first:{}, daily:{}, sub:null, kofi:false, trade:{}, redeem:[], v:1}; store.set("album",s); }
   s.own=s.own||{}; s.neu=s.neu||{}; s.first=s.first||{}; s.daily=s.daily||{}; s.trade=s.trade||{}; s.redeem=s.redeem||[];
+  /* regalo único: la carta nueva «Reto diario» para quien ya tenía álbum empezado */
+  if(!s.g1){ s.g1=1; if(Object.keys(s.own).length&&!s.own["f-diario"]){ s.own["f-diario"]=1; s.neu["f-diario"]=1; } store.set("album",s); }
   return s;
 }
 const albSave = s => store.set("album", s);
@@ -3338,9 +3340,7 @@ function albView(id, only){
       <div class="alv-nav"><button class="btn ghost" id="avp" aria-label="${L("Anterior","Previous")}" ${i?"":"disabled"}>←</button><span>${i+1}/${list.length}</span><button class="btn ghost avf${albFavs(s).includes(cid)?" on":""}" id="avf" aria-label="${L("Favorita","Favourite")}">★</button><button class="btn ghost" id="avn" aria-label="${L("Siguiente","Next")}" ${i<list.length-1?"":"disabled"}>→</button></div>`;
     o.querySelector(".pko-x").onclick=close;
     const el=o.querySelector(".ac"); el.tabIndex=0;
-    el.classList.remove("flip"); const cc=albCtl(el,{max:14, idle:false, onTap:()=>{ el.classList.add("bk"); cc.flipTo(cc.flip<90?180:360); hap(6); }, onSwipe:d=>{ const j=i-d; if(j>=0&&j<list.length){ i=j; draw(); } }}); cc.lite(first?650:350); first=false;
-    /* arranque quieto: el móvil dibuja la carta una vez y luego empieza el vaivén; el reverso se prepara después */
-    setTimeout(()=>{ if(el.isConnected) el.classList.add("bk"); }, 900); setTimeout(()=>{ if(el.isConnected) cc.idle(true); }, 1300);
+    el.classList.remove("flip"); const cc=albCtl(el,{max:14, idle:true, onTap:()=>{ cc.flipTo(cc.flip<90?180:360); hap(6); }, onSwipe:d=>{ const j=i-d; if(j>=0&&j<list.length){ i=j; draw(); } }}); first=false;
     o.querySelector("#avp").onclick=()=>{ if(i>0){ i--; draw(); } };
     o.querySelector("#avn").onclick=()=>{ if(i<list.length-1){ i++; draw(); } };
     o.querySelector("#avf").onclick=()=>{ const on=!albFavs(albS()).includes(cid); if(albFavSet(cid,on)){ hap(10); onlToast(on?L("Añadida a favoritas","Added to favourites"):L("Quitada de favoritas","Removed from favourites")); draw(); } };
