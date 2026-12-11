@@ -670,28 +670,47 @@ let T5Q = null;
 const t5Queue = () => { if(T5Q) return T5Q; const low=t=>t.t.toLowerCase();
   const fresh=T5.filter(t=>!T5_SEEN.includes(low(t))); let h=20261211;
   for(let j=fresh.length-1;j>0;j--){ h=(h*1103515245+12345)>>>0; const x=h%(j+1); [fresh[j],fresh[x]]=[fresh[x],fresh[j]]; }
+  /* el tema del primer día de la rotación (11/12/2026) se queda fijo aunque se añadan temas */
+  const fi=fresh.findIndex(t=>low(t)==="máximos goleadores con su selección"); if(fi>0) fresh.unshift(fresh.splice(fi,1)[0]);
   return T5Q = fresh.concat(T5_SEEN.map(s=>T5.find(t=>low(t)===s)).filter(Boolean)); };
 const T5 = [
-  {t:"Máximos goleadores de la historia", ty:"p", l:[["Cristiano Ronaldo",985],["Lionel Messi",937],["Josef Bican",805],["Romário",772],["Pelé",767],["Ferenc Puskás",746],["Gerd Müller",735]]},
-  {t:"Máximos goleadores de la Champions", ty:"p", l:[["Cristiano Ronaldo",140],["Lionel Messi",129],["Robert Lewandowski",110],["Karim Benzema",90],["Kylian Mbappé",73],["Raúl González",71],["Ruud van Nistelrooy",56]]},
+  {t:"Máximos goleadores de la historia", ty:"p", l:[["Cristiano Ronaldo",988],["Lionel Messi",930],["Josef Bican",805],["Romário",772],["Pelé",767],["Ferenc Puskás",746],["Gerd Müller",735]]},
+  {t:"Máximos goleadores de la Champions", ty:"p", l:[["Cristiano Ronaldo",140],["Lionel Messi",129],["Robert Lewandowski",109],["Karim Benzema",90],["Kylian Mbappé",76],["Raúl González",71],["Ruud van Nistelrooy",56]]},
   {t:"Jugadores con más Balones de Oro", ty:"p", l:[["Lionel Messi",8],["Cristiano Ronaldo",5],["Michel Platini",3],["Johan Cruyff",3],["Marco van Basten",3],["Alfredo Di Stéfano",2],["Franz Beckenbauer",2],["Kevin Keegan",2],["Karl-Heinz Rummenigge",2],["Ronaldo Nazário",2]]},
-  {t:"Máximos goleadores con su selección", ty:"p", l:[["Cristiano Ronaldo",146],["Lionel Messi",116],["Ali Daei",108],["Sunil Chhetri",95],["Mokhtar Dahari",89],["Ali Mabkhout",85]]},
+  {t:"Máximos goleadores con su selección", ty:"p", l:[["Cristiano Ronaldo",146],["Lionel Messi",126],["Ali Daei",108],["Sunil Chhetri",95],["Mokhtar Dahari",89],["Ali Mabkhout",85]]},
   {t:"Máximos goleadores de la historia del Real Madrid", ty:"p", l:[["Cristiano Ronaldo",450],["Karim Benzema",354],["Raúl González",323],["Alfredo Di Stéfano",308],["Santillana",290],["Ferenc Puskás",242]]},
   {t:"Máximos goleadores de la historia del Barça", ty:"p", l:[["Lionel Messi",672],["César Rodríguez",232],["Luis Suárez",198],["László Kubala",194],["Josep Samitier",184],["Rivaldo",130]]},
-  {t:"Máximos goleadores de la historia de LaLiga", ty:"p", l:[["Lionel Messi",474],["Cristiano Ronaldo",311],["Telmo Zarra",251],["Hugo Sánchez",234],["Raúl González",228],["Alfredo Di Stéfano",227]]},
+  {t:"Máximos goleadores de la historia de LaLiga", ty:"p", l:[["Lionel Messi",474],["Cristiano Ronaldo",311],["Telmo Zarra",251],["Karim Benzema",238],["Hugo Sánchez",234],["Raúl González",228]]},
   {t:"Máximos goleadores de la historia de la Serie A", ty:"p", l:[["Silvio Piola",274],["Francesco Totti",250],["Gunnar Nordahl",225],["Giuseppe Meazza",216],["José Altafini",216],["Antonio Di Natale",209]]},
   {t:"Máximos goleadores de la historia de la Bundesliga", ty:"p", l:[["Gerd Müller",365],["Robert Lewandowski",312],["Klaus Fischer",268],["Jupp Heynckes",220],["Manfred Burgsmüller",213]]},
   {t:"Jugadores con más Champions ganadas", ty:"p", l:[["Paco Gento",6],["Luka Modrić",6],["Toni Kroos",6],["Dani Carvajal",6],["Nacho Fernández",6],["Paolo Maldini",5],["Cristiano Ronaldo",5]]},
   {t:"Clubes con más Champions / Copas de Europa", ty:"c", l:[["rma",15],["mil",7],["bay",6],["liv",6],["fcb",5],["aja",4],["int",3],["mun",3]]},
   {t:"Clubes con más Europa League / Copas de la UEFA", ty:"c", l:[["sev",7],["int",3],["liv",3],["juv",3],["atm",3],["tot",3],["por",2],["che",2]]},
-  {t:"Clubes con más Ligas españolas", ty:"c", l:[["rma",36],["fcb",28],["atm",11],["ath",8],["val",6],["rso",2]]},
-  {t:"Clubes con más Ligas inglesas", ty:"c", l:[["mun",20],["liv",20],["ars",13],["mci",10],["eve",9],["avl",7]]},
-  {t:"Clubes con más Ligas italianas (Scudettos)", ty:"c", l:[["juv",36],["int",20],["mil",19],["gen",9],["tor",7],["bol",7],["Pro Vercelli",7],["nap",4]]},
-  {t:"Clubes con más títulos de campeón de Alemania", ty:"c", l:[["bay",34],["Núremberg",9],["bvb",8],["s04",7],["ham",6],["bmg",5]]},
-  {t:"Selecciones con más Mundiales", ty:"n", l:[["BRA",5],["GER",4],["ITA",4],["ARG",3],["FRA",2],["URU",2],["ENG",1],["ESP",1]]},
+  {t:"Clubes con más Ligas españolas", ty:"c", l:[["rma",36],["fcb",29],["atm",11],["ath",8],["val",6],["rso",2]]},
+  {t:"Clubes con más Ligas inglesas", ty:"c", l:[["mun",20],["liv",20],["ars",14],["mci",10],["eve",9],["avl",7]]},
+  {t:"Clubes con más Ligas italianas (Scudettos)", ty:"c", l:[["juv",36],["int",21],["mil",19],["gen",9],["tor",7],["bol",7],["Pro Vercelli",7],["nap",4]]},
+  {t:"Clubes con más títulos de campeón de Alemania", ty:"c", l:[["bay",35],["Núremberg",9],["bvb",8],["s04",7],["ham",6],["bmg",5]]},
+  {t:"Selecciones con más Mundiales", ty:"n", l:[["BRA",5],["GER",4],["ITA",4],["ARG",3],["FRA",2],["URU",2],["ESP",2],["ENG",1]]},
   {t:"Selecciones con más Eurocopas", ty:"n", l:[["ESP",4],["GER",3],["ITA",2],["FRA",2],["URS",1],["TCH",1],["NED",1],["DEN",1],["GRE",1],["POR",1]]},
   {t:"Selecciones con más Copas América", ty:"n", l:[["ARG",16],["URU",15],["BRA",9],["PAR",2],["CHI",2],["PER",2],["COL",1],["BOL",1]]},
-  {t:"Selecciones con más Copas África", ty:"n", l:[["EGY",7],["CMR",5],["GHA",4],["NGA",3],["CIV",3],["ALG",2],["COD",2]]}
+  {t:"Máximos goleadores de los Mundiales", ty:"p", l:[["Kylian Mbappé",22],["Lionel Messi",21],["Miroslav Klose",16],["Ronaldo Nazário",15],["Gerd Müller",14],["Harry Kane",14],["Just Fontaine",13]]},
+  {t:"Máximos goleadores de la Eurocopa", ty:"p", l:[["Cristiano Ronaldo",14],["Michel Platini",9],["Antoine Griezmann",7],["Alan Shearer",7],["Harry Kane",7]]},
+  {t:"Máximos goleadores de la historia de la Premier League", ty:"p", l:[["Alan Shearer",260],["Harry Kane",213],["Wayne Rooney",208],["Mohamed Salah",193],["Andy Cole",187],["Sergio Agüero",184]]},
+  {t:"Máximos goleadores de la historia del Liverpool", ty:"p", l:[["Ian Rush",346],["Roger Hunt",285],["Mohamed Salah",257],["Gordon Hodgson",241],["Billy Liddell",228]]},
+  {t:"Máximos goleadores de la historia del Manchester United", ty:"p", l:[["Wayne Rooney",253],["Bobby Charlton",249],["Denis Law",237],["Jack Rowley",211],["George Best",179],["Dennis Viollet",179]]},
+  {t:"Máximos goleadores de la historia del Arsenal", ty:"p", l:[["Thierry Henry",228],["Ian Wright",185],["Cliff Bastin",178],["John Radford",149],["Ted Drake",139],["Jimmy Brain",139]]},
+  {t:"Máximos goleadores de la historia de la Juventus", ty:"p", l:[["Alessandro Del Piero",290],["Giampiero Boniperti",182],["David Trezeguet",171],["Omar Sívori",167],["Felice Borel",157]]},
+  {t:"Máximos goleadores de la historia del Milan", ty:"p", l:[["Gunnar Nordahl",221],["Andriy Shevchenko",175],["Gianni Rivera",164],["José Altafini",161],["Filippo Inzaghi",126],["Marco van Basten",125]]},
+  {t:"Máximos goleadores de la historia del PSG", ty:"p", l:[["Kylian Mbappé",256],["Edinson Cavani",200],["Zlatan Ibrahimović",156],["Neymar",118],["Pauleta",109]]},
+  {t:"Entrenadores con más Champions", ty:"p", l:[["Carlo Ancelotti",5],["Pep Guardiola",3],["Zinedine Zidane",3],["Bob Paisley",3],["Luis Enrique",3]]},
+  {t:"Clubes con más Copas del Rey", ty:"c", l:[["fcb",32],["ath",24],["rma",20],["atm",10],["val",8],["zar",6],["sev",5]]},
+  {t:"Clubes con más Ligas francesas", ty:"c", l:[["psg",14],["sai",10],["om",9],["nan",8],["mon",8],["oly",7]]},
+  {t:"Clubes con más Ligas portuguesas", ty:"c", l:[["ben",38],["por",31],["scp",21],["Belenenses",1],["Boavista",1]]},
+  {t:"Clubes con más Ligas neerlandesas", ty:"c", l:[["aja",36],["psv",27],["fey",16],["HVV",10],["Sparta Rotterdam",6]]},
+  {t:"Clubes con más Copas Libertadores", ty:"c", l:[["Independiente",7],["boc",6],["Peñarol",5],["riv",4],["Estudiantes",4],["fla",4],["pal_br",4]]},
+  {t:"Clubes con más Supercopas de Europa", ty:"c", l:[["rma",6],["fcb",5],["mil",5],["liv",4],["atm",3]]},
+  {t:"Selecciones con más Copas Asiáticas", ty:"n", l:[["JPN",4],["KSA",3],["IRN",3],["QAT",2],["KOR",2]]},
+  {t:"Selecciones con más Copas África", ty:"n", l:[["EGY",7],["CMR",5],["GHA",4],["NGA",3],["CIV",3],["ALG",2],["COD",2],["MAR",2]]}
 ];
 const T5_PEOPLE = [...new Set(T5.filter(x=>x.ty==="p").flatMap(x=>x.l.map(y=>y[0])))];
 /* tema listo para jugar: ok(v) dice si v está en el top (con empates) y a qué fila de la lista corresponde */
@@ -2113,7 +2132,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.20-c";
+const APP_V="05.20-d";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
