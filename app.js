@@ -314,8 +314,13 @@ const CARD_KIT = {"pistas-nicho": ["#2e3a8c", "#fff", "Todos los jugadores"], "c
 const SUN='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="10" r="3.6"/><path d="M10 1.5v2.2M10 16.3v2.2M1.5 10h2.2M16.3 10h2.2M4 4l1.6 1.6M14.4 14.4 16 16M4 16l1.6-1.6M14.4 5.6 16 4"/></svg>';
 const MOON='<svg viewBox="0 0 20 20" fill="currentColor"><path d="M16.5 12.6A7 7 0 0 1 7.4 3.5a7 7 0 1 0 9.1 9.1z"/></svg>';
 const theme = () => document.documentElement.dataset.theme;
-const modeBtn = () => `<button class="mode" id="mode" aria-label="Cambiar modo día/noche">${theme()==="dark"?SUN+"Día":MOON+"Noche"}</button>`;
-document.addEventListener("click", e => { const m=e.target.closest&&e.target.closest("#tomp,#tomix"); if(m){ const t=document.getElementById(m.id==="tomix"?"mixta":"amigos"); if(t) t.scrollIntoView({behavior:"smooth",block:"start"}); return; } const b=e.target.closest&&e.target.closest("#mode"); if(!b) return; const t=theme()==="dark"?"light":"dark"; document.documentElement.dataset.theme=t; store.set("theme",t); b.outerHTML=modeBtn(); });
+/* modo dorado: se desbloquea al completar el álbum (o con ILIM puesto, para pruebas) */
+const goldOK = () => !!store.get("oroOK",false) || !!store.get("ilim",false);
+const nextTheme = t => t==="light" ? "dark" : t==="dark" ? (goldOK()?"oro":"light") : "light";
+const BALLI = '<i class="fball" aria-hidden="true"></i>';
+const modeBtn = () => { const n=nextTheme(theme()); return `<button class="mode" id="mode" aria-label="Cambiar modo">${n==="dark"?MOON+"Noche":n==="oro"?BALLI+"Oro":SUN+"Día"}</button>`; };
+if(theme()==="oro" && !goldOK()){ document.documentElement.dataset.theme="light"; store.set("theme","light"); }
+document.addEventListener("click", e => { const m=e.target.closest&&e.target.closest("#tomp,#tomix"); if(m){ const t=document.getElementById(m.id==="tomix"?"mixta":"amigos"); if(t) t.scrollIntoView({behavior:"smooth",block:"start"}); return; } const b=e.target.closest&&e.target.closest("#mode"); if(!b) return; const t=nextTheme(theme()); document.documentElement.dataset.theme=t; store.set("theme",t); b.outerHTML=modeBtn(); });
 function home(){
   const arr='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const card=(g,k)=>{ const [cb,cf,tg]=CARD_KIT[g.id], st=store.get("streak:"+g.id,0);
@@ -2133,7 +2138,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.21-b";
+const APP_V="05.22";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
@@ -2943,8 +2948,11 @@ const albSave = s => store.set("album", s);
 const albIlim = () => !!store.get("ilim", false);
 const albN = s => albIlim() ? 99 : s.packs;
 document.addEventListener("click", e=>{ const b=e.target.closest&&e.target.closest(".ilim:not(.adt)"); if(!b) return; const on=!albIlim(); store.set("ilim", on);
-  if(on&&ALB){ const s=albS(); Object.keys(RAR).forEach(r=>{ const id=ALB.ids.find(x=>ALB.cards[x].r===r&&!(s.own[x]>0))||ALB.ids.find(x=>ALB.cards[x].r===r); if(id&&!(s.own[id]>0)){ s.own[id]=1; s.neu[id]=1; } }); albSave(s); } document.querySelectorAll(".ilim:not(.adt)").forEach(x=>x.classList.toggle("on", on)); onlToast(on?"ILIM ✓":"ILIM ✕"); if(location.hash.slice(1)==="album") albumPage(); else if(!location.hash.slice(1)) route(); });
+  if(on&&ALB){ const s=albS(); Object.keys(RAR).forEach(r=>{ const id=ALB.ids.find(x=>ALB.cards[x].r===r&&!(s.own[x]>0))||ALB.ids.find(x=>ALB.cards[x].r===r); if(id&&!(s.own[id]>0)){ s.own[id]=1; s.neu[id]=1; } }); albSave(s); } document.querySelectorAll(".ilim:not(.adt)").forEach(x=>x.classList.toggle("on", on)); onlToast(on?"ILIM ✓":"ILIM ✕");
+  if(!on && document.documentElement.dataset.theme==="oro" && !store.get("oroOK",false)){ document.documentElement.dataset.theme="light"; store.set("theme","light"); }
+  { const mb=document.getElementById("mode"); if(mb) mb.outerHTML=modeBtn(); } if(location.hash.slice(1)==="album") albumPage(); else if(!location.hash.slice(1)) route(); });
 const albOwned = s => ALB ? ALB.ids.filter(id=>s.own[id]>0).length : 0;
+const albGoldCheck = s => { if(ALB && albOwned(s)>=ALB.ids.length && !store.get("oroOK",false)){ store.set("oroOK",true); onlToast(L("¡Álbum completo! Modo dorado desbloqueado","Album complete! Gold mode unlocked")); const mb=document.getElementById("mode"); if(mb) mb.outerHTML=modeBtn(); } };
 const albDupes = s => ALB ? ALB.ids.filter(id=>s.own[id]>1) : [];
 
 const PACK_MINI = '<svg class="pkmini" viewBox="0 0 24 32" aria-hidden="true"><rect x="2" y="1" width="20" height="30" rx="2.5"/><path d="M2 6.5h20M2 25.5h20" /><circle cx="12" cy="16" r="4.2"/></svg>';
@@ -3391,7 +3399,7 @@ const albCol = () => { const v=store.get("alcol",[]); return Array.isArray(v)?v:
 const albColSet = (id,on) => { const v=albCol().filter(x=>x!==id); if(on) v.push(id); store.set("alcol",v); };
 function albTabAlbum(s){
   const own=albOwned(s), tot=ALB.ids.length, pct=tot?Math.round(own*100/tot):0, dup=albDupes(s).reduce((a,id)=>a+s.own[id]-1,0);
-  return `${albFavRow(s)}<div class="alpro"><div><b>${own}<span>/${tot}</span></b><small>${pct}% ${L("completado","complete")}${dup?` · ${dup} ${L(dup>1?"repetidas":"repetida",dup>1?"duplicates":"duplicate")}`:""}</small></div><div class="bar"><i style="width:${pct}%"></i></div></div>
+  return `${albFavRow(s)}<div class="alpro"><div><b>${own}<span>/${tot}</span></b><small>${pct}% ${L("completado","complete")}${dup?` · ${dup} ${L(dup>1?"repetidas":"repetida",dup>1?"duplicates":"duplicate")}`:""}</small></div><div class="bar"><i style="width:${pct}%"></i></div><p class="algold"><i class="fball" aria-hidden="true"></i>${(store.get("oroOK",false)||own>=tot)?L("Modo dorado desbloqueado: cámbialo con el botón de Día/Noche","Gold mode unlocked: switch it with the Day/Night button"):L("Complétalo y desbloquea el modo dorado","Complete it to unlock gold mode")}</p></div>
   <nav class="alchips" aria-label="${L("Secciones","Sections")}">${ALB.secs.map(sec=>{ const o=sec.cards.filter(id=>s.own[id]>0).length; return `<a href="#album" data-sec="${esc(sec.id)}" class="alchip${o===sec.cards.length?" full":""}"><span class="dot" style="--c1:${esc(sec.c1)};--c2:${esc(sec.c2)}"></span>${esc(sec.n)}<em>${o}/${sec.cards.length}</em></a>`; }).join("")}</nav>
   ${ALB.secs.map(sec=>{ const o=sec.cards.filter(id=>s.own[id]>0).length;
     const cl=albCol().includes(sec.id);
@@ -3498,7 +3506,7 @@ function albBindTrade(){
 }
 function albumPage(){
   if(!ALB){ app.innerHTML=top(L("Álbum","Album"))+`<p class="load">${L("Cargando…","Loading…")}</p>`; bindBack(); return; }
-  const s=albS(), own=albOwned(s);
+  const s=albS(), own=albOwned(s); setTimeout(()=>albGoldCheck(s), 0);
   const tabs=[["album",L("Álbum","Album")],["sobres",L("Sobres","Packs")+(albN(s)?` <em class="tn">${albN(s)}</em>`:"")],["cambio",L("Intercambio","Swap")]];
   app.innerHTML = top(L("Álbum","Album"), `<em>${own}</em>/${ALB.ids.length}`) + `
     <div class="seg altabs">${tabs.map(([k,t])=>`<button data-tab="${k}" class="${ATAB===k?"on":""}">${t}</button>`).join("")}</div>
@@ -3521,7 +3529,7 @@ function albumPage(){
 /* ---------- portada ---------- */
 function albHome(){
   if(!ALB) return "";
-  const s=albS(), own=albOwned(s), tot=ALB.ids.length;
+  const s=albS(), own=albOwned(s), tot=ALB.ids.length; setTimeout(()=>albGoldCheck(s), 0);
   const pick=["f-balon","f-logo","f-album"];
   return `<a class="alhome" href="#album"><span class="tx"><span class="k">${L("Álbum","Album")} · ${own}/${tot}</span><b>${L("Colecciona cartas","Collect cards")}</b><small>${albN(s)?`<em class="pkc">${PACK_MINI}${albN(s)} ${albN(s)>1?L("sobres por abrir","packs to open"):L("sobre por abrir","pack to open")}</em>`:L("Gana sobres jugando cada día","Earn packs by playing every day")}</small></span>
     <span class="fan" aria-hidden="true">${pick.map((id,k)=>`<span class="fc f${k}">${albCard(id,{cls:"sm"})}</span>`).join("")}</span></a>`;

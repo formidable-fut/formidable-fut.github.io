@@ -459,6 +459,13 @@ button.xcell:hover{box-shadow:inset 0 0 0 1.5px var(--ink)}
 :root[data-theme=dark]{color-scheme:dark;--bg:#111214;--card:#1d1e21;--ink:#f3f1eb;--mute:#9c998f;--line:rgba(255,255,255,.12);--soft:#28292d;
 --ok:#4fd27a;--ok-bg:rgba(79,210,122,.16);--bad:#ff6b5b;--bad-bg:rgba(255,107,91,.16);--near:#f2c14e;--near-bg:rgba(242,193,78,.16)}
 :root[data-theme=dark] .gc{box-shadow:0 10px 22px -14px rgba(0,0,0,.9)}
+/* modo dorado (premio por completar el álbum): todo como las cartas estrella */
+:root[data-theme=oro]{color-scheme:light;--bg:#e4b852;--card:#fbefc8;--ink:#2a1a03;--mute:#6b4c12;--line:rgba(74,48,6,.2);--soft:#f2d995;
+--green:#6b480f;--gold:#8a5d0c;--gc:#6b480f;--near:#7a4a00;--near-bg:#f7e4b0}
+:root[data-theme=oro] body{background:radial-gradient(130% 70% at 50% 0%,#fdf0c2 0%,#f0cf73 30%,#dcae4a 62%,#b98a2e 100%) fixed #e4b852}
+:root[data-theme=oro] .mode,:root[data-theme=oro] .gc{box-shadow:0 1px 0 rgba(255,250,225,.7) inset,0 8px 18px -12px rgba(74,48,6,.6)}
+.mode .fball{width:14px;height:14px}
+.algold{display:flex;align-items:center;gap:7px;margin:8px 0 0;font:400 13px var(--meta);letter-spacing:.02em;color:var(--mute)}.algold .fball{width:13px;height:13px;flex:none}
 .mode{display:inline-flex;align-items:center;gap:6px;border:0;background:var(--card);color:var(--ink);font:400 13px var(--meta);text-transform:uppercase;letter-spacing:.03em;padding:6px 12px 6px 9px;border-radius:30px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .mode svg{width:16px;height:16px}
 .hero .row{align-items:center}
