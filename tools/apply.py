@@ -3,7 +3,7 @@ sys.path.insert(0, "/home/claude/formidable/datasync")
 from parse import load, player, RESERVE, strip_markup
 from sync import calc, div_country
 W, WD, M, C = load()
-D = json.load(open("/home/claude/formidable/data.json")); P = D["players"]; CL = D["clubs"]; NATS = D["nats"]
+D = json.load(open(sys.argv[1] if len(sys.argv)>1 else "/home/claude/formidable/data.json")); P = D["players"]; CL = D["clubs"]; NATS = D["nats"]
 WDP = WD["players"]; REFS = WD["refs"]
 PP = {}
 def pl(title):
@@ -28,6 +28,26 @@ for o in P:
         for q in (w["natsport"] or w["nat"])[:1]: qv[q][o["nat"]] += 1
 CLUBMAP = {k: v.most_common(1)[0][0] for k, v in votes.items() if v.most_common(1)[0][0] in CL}
 NTMAP = {k: v.most_common(1)[0][0] for k, v in ntv.items()}
+EXTRA = {"Australia":("AUS","Australia","🇦🇺"),"Paraguay":("PAR","Paraguay","🇵🇾"),"Greece":("GRE","Grecia","🇬🇷"),"Iceland":("ISL","Islandia","🇮🇸"),"Peru":("PER","Perú","🇵🇪"),
+ "Soviet Union":("URS","URSS","🟥"),"USSR":("URS","URSS","🟥"),"Yugoslavia":("YUG","Yugoslavia","🏳️"),"FR Yugoslavia":("YUG","Yugoslavia","🏳️"),"Czechoslovakia":("TCH","Checoslovaquia","🏳️"),
+ "Albania":("ALB","Albania","🇦🇱"),"North Macedonia":("MKD","Macedonia del Norte","🇲🇰"),"Macedonia":("MKD","Macedonia del Norte","🇲🇰"),"Montenegro":("MNE","Montenegro","🇲🇪"),
+ "Honduras":("HON","Honduras","🇭🇳"),"South Africa":("RSA","Sudáfrica","🇿🇦"),"Uzbekistan":("UZB","Uzbekistán","🇺🇿"),"Tunisia":("TUN","Túnez","🇹🇳"),"Israel":("ISR","Israel","🇮🇱"),
+ "Trinidad and Tobago":("TRI","Trinidad y Tobago","🇹🇹"),"Qatar":("QAT","Catar","🇶🇦"),"Vietnam":("VIE","Vietnam","🇻🇳"),"Indonesia":("IDN","Indonesia","🇮🇩"),"Saudi Arabia":("KSA","Arabia Saudí","🇸🇦"),
+ "Bolivia":("BOL","Bolivia","🇧🇴"),"Burkina Faso":("BFA","Burkina Faso","🇧🇫"),"Thailand":("THA","Tailandia","🇹🇭"),"Cape Verde":("CPV","Cabo Verde","🇨🇻"),"Belarus":("BLR","Bielorrusia","🇧🇾"),
+ "Venezuela":("VEN","Venezuela","🇻🇪"),"El Salvador":("SLV","El Salvador","🇸🇻"),"Panama":("PAN","Panamá","🇵🇦"),"Jamaica":("JAM","Jamaica","🇯🇲"),"Latvia":("LVA","Letonia","🇱🇻"),"Jordan":("JOR","Jordania","🇯🇴"),
+ "Kenya":("KEN","Kenia","🇰🇪"),"Benin":("BEN","Benín","🇧🇯"),"Philippines":("PHI","Filipinas","🇵🇭"),"Dominican Republic":("DOM","República Dominicana","🇩🇴"),
+ "Iran":("IRN",None,None),"Northern Ireland":("NIR",None,None),"India":("IND",None,None),"West Germany":("GER",None,None),"Brazilian":("BRA",None,None),"Brazil":("BRA",None,None),"Italian":("ITA",None,None),
+ "Czech":("CZE",None,None),"Ukrainian":("UKR",None,None),"Scotland":("SCO",None,None),"Denmark":("DEN",None,None),"England":("ENG",None,None),"Wales":("WAL",None,None)}
+def nt_code(link):
+    if not link: return None
+    if link in NTMAP: return NTMAP[link]
+    m = re.match(r"^(.*?)\s+(?:men's\s+)?national\s+(?:football|soccer)\s+team", link, re.I)
+    k = m.group(1).strip() if m else None
+    if k in EXTRA:
+        code, n, f = EXTRA[k]
+        if code not in NATS and n: NATS[code] = {"n": n, "f": f}
+        return code if code in NATS else None
+    return None
 QNAT = {k: v.most_common(1)[0][0] for k, v in qv.items()}
 print("clubes aprendidos", len(CLUBMAP), "selecciones", len(NTMAP), "países", len(QNAT))
 def club_key(c):
@@ -49,8 +69,8 @@ def trajectory(p):
         tr.append([k, c["a"], c["b"]])
     return tr
 def retired(p):
-    cur = (p["current"] or "").strip()
-    return (not cur or re.search(r"retired|manager|coach|assistant|director", cur, re.I)) and all(c["b"] is not None for c in p["clubs"])
+    cl = [c for c in p["clubs"] if not c["res"]]
+    return bool(cl) and all(c["b"] is not None for c in cl)
 POS = [(r"goalkeeper", "POR"), (r"back|defender|sweeper|libero|stopper", "DEF"), (r"midfield|playmaker|regista", "MED"), (r"forward|striker|winger|centre-forward|attacker|inside", "DEL")]
 def pos_of(t):
     t = (t or "").lower()
@@ -109,12 +129,17 @@ for cd in cand:
     w = WDP.get(q)
     if not w or not w["enwiki"]: skip["sin_wiki"] += 1; continue
     p = pl(w["enwiki"]); c = calc(p) if p else None
+    if not c and p and cd["sl"] >= 55 and retired(p):
+        cl = [x for x in p["clubs"] if not x["res"]]
+        if cl and all(x["caps"] is not None and x["goals"] is not None for x in cl):
+            ntg = (p["nt"] or {}).get("goals") or 0; ntc = (p["nt"] or {}).get("caps") or 0
+            c = {"g": sum(x["goals"] for x in cl) + ntg, "pj": sum(x["caps"] for x in cl) + ntc, "nt": ntg, "ucl": 0, "ucl_ok": False, "gl": {}, "last": max(x["b"] for x in cl), "approx": True}
     if not c: skip["sin_tabla"] += 1; continue
     name = re.sub(r"\s*\(.*?\)$", "", w["enwiki"]).strip()
     if norm(name) in have_n: skip["dup"] += 1; continue
     tr = trajectory(p)
     if not tr: skip["sin_tray"] += 1; continue
-    nat = NTMAP.get((p["nt"] or {}).get("link")) or next((QNAT[x] for x in (w["natsport"] or w["nat"]) if x in QNAT), None)
+    nat = nt_code((p["nt"] or {}).get("link")) or next((QNAT[x] for x in (w["natsport"] or w["nat"]) if x in QNAT), None)
     pos = pos_of(p["pos"]); b = w["b"]
     if not (nat and nat in NATS and pos and b): skip["sin_nat_pos"] += 1; continue
     if c["pj"] < 60: skip["pocos_partidos"] += 1; continue
@@ -123,9 +148,13 @@ for cd in cand:
     if ret and tr[-1][2] is None: tr[-1][2] = c["last"] + 1
     if not ret and tr[-1][2] is not None: tr[-1][2] = None
     e = {"n": name, "nat": nat, "pos": pos, "b": b, "c": [k for k in dict.fromkeys(t[0] for t in tr) if k in CL], "g": c["g"], "a": None, "pj": c["pj"], "t": None, "r": None,
-         "foto": None, "nt": c["nt"], "ucl": c["ucl"], "gl": {k: v for k, v in c["gl"].items() if v}, "tr": tr, "src": "wp:" + p["ts"][:10]}
+         "foto": None, "nt": c["nt"], "ucl": c["ucl"], "gl": {k: v for k, v in c["gl"].items() if v}, "tr": tr, "src": "wp:" + p["ts"][:10], "f": cd["sl"]}
+    if c.get("approx"): e["ucl"] = None; e["ap"] = 1
     P.append(e); have_n.add(norm(name)); added.append((name, cd["sl"], nat, pos, b, c["g"], c["pj"]))
 print("añadidos", len(added), dict(skip))
+for o in P:
+    if "f" not in o:
+        m = M.get(o["n"]); o["f"] = WDP[m["qid"]]["sl"] if m and m["qid"] in WDP else None
 D["version"] = "2026-12-09w"
 json.dump(D, open("/tmp/data_new.json", "w"), ensure_ascii=False, separators=(",", ":"))
 json.dump({"log": log, "added": added, "clubmap": CLUBMAP}, open("/tmp/sync_report.json", "w"), ensure_ascii=False, indent=0)

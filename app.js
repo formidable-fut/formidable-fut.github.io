@@ -1189,7 +1189,7 @@ function reto(){
   const onl = typeof ONL!=="undefined" && !!ONL && ONL.kind==="reto" && ONL.game==="reto-1000" && (ONL.playing||!ONL.over);
   const dly = !onl && typeof dailyOnFor==="function" && dailyOnFor("reto-1000");
   let st, lv = onl ? ONL.retoLv : dly ? Math.floor(Math.random()*LEVELS_1000.length) : store.get("reto:lv", 0);
-  const fresh = () => { const L=LEVELS_1000[lv], base=P.map((p,i)=>i).filter(i=>P[i].g>=L.min); let pool;
+  const fresh = () => { const L=LEVELS_1000[lv], base=P.map((p,i)=>i).filter(i=>P[i].g>=L.min&&!P[i].ap); let pool;
     for(let t=0;t<60;t++){ pool=shuffle(base); if(retoBest(pool, L.k)>=L.t*1.05) break; }
     return {L, pool, k:0, fill:SLOTS.map(()=>null), total:0, cand:null, sel:null}; };
   const deal = () => { st.cand = st.pool.splice(0, st.L.k); st.sel = st.L.k===1 ? st.cand[0] : null; };
@@ -1358,7 +1358,7 @@ function impostor(){
     {w:1, mk:()=>({label:"Todos han pasado por 6 o más clubes", t:p=>nClubs(p)>=6, out:p=>trOf(p).length&&nClubs(p)<=3, v:p=>`${nClubs(p)} clubes`})},
     {w:1, mk:()=>({label:"Todos volvieron a un club en el que ya habían jugado", t:p=>cameBack(p), out:p=>trOf(p).length>=3&&!cameBack(p), v:p=>cameBack(p)?"Volvió":"Nunca volvió"})},
     {w:1, mk:()=>({label:"Todos tienen 40 o más goles con su selección", t:p=>(p.nt||0)>=40, out:p=>(p.nt||0)<15, v:p=>`${p.nt||0} con su selección`})},
-    {w:1, mk:()=>({label:"Todos tienen 30 o más goles en Champions", t:p=>(p.ucl||0)>=30, out:p=>(p.ucl||0)<8, v:p=>`${p.ucl||0} en Champions`})},
+    {w:1, mk:()=>({label:"Todos tienen 30 o más goles en Champions", t:p=>(p.ucl||0)>=30, out:p=>p.ucl!=null&&p.ucl<8, v:p=>p.ucl==null?"sin dato":`${p.ucl} en Champions`})},
     {w:2, mk:()=>{ /* compañeros de una misma temporada; el impostor también pasó por el club, pero en otra época */
       for(let n=0;n<40;n++){ const sq=rnd(CH_SQ), c=sq[0], y=sq[1]; const inn=P.filter(p=>chInSeason(p,c,y)).length, outs=P.filter(p=>p.c.includes(c)&&!chInSeason(p,c,y)&&!trOf(p).some(s=>s[0]===c&&s[1]<=y+1&&(s[2]==null||s[2]>=y-2))).length; if(inn<5||outs<1) continue;
         return {label:`Todos jugaron en ${clubDe(c)} ${chSeason(y)}`, t:p=>chInSeason(p,c,y), out:p=>p.c.includes(c)&&!trOf(p).some(s=>s[0]===c&&s[1]<=y+1&&(s[2]==null||s[2]>=y-2)),
@@ -2091,7 +2091,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.19-h";
+const APP_V="05.20-a";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
@@ -3485,7 +3485,12 @@ Promise.all([fetch("data.json",{cache:"no-cache"}).then(r=>r.json()), fetch("alb
   D=d; P=d.players; CK=Object.keys(d.clubs);
   if(LANG==="en"){ for(const k in D.nats) if(NAT_EN[k]) D.nats[k].n=NAT_EN[k]; for(const k in D.clubs) if(CLUB_EN[D.clubs[k].n]) D.clubs[k].n=CLUB_EN[D.clubs[k].n]; for(const k in D.ligas) if(LIGA_EN[D.ligas[k]]) D.ligas[k]=LIGA_EN[D.ligas[k]]; }
   P.forEach((p,i)=>{ p._k=[norm(p.n), ...(p.al||[]).map(norm)]; p.c.forEach(c=>(byClub[c]=byClub[c]||new Set()).add(i)); });
-  FAM = P.map((p,i)=>i).filter(i=>{ const p=P[i]; return p.g>=80 || p.t>=10 || p.pj>=550; });
+  /* famosos: la base curada original + los añadidos desde Wikipedia solo si son muy conocidos
+     (muchas Wikipedias, o años en un club grande). El resto sirve de relleno y respuesta válida. */
+  const bigYears = p => p.tr.reduce((s,t)=>s+(CLUB_T1.has(t[0])&&t[1]?((t[2]||2026)-t[1]):0),0);
+  FAM = P.map((p,i)=>i).filter(i=>{ const p=P[i];
+    if(p.src) return !p.ap && p.f!=null && (p.f>=100 || (p.f>=70 && bigYears(p)>=5));
+    return p.g>=80 || p.t>=10 || p.pj>=550; });
   window.addEventListener("hashchange", route);
   route();
 }).catch(e=>{ app.innerHTML='<p class="load">No se pudieron cargar los datos. Recarga la página.</p>'; console.error(e); });
