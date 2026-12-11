@@ -1,5 +1,5 @@
 /* Service worker de Formidable.fut: red primero, caché de respaldo (funciona sin conexión tras la primera visita) */
-const CACHE = "ffut-15aa07cf";
+const CACHE = "ffut-4e5195cf";
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.add("./")).catch(()=>{})); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {

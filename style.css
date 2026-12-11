@@ -1814,6 +1814,8 @@ solo un velo de luz */
 .ac.mv :is(.ac-fo,.ac-fo2,.ac-holo,.ac-gl){mix-blend-mode:normal!important;-webkit-mask:none!important;mask:none!important}
 .ac.mv .ac-fo{opacity:.28!important}.ac.mv .ac-holo{opacity:.25!important}
 .ac.mv .ac-sd{visibility:hidden}
+/* oro: purpurina en imagen (antes miles de degradados repintados con una máscara que seguía la luz) */
+.r-oro .ac-fo2{background:url(album/fx/dots.png) 0 0/3.6cqw 3.6cqw!important;-webkit-mask:none!important;mask:none!important;opacity:calc(.18 + var(--o) * .6)!important}
 /* texturas rasterizadas (las SVG con filtros se re-rasterizan en 3D y hunden el rendimiento en iPhone) */
 .ac-f::after{background:url(album/fx/grain.png) 0 0/30cqw 30cqw!important;opacity:.16}
 .r-ent .ac-f{background:url(album/fx/ent.jpg) center/100% 100% no-repeat,#16201b!important;box-shadow:none!important}
@@ -1831,8 +1833,10 @@ solo un velo de luz */
 .r-leyenda .ac-fo2{background:url(album/fx/glitter.png) 0 0/26cqw 26cqw!important;mix-blend-mode:normal!important;opacity:.7!important;-webkit-mask:none!important;mask:none!important}
 .r-leyenda .ac-fo{opacity:calc(.25 + var(--o) * .55)!important}
 .r-leyenda .ac-f::before{content:"";position:absolute;inset:0;z-index:6;pointer-events:none;border-radius:inherit;background:linear-gradient(115deg,rgba(255,250,235,0) 42%,rgba(255,250,235,.5) 48%,rgba(255,255,255,.85) 50%,rgba(255,250,235,.5) 52%,rgba(255,250,235,0) 58%) 160% 0/260% 100% no-repeat}
-.stk .ac.shown.r-leyenda:not(.mv) .ac-f::before,#alv .r-leyenda .ac-f::before,.sumz .r-leyenda .ac-f::before{animation:icSheen 1.6s cubic-bezier(.45,0,.25,1) .45s 1 both}
-@keyframes icSheen{0%{background-position:160% 0}100%{background-position:-60% 0}}
+.stk .ac.shown.r-leyenda:not(.mv) .ac-f::before,#alv .r-leyenda:not(.mv) .ac-f::before,.sumz .r-leyenda .ac-f::before{animation:icSheen 1.6s cubic-bezier(.45,0,.25,1) .15s 1 both}
+/* el destello se mueve con transform (lo hace la GPU, sin repintar la carta en cada fotograma) */
+.r-leyenda .ac-f::before{inset:0 auto 0 0!important;width:100%;background-position:0 0!important;background-size:100% 100%!important;transform:translateX(-110%);will-change:transform}
+@keyframes icSheen{0%{transform:translateX(-110%)}100%{transform:translateX(110%)}}
 .r-leyenda .ac-rim{padding:1cqw;background:conic-gradient(from var(--a),#9a7426,#fff6d6 9%,#e9c46a 18%,#ffd9e8 27%,#d4f0ff 36%,#fff1c2 45%,#9a7426 58%,#fff6d6 72%,#c99a3b 86%,#9a7426)!important}
 .ac.sm.r-leyenda .ac-f::before{animation:none;display:none}
 @media (prefers-reduced-motion:reduce){.r-leyenda .ac-f::before{animation:none}}
