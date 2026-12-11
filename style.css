@@ -1827,7 +1827,7 @@ solo un velo de luz */
 .r-leyenda .ac-art::after{background:linear-gradient(180deg,rgba(255,240,205,0) 55%,rgba(150,105,30,.18))}
 .r-leyenda .ac-ph{stroke:#9a7426}
 .r-leyenda .ac-bn{color:rgba(184,135,44,.22)}
-.r-leyenda .ac-nm{background:linear-gradient(100deg,#4e3306 0%,#8a6420 24%,#d9ad4f 42%,#f7e2a4 50%,#a87a24 60%,#4e3306 100%) 30% 0/220% 100%!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;letter-spacing:.02em}
+.r-leyenda .ac-nm{background:linear-gradient(100deg,#4e3306 0%,#7a5616 30%,#a97b26 50%,#7a5616 70%,#4e3306 100%) 0 0/100% 100%!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;letter-spacing:.02em}
 .r-leyenda .ac-hd,.r-leyenda .ac-tm{color:#8a6420}
 .r-leyenda .ac-rt{color:#fff;background:linear-gradient(100deg,#9a7426,#e9c46a 45%,#b8872c);padding:.5cqw 2cqw;border-radius:99px;letter-spacing:.08em}
 .r-leyenda .ac-fo2{background:url(album/fx/glitter.png) 0 0/26cqw 26cqw!important;mix-blend-mode:normal!important;opacity:.7!important;-webkit-mask:none!important;mask:none!important}

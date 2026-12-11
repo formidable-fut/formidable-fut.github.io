@@ -2132,7 +2132,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.20-f";
+const APP_V="05.20-g";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
@@ -3045,11 +3045,11 @@ function albFace(c){
   if(c.kind==="player"){
     return `<div class="ac-art" style="--ai:${albInk(c.c1)}">${c.img?imgTag(c.img):`<span class="ac-bn">${String(c.no).padStart(2,"0")}</span>${PH_BUST}`}<i class="ac-holo"></i></div>
       <div class="ac-hd"><span>${String(c.no).padStart(2,"0")}</span><span>${esc(c.pos||"")}</span></div>
-      <div class="ac-nm">${esc(c.n)}</div><div class="ac-tm"><span>${esc(c.tn)}</span>${rt}</div>`;
+      ${albNm(c.n)}<div class="ac-tm"><span>${esc(c.tn)}</span>${rt}</div>`;
   }
   if(c.kind==="crest"){
     return `<div class="ac-hd"><span>00</span><span>${L("Club","Club")}</span></div><div class="ac-cr">${c.img?imgTag(c.img):crestSvg(c)}</div>
-      <div class="ac-nm">${esc(c.n)}</div><div class="ac-tm"><span>${L("Escudo del club","Club crest")}</span>${rt}</div>`;
+      ${albNm(c.n)}<div class="ac-tm"><span>${L("Escudo del club","Club crest")}</span>${rt}</div>`;
   }
   const hd=`<div class="ac-hd"><span>${String(c.no).padStart(2,"0")}</span><span>Formidable</span></div>`;
   let mid="";
@@ -3057,7 +3057,7 @@ function albFace(c){
   else if(c.kind==="album") mid=`<div class="ac-ic ac-alb"><i></i><i></i><i></i></div>`;
   else if(c.kind==="logo") mid=`<div class="ac-logo"><b>Formidable<i class="fball"></i></b><span>.fut</span></div>`;
   else if(c.kind==="balon") mid=`<div class="ac-ball"><i class="fball"></i></div>`;
-  return `${hd}${mid}<div class="ac-nm">${esc(c.n)}</div><div class="ac-tm"><span>${esc(c.sub||"")}</span>${rt}</div>`;
+  return `${hd}${mid}${albNm(c.n)}<div class="ac-tm"><span>${esc(c.sub||"")}</span>${rt}</div>`;
 }
 const ACK = '<div class="ac-b"><i class="fball"></i><b>Formidable<i class="fdot fball"></i></b><small>Álbum 25/26</small><i class="ac-gl"></i><i class="ac-rim"></i></div>';
 function albCard(id, o={}){
@@ -3383,6 +3383,8 @@ function albPick(slot){
   o.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{ const s2=albS(), f2=albFavs(s2); f2[slot]=b.dataset.pick; s2.fav=f2; albSave(s2); hap(10); close(); albumPage(); });
 }
 
+/* nombre en la carta: se reduce si es largo para que quepa entero */
+const albNm = n => { const l=[...String(n)].length; return `<div class="ac-nm"${l>12?` style="font-size:${Math.max(6.4,10.4*12/l).toFixed(2)}cqw"`:""}>${esc(n)}</div>`; };
 /* ---------- página ---------- */
 const albCol = () => { const v=store.get("alcol",[]); return Array.isArray(v)?v:[]; };
 const albColSet = (id,on) => { const v=albCol().filter(x=>x!==id); if(on) v.push(id); store.set("alcol",v); };
