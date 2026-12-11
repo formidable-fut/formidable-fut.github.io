@@ -216,7 +216,7 @@ const ICONS = {
   quote:'<path d="M10 30c0-8 4-13 10-14M26 30c0-8 4-13 10-14"/><path class="a" d="M10 30h8v8h-8zM26 30h8v8h-8z"/>',
   cards:'<mask id="vsc"><rect width="48" height="48" fill="#fff"/><path d="M28 4L19.5 23.5h6L20.5 44 30 22h-6z" fill="#000" stroke="#000" stroke-width="4.5"/></mask><g mask="url(#vsc)"><g transform="rotate(-14 14 26)"><rect x="5.5" y="14" width="17" height="24" rx="3.5"/><path d="M9.5 21l4 10 4-10" stroke-width="2.8"/></g><g transform="rotate(14 34 26)"><rect x="25.5" y="14" width="17" height="24" rx="3.5"/><path d="M37.6 22.9c-.7-1.2-1.9-1.9-3.4-1.9-1.9 0-3.3 1.1-3.3 2.6 0 3.4 7.1 1.9 7.1 5.4 0 1.7-1.5 2.9-3.6 2.9-1.6 0-3-.7-3.8-1.8" stroke-width="2.8"/></g></g><path class="a" stroke-width="1.2" d="M28 4L19.5 23.5h6L20.5 44 30 22h-6z"/>',
   col:'<circle cx="18" cy="24" r="11"/><circle class="a" cx="30" cy="24" r="11"/>',
-  cal:'<rect x="8" y="11" width="32" height="29" rx="3"/><path d="M8 19h32M16 7v8M32 7v8"/><path class="a" d="M17 29l5 5 9-10"/>'
+  cal:'<rect x="0.00" y="19.4" width="8.6" height="8.6" rx="1.6" style="stroke:none;fill:currentColor"/><rect x="9.85" y="19.4" width="8.6" height="8.6" rx="1.6" style="stroke:none;fill:currentColor"/><rect x="19.70" y="19.4" width="8.6" height="8.6" rx="1.6" style="stroke:none;fill:currentColor"/><rect x="29.55" y="19.4" width="8.6" height="8.6" rx="1.6" style="stroke:none;fill:#e5484d"/><rect x="39.40" y="19.4" width="8.6" height="8.6" rx="1.6" style="stroke:none;fill:currentColor"/>'
 };
 
 /* ---------- utilidades de datos ---------- */
@@ -2133,7 +2133,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.20-n";
+const APP_V="05.20-p";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
@@ -3338,7 +3338,9 @@ function albView(id, only){
       <div class="alv-nav"><button class="btn ghost" id="avp" aria-label="${L("Anterior","Previous")}" ${i?"":"disabled"}>←</button><span>${i+1}/${list.length}</span><button class="btn ghost avf${albFavs(s).includes(cid)?" on":""}" id="avf" aria-label="${L("Favorita","Favourite")}">★</button><button class="btn ghost" id="avn" aria-label="${L("Siguiente","Next")}" ${i<list.length-1?"":"disabled"}>→</button></div>`;
     o.querySelector(".pko-x").onclick=close;
     const el=o.querySelector(".ac"); el.tabIndex=0;
-    el.classList.remove("flip"); const cc=albCtl(el,{max:14, idle:true, onTap:()=>{ cc.flipTo(cc.flip<90?180:360); hap(6); }, onSwipe:d=>{ const j=i-d; if(j>=0&&j<list.length){ i=j; draw(); } }}); cc.lite(first?650:350); first=false;
+    el.classList.remove("flip"); const cc=albCtl(el,{max:14, idle:false, onTap:()=>{ el.classList.add("bk"); cc.flipTo(cc.flip<90?180:360); hap(6); }, onSwipe:d=>{ const j=i-d; if(j>=0&&j<list.length){ i=j; draw(); } }}); cc.lite(first?650:350); first=false;
+    /* arranque quieto: el móvil dibuja la carta una vez y luego empieza el vaivén; el reverso se prepara después */
+    setTimeout(()=>{ if(el.isConnected) el.classList.add("bk"); }, 900); setTimeout(()=>{ if(el.isConnected) cc.idle(true); }, 1300);
     o.querySelector("#avp").onclick=()=>{ if(i>0){ i--; draw(); } };
     o.querySelector("#avn").onclick=()=>{ if(i<list.length-1){ i++; draw(); } };
     o.querySelector("#avf").onclick=()=>{ const on=!albFavs(albS()).includes(cid); if(albFavSet(cid,on)){ hap(10); onlToast(on?L("Añadida a favoritas","Added to favourites"):L("Quitada de favoritas","Removed from favourites")); draw(); } };

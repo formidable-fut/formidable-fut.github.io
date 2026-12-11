@@ -1151,7 +1151,12 @@ body::before{content:"";position:absolute;top:0;left:0;width:380px;height:380px;
 /* --- escenario a pantalla completa --- */
 body.pkon{overflow:hidden}
 /* con un sobre o una carta abierta a pantalla completa, la página de detrás deja de dibujarse (evita el bajón de fps al abrir) */
-body.pkon:has(> .pko) #app{animation:bgOff 0s .32s forwards}
+body.pkon:has(> .pko:not(.alv)) #app{animation:bgOff 0s .32s forwards}
+/* visor de carta: fondo opaco desde el primer fotograma y la página de detrás fuera de inmediato */
+body.pkon:has(> .alv) #app{visibility:hidden;content-visibility:hidden}
+.pko.alv{animation:none}.pko.alv .pko-st{animation:alvIn .26s ease-out both}
+@keyframes alvIn{from{transform:scale(.94) translateY(8px)}}
+.alv .ac:not(.bk) .ac-b{display:none}
 @keyframes bgOff{to{visibility:hidden}}
 .hdlg{display:inline-flex;align-items:flex-end;gap:.12em}.hdlg .fball{width:.34em;height:.34em;margin-bottom:.16em;flex:none}
 .pko{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:max(20px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom));background:radial-gradient(110% 70% at 50% 38%,#26282e 0%,#121316 55%,#08090a 100%);color:#f3f1eb;animation:pkoin .3s ease both}
@@ -1229,7 +1234,7 @@ body.pkon:has(> .pko) #app{animation:bgOff 0s .32s forwards}
 .rt-leyenda{background:linear-gradient(90deg,#fff1c2,#ffb3d0,#b3e6ff,#fff1c2);-webkit-background-clip:text;background-clip:text;color:transparent}
 /* modo: luz que barre */
 
-.r-modo .ac-ic svg{transform:translate(calc(var(--nx) * -1.8cqw),calc(var(--ny) * -1.8cqw))}
+.r-modo .ac-ic svg{transform:translate(calc(var(--nx) * -1.8cqw),calc(var(--ny) * -1.8cqw));will-change:transform}
 /* dorso con brillo */
 
 
@@ -1716,7 +1721,7 @@ solo un velo de luz */
 .pko4[data-top=oro].popped .pko-flash{animation:flash4 1.05s cubic-bezier(.2,.7,.3,1) forwards}
 .alslot.r-oro .no{color:#b8872c;opacity:.8}
 .r-oro .ac-art{box-shadow:inset 0 0 0 .5cqw rgba(255,240,190,.9),0 0 0 .3cqw rgba(107,72,15,.5)}
-.r-oro .ac-art img,.r-oro .ac-ph{transform:translate(calc(var(--nx) * -1.4cqw),calc(var(--ny) * -1.4cqw)) scale(1.04)}
+.r-oro .ac-art img,.r-oro .ac-ph{transform:translate(calc(var(--nx) * -1.4cqw),calc(var(--ny) * -1.4cqw)) scale(1.04);will-change:transform}
 .r-oro .ac-nm{background:linear-gradient(100deg,#4a3006 0%,#7a5410 40%,#2a1a03 60%,#6b480f 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
 /* escudo: esmalte del color del club con guilloché y marco cromado */
 .r-escudo .ac-f{background:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,0) 52%,rgba(6,7,10,.62) 100%),radial-gradient(120% 90% at 50% 34%,color-mix(in srgb,var(--c1) 88%,#fff) 0%,color-mix(in srgb,var(--c1) 85%,#000) 45%,color-mix(in srgb,var(--c1) 35%,#07080b) 100%);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45);box-shadow:inset 0 0 0 1.1cqw #e9edf2,inset 0 0 0 1.5cqw #8c939d,inset 0 0 0 2cqw rgba(255,255,255,.55),inset 0 0 0 2.4cqw rgba(0,0,0,.25)}
