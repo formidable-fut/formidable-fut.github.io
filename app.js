@@ -2132,7 +2132,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.20-j";
+const APP_V="05.20-k";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
@@ -2907,7 +2907,8 @@ const CHAIN_GAMES = ["letra","pingpong","mina"];
 const hap = ms => { try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){} };
 const albDay = () => { const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
 const albInk = hex => { const h=String(hex||"#000").replace("#",""); const v=h.length===3?h.split("").map(x=>x+x).join(""):h; const r=parseInt(v.slice(0,2),16)/255,g=parseInt(v.slice(2,4),16)/255,b=parseInt(v.slice(4,6),16)/255; const lum=.2126*r+.7152*g+.0722*b; return lum>.6?"#16130e":"#fbf8f1"; };
-const albInit = n => String(n).replace(/\b(CF|FC)\b/g,"").trim().split(/\s+/).filter(w=>w.length>2||/^[A-Z]/.test(w)).slice(0,2).map(w=>w[0]).join("").toUpperCase();
+const albInit = n => { const w=String(n).trim().split(/\s+/).filter(w=>w.length>2||/^[A-Z]/.test(w)); const fc=w.filter(x=>!/^(CF|FC)$/.test(x));
+  return (fc.length>=2 ? fc.slice(0,2).map(x=>x[0]).join("") : w.map(x=>/^(CF|FC)$/.test(x)?x:x[0]).join("").slice(0,3)).toUpperCase(); };
 
 /* ---------- datos ---------- */
 function albBuild(j){
