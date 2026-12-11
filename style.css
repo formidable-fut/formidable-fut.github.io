@@ -1587,10 +1587,12 @@ body.pkon:has(> .alv) #app{visibility:hidden;content-visibility:hidden}
 .ac-fo,.ac-fo2{z-index:4}.ac-gl,.ac-sd{z-index:6}.ac-holo{z-index:2}
 .ac-gl{background:radial-gradient(circle at var(--lx) var(--ly),rgba(255,255,255,.4),rgba(255,255,255,.13) 16%,rgba(255,255,255,0) 40%);opacity:calc(.1 + var(--o) * .9)}
 .ac-sd{background:linear-gradient(90deg,rgba(0,0,0,.22),transparent 40%,transparent 60%,rgba(0,0,0,.22));opacity:calc(var(--d) * .8)}
-.ac-rim{position:absolute;inset:0;z-index:7;pointer-events:none;border-radius:inherit;padding:.7cqw;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;background:conic-gradient(from var(--a),rgba(255,255,255,0) 0deg,rgba(255,255,255,.9) 20deg,rgba(255,255,255,0) 70deg,rgba(255,255,255,0) 180deg,rgba(255,255,255,.35) 200deg,rgba(255,255,255,0) 250deg);opacity:calc(.2 + var(--o) * .8)}
+.ac-rim{position:absolute;inset:0;z-index:7;pointer-events:none;border-radius:inherit;padding:.7cqw;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:calc(.2 + var(--o) * .8)}
+.ac-rim>b{background:conic-gradient(from 0deg,rgba(255,255,255,0) 0deg,rgba(255,255,255,.9) 20deg,rgba(255,255,255,0) 70deg,rgba(255,255,255,0) 180deg,rgba(255,255,255,.35) 200deg,rgba(255,255,255,0) 250deg)}
 .ac.sm .ac-gl,.ac.sm .ac-rim,.ac.sm .ac-sd,.ac.sm .ac-fo2{display:none}
 .ac-b .ac-gl{opacity:calc(var(--o) * .6)}
-.ac-b .ac-rim{background:conic-gradient(from var(--a),rgba(226,167,4,0),rgba(255,230,160,.85) 16%,rgba(226,167,4,0) 50%)}
+.ac-b .ac-rim{}
+.ac-b .ac-rim>b{background:conic-gradient(from 0deg,rgba(226,167,4,0),rgba(255,230,160,.85) 16%,rgba(226,167,4,0) 50%)}
 /* foco de luz que sigue al dedo */
 .r-rara .ac-holo,.r-ultra .ac-fo,.r-ultra .ac-fo2,.r-ultra .ac-holo,.r-leyenda .ac-fo,.r-leyenda .ac-holo,.r-escudo .ac-fo2{-webkit-mask:radial-gradient(circle at var(--lx) var(--ly),#000 0,rgba(0,0,0,.72) 22%,rgba(0,0,0,.3) 45%,rgba(0,0,0,.1) 70%);mask:radial-gradient(circle at var(--lx) var(--ly),#000 0,rgba(0,0,0,.72) 22%,rgba(0,0,0,.3) 45%,rgba(0,0,0,.1) 70%)}
 /* base */
@@ -1598,22 +1600,26 @@ body.pkon:has(> .alv) #app{visibility:hidden;content-visibility:hidden}
 /* rara: plata + holo prismático en la ilustración */
 .r-rara .ac-fo{background:linear-gradient(115deg,transparent 41%,rgba(255,255,255,.75) 49%,rgba(255,255,255,.9) 50%,rgba(255,255,255,.75) 51%,transparent 59%) var(--bx) var(--by)/220% 220%;opacity:calc(.15 + var(--o) * .5)}
 .r-rara .ac-holo{opacity:calc(.3 + var(--o) * .7);background:repeating-linear-gradient(133deg,rgba(255,255,255,0) 0,rgba(255,255,255,0) 3.4%,rgba(255,255,255,.32) 4%,rgba(255,255,255,0) 4.6%) 0 0/100% 100%,linear-gradient(110deg,hsla(2,100%,74%,0) 20%,hsla(2,100%,74%,.42) 30%,hsla(48,100%,68%,.42) 37%,hsla(110,85%,66%,.42) 44%,hsla(180,100%,70%,.42) 51%,hsla(230,100%,74%,.42) 58%,hsla(285,100%,76%,.42) 65%,hsla(285,100%,76%,0) 75%) var(--bx) var(--by)/260% 260%}
-.r-rara .ac-rim{background:conic-gradient(from var(--a),#cfd5dc,#fff 12%,#9aa1ab 30%,#e9ecef 50%,#fff 62%,#8d949e 80%,#cfd5dc)}
+.r-rara .ac-rim{}
+.r-rara .ac-rim>b{background:conic-gradient(from 0deg,#cfd5dc,#fff 12%,#9aa1ab 30%,#e9ecef 50%,#fff 62%,#8d949e 80%,#cfd5dc)}
 /* escudo: oro pulido (se queda como estaba) */
 .r-escudo .ac-fo{background:linear-gradient(105deg,transparent 36%,rgba(255,240,190,.55) 46%,rgba(255,255,255,.9) 50%,rgba(255,240,190,.55) 54%,transparent 64%) var(--bx) var(--by)/220% 220%;mix-blend-mode:overlay;opacity:calc(.35 + var(--o) * .65)}
 .r-escudo .ac-fo2{background:radial-gradient(rgba(255,255,255,.95) .14cqw,transparent .38cqw) 0 0/3.6cqw 3.6cqw,radial-gradient(rgba(255,240,200,.9) .1cqw,transparent .3cqw) 1.8cqw 1.8cqw/3.6cqw 3.6cqw;opacity:calc(.15 + var(--o) * .85)}
-.r-escudo .ac-rim{padding:.9cqw;opacity:1;background:conic-gradient(from var(--a),#7a5410,#fff2c4 12%,#c99a3b 25%,#7a5410 45%,#ffe9a6 62%,#a8761f 80%,#7a5410)}
+.r-escudo .ac-rim{padding:.9cqw;opacity:1}
+.r-escudo .ac-rim>b{background:conic-gradient(from 0deg,#7a5410,#fff2c4 12%,#c99a3b 25%,#7a5410 45%,#ffe9a6 62%,#a8761f 80%,#7a5410)}
 /* ultra */
 .r-ultra .ac-f{background:radial-gradient(130% 90% at 50% 20%,#34363e 0%,#1c1d22 60%,#101114 100%)}
 .r-ultra .ac-fo{opacity:calc(.35 + var(--o) * .65);background:repeating-linear-gradient(133deg,rgba(255,255,255,0) 0,rgba(255,255,255,0) 3.4%,rgba(255,255,255,.3) 4%,rgba(255,255,255,0) 4.6%) 0 0/100% 100%,linear-gradient(110deg,hsla(345,100%,72%,0) 18%,hsla(345,100%,72%,.55) 28%,hsla(40,100%,66%,.55) 36%,hsla(110,90%,64%,.55) 44%,hsla(185,100%,66%,.55) 52%,hsla(230,100%,72%,.55) 60%,hsla(285,100%,74%,.55) 68%,hsla(285,100%,74%,0) 78%) var(--bx) var(--by)/260% 260%}
 .r-ultra .ac-fo2{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.3' numOctaves='1' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 7 -4.6'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E") 0 0/18cqw 18cqw;mix-blend-mode:screen;opacity:calc(.35 + var(--o) * .65)}
 .r-ultra .ac-holo{opacity:calc(.25 + var(--o) * .6);background:linear-gradient(110deg,hsla(2,100%,74%,0) 25%,hsla(2,100%,74%,.35) 35%,hsla(53,100%,69%,.35) 42%,hsla(176,100%,76%,.35) 50%,hsla(283,100%,73%,.35) 58%,hsla(283,100%,73%,0) 68%) var(--bx) var(--by)/260% 260%}
-.r-ultra .ac-rim{padding:.75cqw;opacity:calc(.6 + var(--o) * .4);background:conic-gradient(from var(--a),#ff9fbf,#ffd77a,#8fffc8,#86d4ff,#d1adff,#ff9fbf)}
+.r-ultra .ac-rim{padding:.75cqw;opacity:calc(.6 + var(--o) * .4)}
+.r-ultra .ac-rim>b{background:conic-gradient(from 0deg,#ff9fbf,#ffd77a,#8fffc8,#86d4ff,#d1adff,#ff9fbf)}
 /* leyenda */
 .r-leyenda .ac-fo{opacity:calc(.35 + var(--o) * .65);background:repeating-linear-gradient(133deg,rgba(255,255,255,0) 0,rgba(255,255,255,0) 3.4%,rgba(255,255,255,.38) 4%,rgba(255,255,255,0) 4.6%) 0 0/100% 100%,linear-gradient(110deg,hsla(340,100%,82%,0) 20%,hsla(340,100%,82%,.48) 30%,hsla(40,100%,78%,.48) 38%,hsla(150,80%,78%,.48) 46%,hsla(200,100%,80%,.48) 54%,hsla(270,90%,84%,.48) 62%,hsla(270,90%,84%,0) 72%) var(--bx) var(--by)/260% 260%}
 .r-leyenda .ac-fo2{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='1' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .74 0 0 0 0 .3 0 0 0 10 -7.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E") 0 0/24cqw 24cqw;opacity:calc(.55 + var(--o) * .45)}
 .r-leyenda .ac-holo{opacity:calc(.2 + var(--o) * .5);background:linear-gradient(110deg,hsla(340,100%,82%,0) 30%,hsla(40,100%,78%,.4) 45%,hsla(200,100%,80%,.4) 55%,hsla(340,100%,82%,0) 70%) var(--bx) var(--by)/260% 260%}
-.r-leyenda .ac-rim{padding:.9cqw;opacity:1;background:conic-gradient(from var(--a),#b8872c,#fff6d6 10%,#ffc4da 22%,#c4ecff 34%,#fff1c2 46%,#b8872c 60%,#fff6d6 75%,#b8872c)}
+.r-leyenda .ac-rim{padding:.9cqw;opacity:1}
+.r-leyenda .ac-rim>b{background:conic-gradient(from 0deg,#b8872c,#fff6d6 10%,#ffc4da 22%,#c4ecff 34%,#fff1c2 46%,#b8872c 60%,#fff6d6 75%,#b8872c)}
 /* modo */
 .r-modo .ac-fo{background:linear-gradient(110deg,transparent 40%,rgba(255,255,255,.4) 48%,rgba(255,255,255,.6) 50%,rgba(255,255,255,.4) 52%,transparent 60%) var(--bx) var(--by)/220% 220%;opacity:calc(.2 + var(--o) * .7)}
 .r-modo .ac-fo2{background:repeating-linear-gradient(125deg,rgba(255,255,255,0) 0 2.6cqw,rgba(255,255,255,.1) 2.6cqw 3.1cqw);opacity:1}
@@ -1714,7 +1720,8 @@ solo un velo de luz */
 /* oro: oro pulido (se queda como estaba) */
 .r-oro .ac-fo{background:linear-gradient(105deg,transparent 36%,rgba(255,240,190,.55) 46%,rgba(255,255,255,.9) 50%,rgba(255,240,190,.55) 54%,transparent 64%) var(--bx) var(--by)/220% 220%;mix-blend-mode:overlay;opacity:calc(.35 + var(--o) * .65)}
 .r-oro .ac-fo2{background:radial-gradient(rgba(255,255,255,.95) .14cqw,transparent .38cqw) 0 0/3.6cqw 3.6cqw,radial-gradient(rgba(255,240,200,.9) .1cqw,transparent .3cqw) 1.8cqw 1.8cqw/3.6cqw 3.6cqw;opacity:calc(.15 + var(--o) * .85)}
-.r-oro .ac-rim{padding:.9cqw;opacity:1;background:conic-gradient(from var(--a),#7a5410,#fff2c4 12%,#c99a3b 25%,#7a5410 45%,#ffe9a6 62%,#a8761f 80%,#7a5410)}
+.r-oro .ac-rim{padding:.9cqw;opacity:1}
+.r-oro .ac-rim>b{background:conic-gradient(from 0deg,#7a5410,#fff2c4 12%,#c99a3b 25%,#7a5410 45%,#ffe9a6 62%,#a8761f 80%,#7a5410)}
 .pko4[data-top=oro] .pko-flash{background:radial-gradient(circle at 50% 46%,#fff 0,#fff6dc 24%,rgba(255,214,120,.95) 46%,rgba(255,190,80,.4) 68%,rgba(255,190,80,0) 88%)}
 .pko4[data-top=oro].popped .pko-flash{animation:flash4 1.05s cubic-bezier(.2,.7,.3,1) forwards}
 .alslot.r-oro .no{color:#b8872c;opacity:.8}
@@ -1726,7 +1733,8 @@ solo un velo de luz */
 .r-escudo .ac-f::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:1;background:repeating-radial-gradient(circle at 50% 40%,rgba(255,255,255,0) 0 1.1cqw,rgba(255,255,255,.07) 1.1cqw 1.35cqw),repeating-conic-gradient(from 0deg at 50% 40%,rgba(255,255,255,.05) 0 4deg,rgba(255,255,255,0) 4deg 8deg)}
 .r-escudo .ac-fo{background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.55) 48%,rgba(255,255,255,.85) 50%,rgba(255,255,255,.55) 52%,transparent 62%) var(--bx) var(--by)/220% 220%;mix-blend-mode:soft-light;opacity:calc(.3 + var(--o) * .7)}
 .r-escudo .ac-fo2{background:repeating-radial-gradient(circle at 50% 40%,rgba(255,255,255,0) 0 1.1cqw,rgba(255,255,255,.5) 1.1cqw 1.3cqw);mix-blend-mode:overlay;opacity:calc(.2 + var(--o) * .8)}
-.r-escudo .ac-rim{padding:.8cqw;opacity:1;background:conic-gradient(from var(--a),#8c939d,#fff 12%,#c3c9d1 26%,#6f7680 45%,#f4f6f9 62%,#9aa1ab 80%,#8c939d)}
+.r-escudo .ac-rim{padding:.8cqw;opacity:1}
+.r-escudo .ac-rim>b{background:conic-gradient(from 0deg,#8c939d,#fff 12%,#c3c9d1 26%,#6f7680 45%,#f4f6f9 62%,#9aa1ab 80%,#8c939d)}
 .r-escudo .ac-crs{filter:drop-shadow(0 1.2cqw 1.6cqw rgba(0,0,0,.45))}
 .rt-escudo{color:#cfd8e4}
 .b-escudo{background:radial-gradient(circle,rgba(220,230,245,.55),transparent 62%)}
@@ -1742,7 +1750,8 @@ solo un velo de luz */
 .r-ent .ac-nm{background:linear-gradient(100deg,#f6d9b4 0%,#b77a42 40%,#ffe7c6 55%,#9c6232 75%,#e9c39a 100%) 0 0/200% 100%;background-position:var(--px) 0;-webkit-background-clip:text;background-clip:text;color:transparent}
 .r-ent .ac-fo{background:repeating-linear-gradient(0deg,rgba(255,226,190,0) 0 .35cqw,rgba(255,226,190,.16) .35cqw .5cqw),linear-gradient(100deg,transparent 35%,rgba(255,206,150,.5) 47%,rgba(255,240,220,.8) 50%,rgba(255,206,150,.5) 53%,transparent 65%) var(--bx) var(--by)/220% 220%;mix-blend-mode:screen;opacity:calc(.25 + var(--o) * .75);-webkit-mask:radial-gradient(circle at var(--lx) var(--ly),#000 0,rgba(0,0,0,.6) 30%,rgba(0,0,0,.15) 70%);mask:radial-gradient(circle at var(--lx) var(--ly),#000 0,rgba(0,0,0,.6) 30%,rgba(0,0,0,.15) 70%)}
 .r-ent .ac-fo2{background:radial-gradient(circle at calc(50% + var(--nx) * 30%) calc(40% + var(--ny) * 30%),rgba(255,248,236,.22),transparent 45%);opacity:calc(.3 + var(--o) * .7)}
-.r-ent .ac-rim{padding:.8cqw;opacity:1;background:conic-gradient(from var(--a),#7a4a22,#ffd9ad 12%,#b77a42 28%,#5c3516 46%,#f2c08c 62%,#94582a 80%,#7a4a22)}
+.r-ent .ac-rim{padding:.8cqw;opacity:1}
+.r-ent .ac-rim>b{background:conic-gradient(from 0deg,#7a4a22,#ffd9ad 12%,#b77a42 28%,#5c3516 46%,#f2c08c 62%,#94582a 80%,#7a4a22)}
 .r-ent .ac-art img,.r-ent .ac-ph{transform:translate(calc(var(--nx) * -1cqw),calc(var(--ny) * -1cqw)) scale(1.03)}
 .rt-ent{color:#e8b07a}.rt-oro{color:#f2c860}
 .b-ent{background:radial-gradient(circle,rgba(224,164,106,.55),transparent 62%)}
@@ -1815,12 +1824,6 @@ solo un velo de luz */
 .bm-god .bm-ring{background:radial-gradient(circle,transparent 56%,#fff6d6 63%,rgba(255,200,220,.7) 68%,rgba(196,236,255,.5) 72%,transparent 78%)}
 .pko-burst{will-change:transform,opacity}
 .ac.ctl .ac-in{will-change:transform}
-/* mientras gira o vuela: solo cara e ilustración; nada de máscaras, mezclas ni texturas */
-/* mientras gira: borde de color, franja del equipo, purpurina y brillo siguen visibles (congelados);
-   solo se quitan las mezclas y máscaras, que son lo caro en 3D, y el brillo pasa a mezcla normal */
-.ac.mv :is(.ac-fo,.ac-fo2,.ac-holo,.ac-gl){mix-blend-mode:normal!important;-webkit-mask:none!important;mask:none!important}
-.ac.mv .ac-fo{opacity:.28!important}.ac.mv .ac-holo{opacity:.25!important}
-.ac.mv .ac-sd{visibility:hidden}
 /* oro: purpurina en imagen (antes miles de degradados repintados con una máscara que seguía la luz) */
 .r-oro .ac-fo2{background:url(album/fx/dots.png) 0 0/3.6cqw 3.6cqw!important;-webkit-mask:none!important;mask:none!important;opacity:calc(.18 + var(--o) * .6)!important}
 /* texturas rasterizadas (las SVG con filtros se re-rasterizan en 3D y hunden el rendimiento en iPhone) */
@@ -1840,13 +1843,45 @@ solo un velo de luz */
 .r-leyenda .ac-fo2{background:url(album/fx/glitter.png) 0 0/26cqw 26cqw!important;mix-blend-mode:normal!important;opacity:.7!important;-webkit-mask:none!important;mask:none!important}
 .r-leyenda .ac-fo{opacity:calc(.25 + var(--o) * .55)!important}
 .r-leyenda .ac-f::before{content:"";position:absolute;inset:0;z-index:6;pointer-events:none;border-radius:inherit;background:linear-gradient(115deg,rgba(255,250,235,0) 42%,rgba(255,250,235,.5) 48%,rgba(255,255,255,.85) 50%,rgba(255,250,235,.5) 52%,rgba(255,250,235,0) 58%) 160% 0/260% 100% no-repeat}
-.stk .ac.shown.r-leyenda:not(.mv) .ac-f::before,#alv .r-leyenda:not(.mv) .ac-f::before,.sumz .r-leyenda .ac-f::before{animation:icSheen 1.6s cubic-bezier(.45,0,.25,1) .15s 1 both}
+.stk .ac.shown.r-leyenda .ac-f::before,#alv .r-leyenda .ac-f::before,.sumz .r-leyenda .ac-f::before{animation:icSheen 1.6s cubic-bezier(.45,0,.25,1) .15s 1 both}
 /* el destello se mueve con transform (lo hace la GPU, sin repintar la carta en cada fotograma) */
 .r-leyenda .ac-f::before{inset:0 auto 0 0!important;width:100%;background-position:0 0!important;background-size:100% 100%!important;transform:translateX(-110%);will-change:transform}
 @keyframes icSheen{0%{transform:translateX(-110%)}100%{transform:translateX(110%)}}
-.r-leyenda .ac-rim{padding:1cqw;background:conic-gradient(from var(--a),#9a7426,#fff6d6 9%,#e9c46a 18%,#ffd9e8 27%,#d4f0ff 36%,#fff1c2 45%,#9a7426 58%,#fff6d6 72%,#c99a3b 86%,#9a7426)!important}
+.r-leyenda .ac-rim{padding:1cqw}
+.r-leyenda .ac-rim>b{background:conic-gradient(from 0deg,#9a7426,#fff6d6 9%,#e9c46a 18%,#ffd9e8 27%,#d4f0ff 36%,#fff1c2 45%,#9a7426 58%,#fff6d6 72%,#c99a3b 86%,#9a7426)!important}
 .ac.sm.r-leyenda .ac-f::before{animation:none;display:none}
 @media (prefers-reduced-motion:reduce){.r-leyenda .ac-f::before{animation:none}}
+/* ===== motor de brillos v3: «se pinta una vez, se mueve siempre» =====
+   Ningún fondo, máscara, sombra ni degradado depende de la inclinación: cada capa se dibuja una sola vez
+   y la luz se mueve solo con transform y opacity (lo hace la GPU sin redibujar nada).
+   Así no hay modo «ligero» ni cambios de aspecto: la carta se ve igual quieta, girando o volando. */
+.ac:not(.sm) .ac-f,.ac:not(.sm) .ac-b{box-shadow:0 1px 1px rgba(0,0,0,.25),0 20px 36px -14px rgba(0,0,0,.72)!important}
+.r-ent .ac-f,.r-leyenda .ac-f{box-shadow:0 1px 1px rgba(0,0,0,.25),0 20px 36px -14px rgba(0,0,0,.72)!important}
+.ac :is(.ac-fo,.ac-fo2,.ac-holo,.ac-gl){-webkit-mask:none!important;mask:none!important;mix-blend-mode:normal!important;border-radius:0}
+/* franja de brillo: lienzo fijo más alto que la carta que se desplaza */
+.ac .ac-fo{inset:auto;left:-36cqw;top:-36cqw;width:172cqw;height:212cqw;background-position:center!important;background-size:220cqw 308cqw!important;transform:translate3d(calc(var(--nx) * 34cqw),calc(var(--ny) * 34cqw),0)}
+/* holográfico: igual, algo más ancho porque su arcoíris es más amplio */
+.ac .ac-holo{inset:auto;left:-46cqw;top:-46cqw;width:192cqw;height:232cqw;background-position:center!important;background-size:260cqw 364cqw!important;transform:translate3d(calc(var(--nx) * 44cqw),calc(var(--ny) * 44cqw),0)}
+.r-rara .ac-holo{background-size:100cqw 140cqw,260cqw 364cqw!important}
+/* reflejo: un círculo de luz que viaja con el dedo */
+.ac .ac-gl{inset:auto;left:50%;top:50%;width:100cqw;height:100cqw;margin:-50cqw 0 0 -50cqw;border-radius:50%;background:radial-gradient(circle closest-side,rgba(255,255,255,.4),rgba(255,255,255,.13) 28%,rgba(255,255,255,0) 69%)!important;transform:translate3d(calc(var(--nx) * 38cqw),calc(var(--ny) * 53cqw),0)}
+/* míster: halo que antes se recalculaba, ahora se desplaza */
+.r-ent .ac-fo2{inset:auto;left:-25%;top:-25%;width:150%;height:150%;background:radial-gradient(circle at 50% 40%,rgba(255,248,236,.22),transparent 32%)!important;transform:translate3d(calc(var(--nx) * 30cqw),calc(var(--ny) * 42cqw),0)}
+/* sin modos de mezcla: mismas capas con opacidad ajustada */
+.r-escudo .ac-fo,.r-oro .ac-fo{opacity:calc(.18 + var(--o) * .42)!important}
+.r-escudo .ac-fo2{opacity:calc(.1 + var(--o) * .35)!important}
+.r-ent .ac-fo{opacity:calc(.12 + var(--o) * .45)!important}
+/* las que antes tenían foco de luz con máscara: misma capa, más suave */
+.r-rara .ac-holo{opacity:calc(.14 + var(--o) * .34)!important}
+.r-ultra .ac-fo{opacity:calc(.16 + var(--o) * .3)!important}.r-ultra .ac-holo{opacity:calc(.12 + var(--o) * .3)!important}.r-ultra .ac-fo2{opacity:calc(.12 + var(--o) * .36)!important}
+.r-leyenda .ac-fo{opacity:calc(.14 + var(--o) * .3)!important}.r-leyenda .ac-holo{opacity:calc(.1 + var(--o) * .26)!important}
+/* borde: el anillo es fijo y lo que gira dentro es el degradado */
+.ac-rim{overflow:hidden}
+.ac-rim>b{position:absolute;left:50%;top:50%;width:176cqw;height:176cqw;margin:-88cqw 0 0 -88cqw;transform:rotate(var(--a))}
+/* capas que se mueven: cada una en su propia capa de GPU (solo en cartas grandes) */
+.ac:not(.sm) :is(.ac-fo,.ac-holo,.ac-gl,.ac-rim>b){will-change:transform}
+.ac:not(.sm) :is(.ac-fo2,.ac-sd,.ac-rim){will-change:opacity}
+.r-escudo .ac-cr svg,.r-escudo .ac-cr img,.r-ultra .ac-art img,.r-ultra .ac-ph,.r-ent .ac-art img,.r-ent .ac-ph{will-change:transform}
 /* ===== vista previa de anuncios y Ko-fi ===== */
 .ad.prev{margin:22px auto 0;max-width:340px}
 .ad.prev .adbox,.adanc .adbox,.advig .adbox{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:1.5px dashed color-mix(in srgb,var(--mute) 70%,transparent);border-radius:10px;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--mute) 8%,transparent) 0 10px,transparent 10px 20px);color:var(--mute);font:600 13px/1.2 var(--ui,inherit)}

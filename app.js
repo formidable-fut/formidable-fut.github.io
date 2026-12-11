@@ -2133,7 +2133,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.20-s";
+const APP_V="05.21";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
@@ -3064,10 +3064,10 @@ function albFace(c){
   else if(c.kind==="balon") mid=`<div class="ac-ball"><i class="fball"></i></div>`;
   return `${hd}${mid}${albNm(c.n)}<div class="ac-tm"><span>${esc(c.sub||"")}</span>${rt}</div>`;
 }
-const ACK = '<div class="ac-b"><i class="fball"></i><b>Formidable<i class="fdot fball"></i></b><small>Álbum 25/26</small><i class="ac-gl"></i><i class="ac-rim"></i></div>';
+const ACK = '<div class="ac-b"><i class="fball"></i><b>Formidable<i class="fdot fball"></i></b><small>Álbum 25/26</small><i class="ac-gl"></i><i class="ac-rim"><b></b></i></div>';
 function albCard(id, o={}){
   const c=ALB.cards[id]; if(!c) return "";
-  return `<div class="ac r-${c.r} k-${c.kind}${o.cls?" "+o.cls:""}" data-id="${esc(id)}" style="--c1:${esc(c.c1)};--c2:${esc(c.c2)}"><div class="ac-in"><div class="ac-f">${albFace(c)}<i class="ac-fo"></i><i class="ac-fo2"></i><i class="ac-gl"></i><i class="ac-sd"></i><i class="ac-rim"></i></div>${o.back?ACK:""}</div></div>`;
+  return `<div class="ac r-${c.r} k-${c.kind}${o.cls?" "+o.cls:""}" data-id="${esc(id)}" style="--c1:${esc(c.c1)};--c2:${esc(c.c2)}"><div class="ac-in"><div class="ac-f">${albFace(c)}<i class="ac-fo"></i><i class="ac-fo2"></i><i class="ac-gl"></i><i class="ac-sd"></i><i class="ac-rim"><b></b></i></div>${o.back?ACK:""}</div></div>`;
 }
 
 /* ---------- inclinación al tacto (suave, con inercia y vaivén en reposo) ---------- */
@@ -3119,20 +3119,17 @@ function albCtl(el, o={}){
   el.classList.add("ctl");
   const set=(k,v)=>{ if(lastSet[k]!==v){ lastSet[k]=v; el.style.setProperty(k,v); } };
   const tween=(k,to,ms,ease=easeOut,cb)=>{ if(red) ms=Math.min(ms,1); tw[k]={from:S[k], to, t0:performance.now(), ms, ease, cb}; kick(); };
-  let lastShine=0, lastMv=false, liteT=0;
+  
   const paint=(now)=>{
     inn.style.transform=`translate3d(${S.tx.toFixed(1)}px,${S.ty.toFixed(1)}px,0) rotateZ(${S.rz.toFixed(2)}deg) scale(${S.sc.toFixed(3)}) rotateX(${S.rx.toFixed(2)}deg) rotateY(${(S.flip+S.ry).toFixed(2)}deg)`;
     if(S.op!==1||lastSet.op!==1){ inn.style.opacity=S.op.toFixed(3); lastSet.op=S.op; }
-    /* los brillos repintan capas: se congelan mientras gira o vuela y van a ~30 fps el resto del tiempo */
-    const moving=!!(tw.flip||tw.tx||tw.op||(g&&(g.mode==="flip"||g.mode==="swipe"))||(liteT&&performance.now()<liteT));
-    if(moving!==lastMv){ lastMv=moving; el.classList.toggle("mv",moving); }
-    if(now!==undefined&&(moving||now-lastShine<(g?32:66))) return; lastShine=now||0;
+    /* la luz solo mueve capas ya pintadas (transform/opacity), así que se actualiza en cada fotograma */
     const nx=(S.lx-.5)*2, ny=(S.ly-.5)*2;
     set("--nx",nx.toFixed(2)); set("--ny",ny.toFixed(2)); set("--o",S.lo.toFixed(2));
     set("--a",(Math.atan2(ny,nx)*180/Math.PI+90).toFixed(0)+"deg"); set("--d",Math.min(1,Math.hypot(nx,ny)).toFixed(2)); };
   const loop=now=>{
     raf=0; if(off||!el.isConnected) return;
-    let busy=!!(liteT&&now<liteT);
+    let busy=false;
     for(const k in tw){ const a=tw[k], p=Math.min(1,(now-a.t0)/a.ms); S[k]=a.from+(a.to-a.from)*a.ease(p); if(p>=1){ delete tw[k]; if(a.cb) a.cb(); } else busy=true; }
     if(idle&&!g){ const t=(now-t0)/1000; T.lx=.5+.28*Math.sin(t*.8); T.ly=.5+.2*Math.cos(t*.62); T.lo=.55; T.ry=Math.sin(t*.8)*4; T.rx=-Math.cos(t*.62)*3; }
     const k=g?.35:.1;
@@ -3181,7 +3178,7 @@ function albCtl(el, o={}){
     const sh=now=>{ const p=(now-t1)/600; if(off) return; if(p>=1){ S.rz=0; tween("sc",1,180); cb(); return; } S.rz=Math.sin(p*40)*(1.2+p*1.8); S.sc=1+p*.08; kick(); requestAnimationFrame(sh); };
     requestAnimationFrame(sh); };
   paint(); kick();
-  return {flipTo, fly, back, charge, rest, lite:ms=>{ if(red) return; liteT=performance.now()+ms; kick(); }, get flip(){ return S.flip; }, idle:v=>{ idle=v&&!red; if(!idle) rest(); kick(); }, stop:()=>{ off=true; }};
+  return {flipTo, fly, back, charge, rest, get flip(){ return S.flip; }, idle:v=>{ idle=v&&!red; if(!idle) rest(); kick(); }, stop:()=>{ off=true; }};
 }
 
 /* ---------- sobre ---------- */
@@ -3279,7 +3276,6 @@ function albReveal(o, ids, isNew, close){
   /* efectos de revelar (el giro lo hace el control) */
   const fxOn=k=>{ const el=els[k], r=ALB.cards[ids[k]].r;
     el.classList.add("shown"); el.classList.remove("pre-"+r);
-    if(BIG(r)) ctl[k].lite(r==="leyenda"?1900:1300);
     hap(r==="leyenda"?[30,50,30,50,60]:r==="oro"?[26,44,30,44]:r==="ultra"?[24,40,30]:r==="ent"?[18,34,18]:r==="base"?8:14);
     setTimeout(()=>{ if(!o.isConnected) return; if(i===k) label(k);
       if(RAR[r].o>=1){ burst.className="pko-burst b-"+r; void burst.offsetWidth; burst.classList.add("go"); }
