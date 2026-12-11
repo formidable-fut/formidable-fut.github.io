@@ -309,7 +309,7 @@ function kitSVG(id, cls){
     <text x="100" y="78" text-anchor="middle" class="kname" fill="${k.n}" ${k.name.length>8?`textLength="96" lengthAdjust="spacingAndGlyphs"`:""}>${k.name}</text>
     <text x="100" y="${nsize>60?160:148}" text-anchor="middle" class="knum" font-size="${nsize}" fill="${k.n}">${numStr}</text></svg>`;
 }
-const CARD_KIT = {"cartas": ["#0b6a60", "#fff", "Al mejor de 5"], "mote": ["#7a2479", "#fff", "1 intento"], "mm": ["#155a72", "#fff", "Racha"], "letra": ["#6b5100", "#fff", "Por turnos"], "pingpong": ["#176b40", "#fff", "Por turnos"], "mina": ["#2b2b2b", "#fff", "Por turnos"], "top5": ["#a3284f", "#fff", "3 fallos"], "qdm": ["#5a2f8f", "#fff", "30 s"], "trayectoria": ["#8a5a2b", "#fff", "3 fallos"], "companeros": ["#2f7d6d", "#fff", "3 intentos"], "conexion3": ["#13306b", "#fff", "3 equipos"], "compatriota": ["#c8322b", "#fff", "3 intentos"], "conexion": ["#13306b", "#fff", "3 intentos"], "reto-1000": ["#0e8c80", "#fff", "12 casillas"], "exacto": ["#0d6206", "#fff", "Cifra exacta"], "pistas": ["#e0457b", "#fff", "6 pistas"], "impostor": ["#141414", "#fff", "1 de 6"], "comparador": ["#2e83cf", "#fff", "Atributos"], "oculto": ["#4b2a7b", "#fff", "Letra a letra"], "cuadricula": ["#e8661c", "#fff", "3 fallos"], "colores": ["#7a1630", "#fff", "3 intentos"]};
+const CARD_KIT = {"pistas-nicho": ["#2e3a8c", "#fff", "Todos los jugadores"], "cartas": ["#0b6a60", "#fff", "Al mejor de 5"], "mote": ["#7a2479", "#fff", "1 intento"], "mm": ["#155a72", "#fff", "Racha"], "letra": ["#6b5100", "#fff", "Por turnos"], "pingpong": ["#176b40", "#fff", "Por turnos"], "mina": ["#2b2b2b", "#fff", "Por turnos"], "top5": ["#a3284f", "#fff", "3 fallos"], "qdm": ["#5a2f8f", "#fff", "30 s"], "trayectoria": ["#8a5a2b", "#fff", "3 fallos"], "companeros": ["#2f7d6d", "#fff", "3 intentos"], "conexion3": ["#13306b", "#fff", "3 equipos"], "compatriota": ["#c8322b", "#fff", "3 intentos"], "conexion": ["#13306b", "#fff", "3 intentos"], "reto-1000": ["#0e8c80", "#fff", "12 casillas"], "exacto": ["#0d6206", "#fff", "Cifra exacta"], "pistas": ["#e0457b", "#fff", "6 pistas"], "impostor": ["#141414", "#fff", "1 de 6"], "comparador": ["#2e83cf", "#fff", "Atributos"], "oculto": ["#4b2a7b", "#fff", "Letra a letra"], "cuadricula": ["#e8661c", "#fff", "3 fallos"], "colores": ["#7a1630", "#fff", "3 intentos"]};
 const SUN='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="10" r="3.6"/><path d="M10 1.5v2.2M10 16.3v2.2M1.5 10h2.2M16.3 10h2.2M4 4l1.6 1.6M14.4 14.4 16 16M4 16l1.6-1.6M14.4 5.6 16 4"/></svg>';
 const MOON='<svg viewBox="0 0 20 20" fill="currentColor"><path d="M16.5 12.6A7 7 0 0 1 7.4 3.5a7 7 0 1 0 9.1 9.1z"/></svg>';
 const theme = () => document.documentElement.dataset.theme;
@@ -1286,9 +1286,9 @@ function guessGame(cfg){
   const fresh = () => ({ti: cfg.pickTarget(), tries:[], done:false, win:false, ...(cfg.init?cfg.init():{})});
   const render = () => {
     const tp = P[st.ti];
-    app.innerHTML = top(cfg.title, streakPill(cfg.id)) + `<p class="rule">${cfg.rule}</p>
+    app.innerHTML = top(cfg.title, streakPill(cfg.id)) + `<p class="rule">${cfg.rule}</p>${cfg.head?cfg.head():""}
       <div class="board" id="clue">${cfg.clues(st)}</div>
-      <div id="res"></div><div id="srch"></div>${triesList(st.tries,false,cfg.id==="pistas"?0:cfg.max,st.done)}
+      <div id="res"></div><div id="srch"></div>${triesList(st.tries,false,cfg.id.startsWith("pistas")?0:cfg.max,st.done)}
       <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn surr" id="give">✕ Me rindo</button>`}</div>`;
     bindBack();
     if(cfg.after) cfg.after(st);
@@ -1310,10 +1310,16 @@ const fails = st => st.tries.filter(t=>!t.ok).length;
 const famous = minClubs => rnd(FAM.filter(i=>P[i].c.length>=(minClubs||1)));
 
 /* ---------- 5: adivina por pistas ---------- */
-function pistas(){
-  guessGame({ id:"pistas", title:"Por pistas", max:6,
-    rule:"Cada fallo desbloquea una pista nueva. Tienes 6 intentos.",
-    pickTarget: () => famous(2),
+/* submodo Nicho: cualquiera de la base, solo si lo eliges tú (nunca en el diario ni por defecto en salas) */
+const NICHE = ["pistas-nicho"];
+function pistas(niche){
+  const id = niche ? "pistas-nicho" : "pistas";
+  const solo = !partyNoLimit(id) && !(typeof ONL!=="undefined"&&ONL&&ONL.playing) && !(typeof dailyOnFor==="function"&&dailyOnFor("pistas"));
+  guessGame({ id, title:"Por pistas", max:6,
+    rule: niche ? "Modo Nicho: puede salir cualquier jugador de la base, también los menos conocidos. Cada fallo desbloquea una pista. 6 intentos." : "Cada fallo desbloquea una pista nueva. Tienes 6 intentos.",
+    head: () => solo ? `<div class="seg modeseg" style="margin-top:10px"><button class="${niche?"":"on"}" data-pm="pistas">Normal</button><button class="${niche?"on":""}" data-pm="pistas-nicho">Nicho</button></div>` : "",
+    after: () => app.querySelectorAll("[data-pm]").forEach(b=>b.onclick=()=>{ location.hash=b.dataset.pm; }),
+    pickTarget: () => niche ? rnd(P.map((p,i)=>i).filter(i=>P[i].c.length>=1&&trOf(P[i]).length>=2)) : famous(2),
     init: () => ({list:null}),
     clues: st => {
       const p=P[st.ti];
@@ -1609,7 +1615,8 @@ function colores(){
 /* ---------- multijugador local ----------
    · "En voz alta": todos ven la misma pantalla, quien lo sabe lo dice y lo escribe; si el juego lo da por bueno, se elige quién se lleva el punto.
    · "Duelo por turnos" (Goles exactos): todas las partidas a la vez, una junto a otra, y turnos alternos. Gana quien clave el 0 en menos jugadores. */
-const SHOUT = ["conexion","conexion3","compatriota","companeros","trayectoria","oculto","pistas","colores","impostor","comparador","top5","mote"];
+const SHOUT = ["conexion","conexion3","compatriota","companeros","trayectoria","oculto","pistas","pistas-nicho","colores","impostor","comparador","top5","mote"];
+const SHOUT_DEF = SHOUT.filter(x=>!NICHE.includes(x));
 const DUEL = ["exacto"];
 let PARTY = store.get("party", null);
 if(PARTY && !PARTY.v2) PARTY = null;
@@ -1633,8 +1640,8 @@ function mkOrder(pool, rounds){
   return order;
 }
 const LRETO = ["reto-1000","reto-2000","reto-3000","reto-4000"], BIDG = ["qdm"], TURNG = ["pingpong","letra","mina","mm","cartas"];
-const SHOUT_G = () => SHOUT.map(id=>{ const c=GAMES.find(x=>x.id==="conexion"); return id==="conexion"?{...c,t:"Conexión · 2 equipos"}:id==="conexion3"?{...c,id,t:"Conexión · 3 equipos"}:GAMES.find(x=>x.id===id); }).filter(Boolean);
-const partyGame = id => { if(id==="conexion3") return {...GAMES.find(x=>x.id==="conexion"), id, kit:id, t:"Conexión · 3 equipos"}; if(LRETO.includes(id)){ const g=GAMES.find(x=>x.id==="reto-1000"); const t=LEVELS_1000[LRETO.indexOf(id)].t; return {...g, id, kit:"reto-1000", t:"Reto "+t, s:"Por turnos · gana quien lo supere con más goles"}; } const g=GAMES.find(x=>x.id===id); return g?{...g, kit:id}:null; };
+const SHOUT_G = () => SHOUT.map(id=>{ const c=GAMES.find(x=>x.id==="conexion"); return id==="conexion"?{...c,t:"Conexión · 2 equipos"}:id==="conexion3"?{...c,id,t:"Conexión · 3 equipos"}:id==="pistas-nicho"?{...GAMES.find(x=>x.id==="pistas"),id,t:"Por pistas · Nicho"}:GAMES.find(x=>x.id===id); }).filter(Boolean);
+const partyGame = id => { if(id==="conexion3") return {...GAMES.find(x=>x.id==="conexion"), id, kit:id, t:"Conexión · 3 equipos"}; if(id==="pistas-nicho") return {...GAMES.find(x=>x.id==="pistas"), id, kit:id, t:"Por pistas · Nicho"}; if(LRETO.includes(id)){ const g=GAMES.find(x=>x.id==="reto-1000"); const t=LEVELS_1000[LRETO.indexOf(id)].t; return {...g, id, kit:"reto-1000", t:"Reto "+t, s:"Por turnos · gana quien lo supere con más goles"}; } const g=GAMES.find(x=>x.id===id); return g?{...g, kit:id}:null; };
 const curGame = () => partyGame(PARTY.order[PARTY.r]);
 const sheetOff = () => { const s=document.getElementById("sheet"); if(s) s.remove(); document.body.classList.remove("pdone"); };
 const PZ_ICON = '<svg class="pzi" viewBox="0 0 20 20" aria-hidden="true"><rect x="4.5" y="3.5" width="4" height="13" rx="1.6"/><rect x="11.5" y="3.5" width="4" height="13" rx="1.6"/></svg>';
@@ -1915,7 +1922,7 @@ function mixEnd(){
   on("cfg",()=>{ location.hash="mezcla"; });
 }
 function partySetup(){
-  const prev = store.get("party-cfg2", {names:["",""], games:[...SHOUT,...DUEL], rounds:5});
+  const prev = store.get("party-cfg2", {names:["",""], games:[...SHOUT_DEF,...DUEL], rounds:5});
   let names = prev.names.slice(), games = new Set(prev.games), rounds = prev.rounds;
   const chip = g => `<button data-g="${g.id}" class="${games.has(g.id)?"on":""}" style="--cb:${CARD_KIT[g.id][0]};--cf:${CARD_KIT[g.id][1]}">${esc(g.t)}</button>`;
   const render = () => {
@@ -2091,7 +2098,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.20-a";
+const APP_V="05.20-b";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
@@ -2123,7 +2130,7 @@ const onlPublic = () => ONL.players.map(p=>({n:p.n, s:p.s, on:p.on, h:p.h, ret:!
 const ATT = ["oculto"];
 const RETO_OG = ["reto-1000","reto-2000","reto-3000","reto-4000"], CUAD_OG = ["cuad-vs","cuad-coop","cuad-coopvs"];
 const OG = (()=>{ const m={};
-  SHOUT.forEach(id=>m[id]={route:id, kind:ATT.includes(id)?"att":"race", t:id==="conexion3"?"Conexión (3 equipos)":(GAMES.find(g=>g.id===id)||{}).t, kit:id});
+  SHOUT.forEach(id=>m[id]={route:id, kind:ATT.includes(id)?"att":"race", t:id==="conexion3"?"Conexión (3 equipos)":id==="pistas-nicho"?"Por pistas (Nicho)":(GAMES.find(g=>g.id===id)||{}).t, kit:id});
   m.exacto={route:"online-duelo", kind:"duel", t:"Goles exactos", kit:"exacto"};
   m.qdm={route:"online-qdm", kind:"bid", t:"¿Quién da más?", kit:"qdm"};
   m.top5={route:"top5", kind:"t5", t:"Top 5", kit:"top5"};
@@ -2152,7 +2159,7 @@ async function onlHost2(name){
   if(!client) return onlLeave("No hay conexión con el servidor de salas. Inténtalo en un momento.");
   let code; do{ code=mkCode(); }while(brokerOf(code)!==url);
   const cr=await roomCrypto(code);
-  ONL={role:"host", code, me:0, players:[{n:name, s:0, on:true, h:[]}], conns:new Map(), byGid:new Map(), cfg:store.get("onl-cfg",{rounds:5, games:[...SHOUT,...DUEL]}), r:-1, started:false, rate:new Map(), client, sig:true};
+  ONL={role:"host", code, me:0, players:[{n:name, s:0, on:true, h:[]}], conns:new Map(), byGid:new Map(), cfg:store.get("onl-cfg",{rounds:5, games:[...SHOUT_DEF,...DUEL]}), r:-1, started:false, rate:new Map(), client, sig:true};
   ONL.pub = async (sub, m) => { try{ client.publish(cr.topic+sub, await cr.seal(m)); }catch(e){} };
   client.subscribe(cr.topic+"/h");
   client.on("message", async (topic, payload)=>{
@@ -3474,7 +3481,7 @@ function albHome(){
     <span class="fan" aria-hidden="true">${pick.map((id,k)=>`<span class="fc f${k}">${albCard(id,{cls:"sm"})}</span>`).join("")}</span></a>`;
 }
 
-const ROUTES = {cartas, "online-cartas":onlineCartas, mote, "online-chain":onlineChain, pingpong:()=>chainGame("pingpong"), letra:()=>chainGame("letra"), mina:()=>chainGame("mina"), mm, "online-qdm":onlineQdm, qdm, top5, "online-coop":onlineCoop, online:onlineHome, "online-sala":onlineLobby, "online-duelo":onlineDuel, "online-fin":onlineEnd, fiesta:partySetup, mezcla:mixSetup, diario:dailyPage, album:()=>albumPage(), legal:()=>legalPage("legal"), privacidad:()=>legalPage("privacidad"), cookies:()=>legalPage("cookies"), "mezcla-fin":mixEnd, "fiesta-turno":partyTurn, "fiesta-duelo":partyDuel, "fiesta-reto":partyReto, "fiesta-fin":partyEnd, compatriota:()=>pairGame("compatriota"), conexion:()=>pairGame("conexion"), conexion3:()=>pairGame("conexion3"), trayectoria, companeros, "reto-1000":reto, exacto, pistas, impostor, comparador, oculto, cuadricula, colores};
+const ROUTES = {"pistas-nicho":()=>pistas(true), cartas, "online-cartas":onlineCartas, mote, "online-chain":onlineChain, pingpong:()=>chainGame("pingpong"), letra:()=>chainGame("letra"), mina:()=>chainGame("mina"), mm, "online-qdm":onlineQdm, qdm, top5, "online-coop":onlineCoop, online:onlineHome, "online-sala":onlineLobby, "online-duelo":onlineDuel, "online-fin":onlineEnd, fiesta:partySetup, mezcla:mixSetup, diario:dailyPage, album:()=>albumPage(), legal:()=>legalPage("legal"), privacidad:()=>legalPage("privacidad"), cookies:()=>legalPage("cookies"), "mezcla-fin":mixEnd, "fiesta-turno":partyTurn, "fiesta-duelo":partyDuel, "fiesta-reto":partyReto, "fiesta-fin":partyEnd, compatriota:()=>pairGame("compatriota"), conexion:()=>pairGame("conexion"), conexion3:()=>pairGame("conexion3"), trayectoria, companeros, "reto-1000":reto, exacto, pistas, impostor, comparador, oculto, cuadricula, colores};
 const route = () => { const h=location.hash.slice(1); GAME={}; if(typeof adVignette==="function") adVignette(); if(typeof albOnVisit==="function") try{ albOnVisit(h); }catch(e){}
   if(typeof curSess==="function"){ const S=curSess(); if(S&&S.playing&&!S.done&&h!==S.order[S.r]){ S.playing=false; saveDaily(); } }
   if(typeof mixOn==="function"&&mixOn()&&MIX.playing&&h!==mixHash(mixCur())){ MIX.playing=false; saveMix(); }
