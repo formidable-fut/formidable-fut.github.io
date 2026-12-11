@@ -1115,7 +1115,7 @@ body::before{content:"";position:absolute;top:0;left:0;width:380px;height:380px;
 .ac-logo b{font:400 15cqw/1 var(--hf);text-transform:uppercase;letter-spacing:.005em;display:flex;align-items:flex-end;gap:.8cqw;background:linear-gradient(100deg,#fbe9b2,#c99a3b 40%,#fff4d1 54%,#b8872c);background-size:200% 100%;background-position:var(--px) 0;-webkit-background-clip:text;background-clip:text;color:transparent}
 .ac-logo b .fball{width:3.6cqw;height:3.6cqw;margin-bottom:1.4cqw}
 .ac-logo span{font:400 7cqw/1 var(--meta);letter-spacing:.2em;color:#e2a704;opacity:.8;text-transform:uppercase}
-.ac-ball .fball{width:62cqw;height:62cqw;filter:drop-shadow(0 3cqw 4cqw rgba(0,0,0,.55))}
+.ac-ball .fball{width:62cqw;height:62cqw;box-shadow:0 3cqw 5cqw -1cqw rgba(0,0,0,.55)}
 /* dorso */
 .ac-b{transform:rotateY(180deg);background:radial-gradient(120% 80% at 50% 30%,#23252a,#111214 70%);display:grid;place-items:center;align-content:center;gap:3.4cqw;color:#f3f1eb}
 .ac-b::before{content:"";position:absolute;inset:4.2cqw;border-radius:3.2cqw;border:.45cqw solid rgba(226,167,4,.6);background:repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 1.1cqw,transparent 1.1cqw 2.2cqw)}
@@ -1132,7 +1132,7 @@ body::before{content:"";position:absolute;top:0;left:0;width:380px;height:380px;
 .pk-top{clip-path:inset(0 0 84% 0)}
 .pk-body{clip-path:inset(16% 0 0 0)}
 .pk-k{font:400 6cqw/1 var(--meta);letter-spacing:.26em;color:#e2a704;text-transform:uppercase}
-.pk-s .fball{width:40cqw;height:40cqw;filter:drop-shadow(0 3cqw 4cqw rgba(0,0,0,.6))}
+.pk-s .fball{width:40cqw;height:40cqw;box-shadow:0 3cqw 5cqw -1cqw rgba(0,0,0,.6)}
 .pk-w{font:400 15cqw/1 var(--hf);text-transform:uppercase;letter-spacing:.01em;background:linear-gradient(100deg,#fbe9b2,#c99a3b 40%,#fff4d1 54%,#b8872c);background-size:200% 100%;background-position:var(--px) 0;-webkit-background-clip:text;background-clip:text;color:transparent}
 .pk-n{font:600 4.6cqw/1 var(--ui);letter-spacing:.18em;text-transform:uppercase;opacity:.6}
 .pk-sh{position:absolute;inset:0;background:linear-gradient(115deg,transparent 25%,rgba(255,255,255,.16) calc(var(--px) * .5 + 22%),transparent 62%),repeating-linear-gradient(110deg,rgba(255,143,177,.0) 0%,rgba(255,215,122,.10) 8%,rgba(127,208,255,.10) 16%,rgba(255,143,177,0) 24%);background-size:100% 100%,300% 300%;background-position:0 0,var(--px) var(--py);mix-blend-mode:screen;pointer-events:none}
@@ -1150,6 +1150,10 @@ body::before{content:"";position:absolute;top:0;left:0;width:380px;height:380px;
 .pk.idle{cursor:pointer}
 /* --- escenario a pantalla completa --- */
 body.pkon{overflow:hidden}
+/* con un sobre o una carta abierta a pantalla completa, la página de detrás deja de dibujarse (evita el bajón de fps al abrir) */
+body.pkon:has(> .pko) #app{animation:bgOff 0s .32s forwards}
+@keyframes bgOff{to{visibility:hidden}}
+.hdlg{display:inline-flex;align-items:flex-end;gap:.12em}.hdlg .fball{width:.34em;height:.34em;margin-bottom:.16em;flex:none}
 .pko{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:max(20px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom));background:radial-gradient(110% 70% at 50% 38%,#26282e 0%,#121316 55%,#08090a 100%);color:#f3f1eb;animation:pkoin .3s ease both}
 .pko.out{animation:pkoout .26s ease both}
 @keyframes pkoin{from{opacity:0}}@keyframes pkoout{to{opacity:0}}

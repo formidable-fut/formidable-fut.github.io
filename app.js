@@ -215,7 +215,8 @@ const ICONS = {
   mine:'<path d="M24 7.5L42.5 39.5h-37z"/><path class="a" d="M24 18.5v11" stroke-width="3.4"/><path class="a" d="M24 34.2v.3" stroke-width="4"/>',
   quote:'<path d="M10 30c0-8 4-13 10-14M26 30c0-8 4-13 10-14"/><path class="a" d="M10 30h8v8h-8zM26 30h8v8h-8z"/>',
   cards:'<mask id="vsc"><rect width="48" height="48" fill="#fff"/><path d="M28 4L19.5 23.5h6L20.5 44 30 22h-6z" fill="#000" stroke="#000" stroke-width="4.5"/></mask><g mask="url(#vsc)"><g transform="rotate(-14 14 26)"><rect x="5.5" y="14" width="17" height="24" rx="3.5"/><path d="M9.5 21l4 10 4-10" stroke-width="2.8"/></g><g transform="rotate(14 34 26)"><rect x="25.5" y="14" width="17" height="24" rx="3.5"/><path d="M37.6 22.9c-.7-1.2-1.9-1.9-3.4-1.9-1.9 0-3.3 1.1-3.3 2.6 0 3.4 7.1 1.9 7.1 5.4 0 1.7-1.5 2.9-3.6 2.9-1.6 0-3-.7-3.8-1.8" stroke-width="2.8"/></g></g><path class="a" stroke-width="1.2" d="M28 4L19.5 23.5h6L20.5 44 30 22h-6z"/>',
-  col:'<circle cx="18" cy="24" r="11"/><circle class="a" cx="30" cy="24" r="11"/>'
+  col:'<circle cx="18" cy="24" r="11"/><circle class="a" cx="30" cy="24" r="11"/>',
+  cal:'<rect x="8" y="11" width="32" height="29" rx="3"/><path d="M8 19h32M16 7v8M32 7v8"/><path class="a" d="M17 29l5 5 9-10"/>'
 };
 
 /* ---------- utilidades de datos ---------- */
@@ -2132,7 +2133,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.20-l";
+const APP_V="05.20-n";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
@@ -2916,6 +2917,7 @@ function albBuild(j){
   const fs={id:"formidable", n:"Formidable", c1:"#141518", c2:"#e2a704", cards:[]};
   GAMES.forEach((g,i)=>{ const id="f-"+g.id, k=CARD_KIT[g.id]||[g.c,"#fff"]; cards[id]={id, sec:"formidable", no:i+1, n:g.t, sub:g.s, r:"modo", kind:"game", ic:g.ic, c1:k[0], c2:k[1]}; fs.cards.push(id); });
   let no=GAMES.length;
+  cards["f-diario"]={id:"f-diario", sec:"formidable", no:++no, n:"Reto diario", sub:"5 minijuegos al día", r:"modo", kind:"game", ic:"cal", c1:"#14532d", c2:"#e2a704"}; fs.cards.push("f-diario");
   [["album","Álbum","Colecciona, cambia, completa","modo"],["logo","El sello","Minijuegos de fútbol","ultra"],["balon","El balón","Edición dorada","oro"]].forEach(([k,n,sub,r])=>{
     const id="f-"+k; cards[id]={id, sec:"formidable", no:++no, n, sub, r, kind:k, c1:k==="album"?"#1d1e21":"#141518", c2:"#e2a704"}; fs.cards.push(id); });
   secs.push(fs);
@@ -3052,11 +3054,11 @@ function albFace(c){
     return `<div class="ac-hd"><span>00</span><span>${L("Club","Club")}</span></div><div class="ac-cr">${c.img?imgTag(c.img):crestSvg(c)}</div>
       ${albNm(c.n)}<div class="ac-tm"><span>${L("Escudo del club","Club crest")}</span>${rt}</div>`;
   }
-  const hd=`<div class="ac-hd"><span>${String(c.no).padStart(2,"0")}</span><span>Formidable</span></div>`;
+  const hd=`<div class="ac-hd"><span>${String(c.no).padStart(2,"0")}</span><span class="hdlg">Formidable<i class="fball"></i></span></div>`;
   let mid="";
   if(c.kind==="game") mid=`<div class="ac-ic"><svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[c.ic]||""}</svg></div>`;
   else if(c.kind==="album") mid=`<div class="ac-ic ac-alb"><i></i><i></i><i></i></div>`;
-  else if(c.kind==="logo") mid=`<div class="ac-logo"><b>Formidable<i class="fball"></i></b><span>.fut</span></div>`;
+  else if(c.kind==="logo") mid=`<div class="ac-logo"><b>Formidable<i class="fball"></i></b><span>fut</span></div>`;
   else if(c.kind==="balon") mid=`<div class="ac-ball"><i class="fball"></i></div>`;
   return `${hd}${mid}${albNm(c.n)}<div class="ac-tm"><span>${esc(c.sub||"")}</span>${rt}</div>`;
 }
