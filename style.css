@@ -1809,9 +1809,11 @@ solo un velo de luz */
 .pko-burst{will-change:transform,opacity}
 .ac.ctl .ac-in{will-change:transform}
 /* mientras gira o vuela: solo cara e ilustración; nada de máscaras, mezclas ni texturas */
-.ac.ctl:not(.mv) :is(.ac-fo,.ac-fo2,.ac-holo,.ac-gl,.ac-rim){animation:layIn .28s ease-out}
-@keyframes layIn{from{opacity:0}}
-.ac.mv .ac-fo,.ac.mv .ac-fo2,.ac.mv .ac-holo,.ac.mv .ac-gl,.ac.mv .ac-sd,.ac.mv .ac-rim,.ac.mv .ac-f::after,.ac.mv .ac-f::before{visibility:hidden}
+/* mientras gira: borde de color, franja del equipo, purpurina y brillo siguen visibles (congelados);
+   solo se quitan las mezclas y máscaras, que son lo caro en 3D, y el brillo pasa a mezcla normal */
+.ac.mv :is(.ac-fo,.ac-fo2,.ac-holo,.ac-gl){mix-blend-mode:normal!important;-webkit-mask:none!important;mask:none!important}
+.ac.mv .ac-fo{opacity:.28!important}.ac.mv .ac-holo{opacity:.25!important}
+.ac.mv .ac-sd{visibility:hidden}
 /* texturas rasterizadas (las SVG con filtros se re-rasterizan en 3D y hunden el rendimiento en iPhone) */
 .ac-f::after{background:url(album/fx/grain.png) 0 0/30cqw 30cqw!important;opacity:.16}
 .r-ent .ac-f{background:url(album/fx/ent.jpg) center/100% 100% no-repeat,#16201b!important;box-shadow:none!important}
@@ -1895,6 +1897,11 @@ button.kofi{width:100%;border:0;font:inherit;text-align:left;cursor:pointer}
 .alsh .dot{width:24px;height:24px}
 .alsh h3{flex:1;font-size:24px}
 .alsh .ct{font:400 15px var(--meta);color:var(--mute)}
+button.alsh{width:calc(100% - 4px);background:none;border:0;border-bottom:1px solid var(--line);color:inherit;text-align:left;cursor:pointer;font:inherit;-webkit-tap-highlight-color:transparent}
+.alsh .chv{width:20px;height:20px;fill:none;stroke:var(--mute);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .25s ease}
+.alsec.cl .chv{transform:rotate(-90deg)}
+.alsec.cl .algrid{display:none}
+.alsec.cl .alsh{margin-bottom:0}
 .algrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px}
 @media(min-width:640px){.algrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(min-width:900px){.algrid{grid-template-columns:repeat(6,minmax(0,1fr))}}
