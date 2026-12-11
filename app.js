@@ -206,7 +206,7 @@ const ICONS = {
   px:'<path d="M7 34h7M17 34h7M27 34h7M37 34h4"/><path class="a" d="M17 14h7v14h-7z"/>',
   grid:'<rect x="8" y="8" width="32" height="32" rx="2"/><path d="M18.7 8v32M29.3 8v32M8 18.7h32M8 29.3h32"/><path class="a" d="M18.7 18.7h10.6v10.6H18.7z"/>',
   path:'<circle cx="9" cy="38" r="4"/><circle class="a" cx="39" cy="10" r="4"/><path d="M13 36c8-3 6-12 13-14s8-7 10-9" stroke-dasharray="3 4"/>',
-  mates:'<circle cx="12" cy="15" r="5"/><circle cx="36" cy="15" r="5"/><circle class="a" cx="24" cy="29" r="5"/><path d="M4 41c1-5 4-8 8-8M44 41c-1-5-4-8-8-8M15 44c1.5-5 5-7.5 9-7.5s7.5 2.5 9 7.5"/>',
+  mates:'<circle cx="11" cy="17" r="4.6"/><circle cx="37" cy="17" r="4.6"/><circle class="a" cx="24" cy="25" r="5.4"/><path d="M3 35c.8-5.2 4-8.2 8-8.2 2.1 0 3.8.7 5.2 1.9M45 35c-.8-5.2-4-8.2-8-8.2-2.1 0-3.8.7-5.2 1.9M14 43c1.5-6 5.4-9.2 10-9.2s8.5 3.2 10 9.2"/>',
   bid:'<path d="M24 40V12M14 22l10-10 10 10"/><path class="a" d="M10 41h28"/>',
   top:'<path d="M10 12h28M10 20h22M10 28h16M10 36h10"/><circle class="a" cx="38" cy="34" r="5"/>',
   updown:'<path d="M16 38V10M8 18l8-8 8 8"/><path d="M32 10v28M24 30l8 8 8-8"/>',
@@ -2133,7 +2133,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.21";
+const APP_V="05.21-b";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
