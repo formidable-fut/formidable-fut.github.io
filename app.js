@@ -663,6 +663,14 @@ function qdmLocal(){
 
 /* ---------- Top 5 ---------- */
 // valores aproximados; solo importan para ordenar y para los empates del 5º puesto
+const T5_ROT_FROM = "2026-12-11";
+/* temas ya usados en el diario antes de la rotación, del que salió hace más tiempo al más reciente */
+const T5_SEEN = ["jugadores con más champions ganadas","selecciones con más mundiales","máximos goleadores de la historia del real madrid","máximos goleadores de la historia de laliga","máximos goleadores de la champions","selecciones con más eurocopas","clubes con más champions / copas de europa","clubes con más ligas italianas (scudettos)","máximos goleadores de la historia","clubes con más ligas inglesas"];
+let T5Q = null;
+const t5Queue = () => { if(T5Q) return T5Q; const low=t=>t.t.toLowerCase();
+  const fresh=T5.filter(t=>!T5_SEEN.includes(low(t))); let h=20261211;
+  for(let j=fresh.length-1;j>0;j--){ h=(h*1103515245+12345)>>>0; const x=h%(j+1); [fresh[j],fresh[x]]=[fresh[x],fresh[j]]; }
+  return T5Q = fresh.concat(T5_SEEN.map(s=>T5.find(t=>low(t)===s)).filter(Boolean)); };
 const T5 = [
   {t:"Máximos goleadores de la historia", ty:"p", l:[["Cristiano Ronaldo",985],["Lionel Messi",937],["Josef Bican",805],["Romário",772],["Pelé",767],["Ferenc Puskás",746],["Gerd Müller",735]]},
   {t:"Máximos goleadores de la Champions", ty:"p", l:[["Cristiano Ronaldo",140],["Lionel Messi",129],["Robert Lewandowski",110],["Karim Benzema",90],["Kylian Mbappé",73],["Raúl González",71],["Ruud van Nistelrooy",56]]},
@@ -700,7 +708,14 @@ function top5(){
   const id="top5", local=partyOn()&&PARTY.playing&&PARTY.order[PARTY.r]===id;
   const onl=typeof ONL!=="undefined"&&ONL&&ONL.kind==="t5"&&(ONL.playing||!ONL.over);
   let st;
-  const gen = () => { const S=t5Topic(T5[Math.floor(Math.random()*T5.length)]); return {S, slots:Array(5).fill(null), tries:[], fails:0, done:false, tally:{}, ask:null, buzz:null, lock:[]}; };
+  const dly = !local && !onl && typeof dailyOnFor==="function" && dailyOnFor(id);
+  /* reto diario: los temas rotan sin repetirse; primero los que aún no han salido nunca y después
+     los ya vistos, del más antiguo al más reciente. Solo avanza los días en que hay Top 5. */
+  const t5Pick = () => { const ds=curSess().date;
+    if(!dly || ds<T5_ROT_FROM) return T5[Math.floor(Math.random()*T5.length)];
+    let k=0; for(let d=T5_ROT_FROM; d<ds; d=dayShift(d,1)) if(makeDay(d).order.includes("top5")) k++;
+    const q=t5Queue(); return q[k%q.length]; };
+  const gen = () => { const S=t5Topic(t5Pick()); return {S, slots:Array(5).fill(null), tries:[], fails:0, done:false, tally:{}, ask:null, buzz:null, lock:[]}; };
   const lim = () => local ? 999 : 3;
   const filled = () => st.slots.filter(x=>x!=null).length;
   const prog = () => { if(onl && typeof onlSendProg==="function") onlSendProg({filled:filled(), left:Math.max(0,3-st.fails), done:!!st.done}); };
@@ -2098,7 +2113,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.20-b";
+const APP_V="05.20-c";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
