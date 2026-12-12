@@ -2143,7 +2143,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.22-b";
+const APP_V="05.22-c";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
@@ -3040,9 +3040,19 @@ const GOD_W = [
 function albRoll(){
   const pools={}; ALB.ids.forEach(id=>{ const r=ALB.cards[id].r; (pools[r]=pools[r]||[]).push(id); });
   const out=[], god=Math.random()<GOD_P(); out.god=god;
+  const own=god?albS().own:null;
   (god?GOD_W:SLOT_W).forEach(w=>{
     let ks=Object.keys(w).filter(k=>w[k]>0&&pools[k]); if(!ks.length) ks=Object.keys(pools);
     let id;
+    if(god){
+      /* balón dorado: como mucho 1 míster y ninguna repetida mientras queden cartas de esas rarezas por conseguir */
+      if(out.some(x=>ALB.cards[x].r==="ent")) ks=ks.filter(k=>k!=="ent");
+      const free=k=>pools[k].filter(x=>!out.includes(x)&&!(own[x]>0)), anyNew=ks.filter(k=>free(k).length);
+      const use=anyNew.length?anyNew:ks, pl=k=>anyNew.length?free(k):pools[k].filter(x=>!out.includes(x));
+      const tot=use.reduce((a,k)=>a+w[k],0); let x=Math.random()*tot, r=use[use.length-1];
+      for(const k of use){ x-=w[k]; if(x<=0){ r=k; break; } }
+      const c=pl(r); out.push(c.length?c[Math.floor(Math.random()*c.length)]:pools[r][Math.floor(Math.random()*pools[r].length)]); return;
+    }
     for(let t=0;t<6;t++){
       let tot=ks.reduce((a,k)=>a+(w[k]||1),0), x=Math.random()*tot, r=ks[ks.length-1];
       for(const k of ks){ x-=(w[k]||1); if(x<=0){ r=k; break; } }
