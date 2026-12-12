@@ -741,8 +741,8 @@ function top5(){
   const dly = !local && !onl && typeof dailyOnFor==="function" && dailyOnFor(id);
   /* reto diario: los temas rotan sin repetirse; primero los que aún no han salido nunca y después
      los ya vistos, del más antiguo al más reciente. Solo avanza los días en que hay Top 5. */
-  const t5Pick = () => { const ds=curSess().date;
-    if(!dly || ds<T5_ROT_FROM) return T5[Math.floor(Math.random()*T5.length)];
+  const t5Pick = () => { const ss=dly&&curSess(), ds=ss&&ss.date;
+    if(!ds || ds<T5_ROT_FROM) return T5[Math.floor(Math.random()*T5.length)];
     let k=0; for(let d=T5_ROT_FROM; d<ds; d=dayShift(d,1)) if(makeDay(d).order.includes("top5")) k++;
     const q=t5Queue(); return q[k%q.length]; };
   const gen = () => { const S=t5Topic(t5Pick()); return {S, slots:Array(5).fill(null), tries:[], fails:0, done:false, tally:{}, ask:null, buzz:null, lock:[]}; };
@@ -2143,7 +2143,18 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.22-c";
+const APP_V="05.22-d";
+/* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
+   que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
+   (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
+let verNew=false;
+const verQuiet = () => { const h=(location.hash||"#").slice(1); return h===""||h==="diario"||h==="album"; };
+const verGo = () => { if(!verNew || !verQuiet()) return; try{ if(sessionStorage.getItem("ffut-rl")===verNew) return; sessionStorage.setItem("ffut-rl",verNew); }catch(e){} location.reload(); };
+const verCheck = () => fetch("version.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(j&&j.v&&j.v!==APP_V){ verNew=j.v; verGo(); } }).catch(()=>{});
+function verWatch(){ verCheck(); let hid=0;
+  document.addEventListener("visibilitychange",()=>{ if(document.hidden) hid=Date.now(); else if(Date.now()-hid>60000) verCheck(); });
+  window.addEventListener("hashchange",()=>{ if(verNew) verGo(); else if((location.hash||"#").slice(1)==="diario") verCheck(); });
+  setInterval(verCheck, 30*60000); }
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
@@ -3569,5 +3580,6 @@ Promise.all([fetch("data.json",{cache:"no-cache"}).then(r=>r.json()), fetch("alb
     return p.g>=80 || p.t>=10 || p.pj>=550; });
   window.addEventListener("hashchange", route);
   route();
+  verWatch();
 }).catch(e=>{ app.innerHTML='<p class="load">No se pudieron cargar los datos. Recarga la página.</p>'; console.error(e); });
 }
