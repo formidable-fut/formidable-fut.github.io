@@ -165,7 +165,10 @@ if(TR){ const obs=new MutationObserver(recs => { for(const r of recs){ if(r.type
   if(document.body) start(); else document.addEventListener("DOMContentLoaded", start); }
 const SIL = '<svg viewBox="0 0 100 110" aria-hidden="true"><circle cx="50" cy="38" r="19" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M14 110c2-26 17-38 36-38s34 12 36 38" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>';
 
-let D = null, P = [], byClub = {}, FAM = [], CK = [];
+let D = null, P = [], byClub = {}, byClubX = {}, FAM = [], CK = [];
+/* ¿jugó en el club k? c = clubes principales (con los que se generan retos); cx = cesiones y etapas cortas
+   del primer equipo según Wikipedia, que también valen como respuesta */
+const inC = (p,k) => p.c.includes(k) || !!(p.cx && p.cx.includes(k));
 const app = document.getElementById("app");
 /* URL limpia: solo se aprovecha ?sala= (invitación online); cualquier otro parámetro se descarta */
 const URL_SALA = (()=>{ try{ return (new URLSearchParams(location.search).get("sala")||"").slice(0,12); }catch(e){ return ""; } })();
@@ -403,7 +406,9 @@ function pairGame(mode){
       if(t<3000 && !clubsOk(cs)) continue;
       const all = [...byClub[cs[0]]].filter(i=>cs.every(k=>byClub[k].has(i)));
       const ans = mode==="compatriota" ? all.filter(i=>i!==pi && P[i].nat===p.nat) : all;
-      if(mode==="compatriota" ? ans.length>=(t<3000?2:1) : ans.length>=(n===3?1:2)) return {pi, cs, a:cs[0], b:cs[1], ans:new Set(ans), tries:[], done:false};
+      const allX = [...byClubX[cs[0]]].filter(i=>cs.every(k=>byClubX[k].has(i)));
+      const ansX = mode==="compatriota" ? allX.filter(i=>i!==pi && P[i].nat===p.nat) : allX;
+      if(mode==="compatriota" ? ans.length>=(t<3000?2:1) : ans.length>=(n===3?1:2)) return {pi, cs, a:cs[0], b:cs[1], ans:new Set(ansX), tries:[], done:false};
     }
   };
   const render = () => {
@@ -428,7 +433,7 @@ function pairGame(mode){
   const pick = i => {
     const q=P[i], p=P[st.pi]; const ok = st.ans.has(i); let why="¡Correcto!";
     if(!ok){
-      const miss=st.cs.filter(k=>!q.c.includes(k)).map(clubN);
+      const miss=st.cs.filter(k=>!inC(q,k)).map(clubN);
       if(mode==="compatriota" && i===st.pi) why="Es el mismo jugador";
       else if(miss.length) why="No ha jugado en "+miss.join(" ni en ");
       else why="Ha jugado en ambos, pero no es de su misma nacionalidad";
@@ -575,15 +580,15 @@ function qdmTopic(rng){
   const big = CK.filter(k=>byClub[k] && byClub[k].size>=12).sort();
   const gens = [
     [3, ()=>{ for(let n=0;n<60;n++){ const k=wpick(big, c=>POP_C.has(c)?4:.4, rng), cnt={}; byClub[k].forEach(i=>{ const c=P[i].nat; if(DEMO[c]) cnt[c]=(cnt[c]||0)+1; }); const ns=Object.keys(cnt).sort().filter(c=>cnt[c]>=4); if(!ns.length) continue; const c=pick(ns);
-        const T=pT(`${DEMO[c][0].toUpperCase()+DEMO[c].slice(1)} que hayan jugado en ${clubDe(k)}`, p=>p.nat===c&&p.c.includes(k)); return T; } }],
+        const T=pT(`${DEMO[c][0].toUpperCase()+DEMO[c].slice(1)} que hayan jugado en ${clubDe(k)}`, p=>p.nat===c&&inC(p,k)); return T; } }],
     [3, ()=>{ for(let n=0;n<80;n++){ const a=wpick(big, c=>POP_C.has(c)?4:.4, rng), b=wpick(big, c=>POP_C.has(c)?4:.4, rng); if(a===b) continue; const both=[...byClub[a]].filter(i=>byClub[b].has(i)); if(both.length<4) continue;
-        return pT(`Jugadores que hayan jugado en ${clubDe(a)} y en ${clubDe(b)}`, p=>p.c.includes(a)&&p.c.includes(b)); } }],
+        return pT(`Jugadores que hayan jugado en ${clubDe(a)} y en ${clubDe(b)}`, p=>inC(p,a)&&inC(p,b)); } }],
     [2, ()=>{ const ls=["ESP","ENG","ITA","GER","FRA"]; for(let n=0;n<60;n++){ const l=pick(ls), cnt={}; P.forEach(p=>{ if(DEMO[p.nat]&&p.nat!==l&&p.c.some(c=>D.clubs[c].l===l)) cnt[p.nat]=(cnt[p.nat]||0)+1; }); const ns=Object.keys(cnt).sort().filter(c=>cnt[c]>=6); if(!ns.length) continue; const c=pick(ns);
-        return pT(`${DEMO[c][0].toUpperCase()+DEMO[c].slice(1)} que hayan jugado en la ${ligaN(l)}`, p=>p.nat===c&&p.c.some(x=>D.clubs[x].l===l)); } }],
+        return pT(`${DEMO[c][0].toUpperCase()+DEMO[c].slice(1)} que hayan jugado en la ${ligaN(l)}`, p=>p.nat===c&&p.c.concat(p.cx||[]).some(x=>D.clubs[x]&&D.clubs[x].l===l)); } }],
     [1, ()=>{ const g=pick([400,500]); return pT(`Jugadores con ${g} goles o más en su carrera`, p=>p.g>=g); }],
     [1, ()=>pT("Jugadores con 40 goles o más con su selección", p=>(p.nt||0)>=40)],
     [1, ()=>pT("Jugadores con 40 goles o más en Champions", p=>(p.ucl||0)>=40)],
-    [2, ()=>{ const ps=P.map((p,i)=>i).filter(i=>P[i].tr&&new Set(P[i].tr.map(s=>s[0])).size>=6); const i=pick(ps), set=new Set(P[i].tr.map(s=>s[0]));
+    [2, ()=>{ const ps=P.map((p,i)=>i).filter(i=>P[i].tr&&new Set(P[i].tr.map(s=>s[0])).size>=6); const i=pick(ps), set=new Set(P[i].tr.map(s=>s[0]).concat(P[i].cx||[]));
         const ok=v=>v.startsWith("c:")&&set.has(v.slice(2)); return {t:`Clubes en los que ha jugado ${P[i].n}`, ty:"c", ok, ans:U.c.filter(e=>ok(e.v)).map(e=>e.v), full:true}; }],
     [1, ()=>fromList("wc")],[1, ()=>fromList("euro")],[1, ()=>fromList("ca")],[1, ()=>fromList("afr")],[1, ()=>fromList("fin")],[1, ()=>fromList("big")],
     [1, ()=>fromList("ucl")],[1, ()=>fromList("liga")],[1, ()=>fromList("prem")],[2, ()=>fromList("bdo")]
@@ -823,7 +828,7 @@ function chTopic(d){
   else if(d.k==="st"){ const L=CH_ST[d.id], set=new Set(L.l.map(qn)); t=L.t; ok=v=>{ if(v.startsWith("x:")) return set.has(qn(v.slice(2))); const p=P_(v); return !!p && p._k.some(k=>set.has(k)); }; }
   else if(d.k==="let"){ t=`Jugadores que empiecen por la ${d.l}`; const l=d.l.toLowerCase(); ok=v=>{ const p=P_(v); return !!p && chInitials(p.n).includes(l); }; }
   else if(d.k==="nat"){ t=`Jugadores de ${(D.nats[d.n]||{}).n||d.n}`; ok=v=>{ const p=P_(v); return !!p && p.nat===d.n; }; }
-  else if(d.k==="club"){ t=`Jugadores que hayan pasado por ${clubDe(d.c)}`; ok=v=>{ const p=P_(v); return !!p && p.c.includes(d.c); }; }
+  else if(d.k==="club"){ t=`Jugadores que hayan pasado por ${clubDe(d.c)}`; ok=v=>{ const p=P_(v); return !!p && inC(p,d.c); }; }
   else if(d.k==="ql"){ /* listas cerradas: campeones de Europa, del Mundial, de la Euro… (equipos o selecciones) */
     const L=QL[d.id], set=new Set(L.l), UU=qdmUniverse()[L.ty]; const okq=v=>set.has(v.slice(2));
     return {t:L.t, ty:L.ty, ok:okq, ans:UU.filter(e=>okq(e.v)).map(e=>e.v), mines:new Set(), nm:0, hint:""}; }
@@ -1413,7 +1418,7 @@ function impostor(){
   ];
   const KINDS = [
     {w:4, mk:()=>{ const k=rnd(Object.keys(byClub).filter(k=>byClub[k].size>=8 && TOP5.includes(D.clubs[k].l)));
-      return {label:`Todos han pasado por ${clubN(k)}`, t:p=>p.c.includes(k), out:p=>plays(p,D.clubs[k].l), v:p=>esc(p.c.includes(k)?clubN(k):`Nunca en ${clubN(k)}`)}; }},
+      return {label:`Todos han pasado por ${clubN(k)}`, t:p=>p.c.includes(k), out:p=>plays(p,D.clubs[k].l)&&!inC(p,k), v:p=>esc(inC(p,k)?clubN(k):`Nunca en ${clubN(k)}`)}; }},
     {w:3, mk:()=>{ const l=rnd(TOP5); return {label:`Todos han jugado en la ${ligaN(l)}`, t:p=>plays(p,l), v:p=>esc(plays(p,l)?"Sí":`Nunca en la ${ligaN(l)}`)}; }},
     {w:3, mk:()=>{ const n=rnd(Object.keys(D.nats).filter(n=>P.filter(p=>p.nat===n).length>=10));
       return {label:`Todos son de ${D.nats[n].n}`, t:p=>p.nat===n, v:p=>natTxt(p.nat)}; }},
@@ -1543,7 +1548,7 @@ function oculto(){
 function cuadKit(){
   const bigClubs = Object.keys(byClub).filter(k=>byClub[k].size>=12);
   const bigNats = Object.keys(D.nats).filter(n=>P.filter(p=>p.nat===n).length>=15);
-  const mkClub = k => ({key:"c:"+k, t:p=>p.c.includes(k), h:`<span class="kitc" style="${kitStyle(k)}">${esc(clubN(k))}</span>`, txt:clubN(k)});
+  const mkClub = k => ({key:"c:"+k, t:p=>p.c.includes(k), v:p=>inC(p,k), h:`<span class="kitc" style="${kitStyle(k)}">${esc(clubN(k))}</span>`, txt:clubN(k)});
   const mkNat = n => ({key:"n:"+n, t:p=>p.nat===n, h:`<span class="fl flag">${D.nats[n].f}</span><span>${esc(D.nats[n].n)}</span>`, txt:D.nats[n].n});
   const STATS = [
     {key:"s:g300", ic:"⚽", txt:"300+ goles", t:p=>p.g>=300},
@@ -1595,9 +1600,9 @@ function cuadricula(){
     if(!st.done && st.sel!=null){
       const used=new Set(st.cell.filter(x=>x!=null));
       playerSearch(document.getElementById("srch"), i=>{
-        const k=st.sel, r=st.rows[Math.floor(k/3)], c=st.cols[k%3], ok=r.t(P[i])&&c.t(P[i]);
+        const k=st.sel, r=st.rows[Math.floor(k/3)], c=st.cols[k%3], ok=(r.v||r.t)(P[i])&&(c.v||c.t)(P[i]);
         st.left--; let msg="";
-        if(ok){ st.cell[k]=i; st.last=k; st.sel=null; } else { st.last=null; msg=`${P[i].n} no cumple ${!r.t(P[i])?r.txt:c.txt}.`; }
+        if(ok){ st.cell[k]=i; st.last=k; st.sel=null; } else { st.last=null; msg=`${P[i].n} no cumple ${!(r.v||r.t)(P[i])?r.txt:c.txt}.`; }
         if(st.left<=0 || st.cell.every(x=>x!=null)) st.done=true;
         if(typeof onlCuadProg==="function") onlCuadProg(st);
         if(st.done) bumpStreak(id, st.cell.every(x=>x!=null));
@@ -2138,7 +2143,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.22";
+const APP_V="05.22-b";
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
@@ -3545,7 +3550,7 @@ Promise.all([fetch("data.json",{cache:"no-cache"}).then(r=>r.json()), fetch("alb
   try{ albBuild(aj); }catch(e){ console.error(e); }
   D=d; P=d.players; CK=Object.keys(d.clubs);
   if(LANG==="en"){ for(const k in D.nats) if(NAT_EN[k]) D.nats[k].n=NAT_EN[k]; for(const k in D.clubs) if(CLUB_EN[D.clubs[k].n]) D.clubs[k].n=CLUB_EN[D.clubs[k].n]; for(const k in D.ligas) if(LIGA_EN[D.ligas[k]]) D.ligas[k]=LIGA_EN[D.ligas[k]]; }
-  P.forEach((p,i)=>{ p._k=[norm(p.n), ...(p.al||[]).map(norm)]; p.c.forEach(c=>(byClub[c]=byClub[c]||new Set()).add(i)); });
+  P.forEach((p,i)=>{ p._k=[norm(p.n), ...(p.al||[]).map(norm)]; p.c.forEach(c=>(byClub[c]=byClub[c]||new Set()).add(i)); p.c.concat(p.cx||[]).forEach(c=>(byClubX[c]=byClubX[c]||new Set()).add(i)); });
   /* famosos: la base curada original + los añadidos desde Wikipedia solo si son muy conocidos
      (muchas Wikipedias, o años en un club grande). El resto sirve de relleno y respuesta válida. */
   const bigYears = p => p.tr.reduce((s,t)=>s+(CLUB_T1.has(t[0])&&t[1]?((t[2]||2026)-t[1]):0),0);
