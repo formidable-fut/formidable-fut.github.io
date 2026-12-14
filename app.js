@@ -1807,7 +1807,7 @@ function dailyGo(S){
 function dailyFinish(S){
   const score=S.res.filter(Boolean).length, h=dailyHist();
   if(S===DAILY){ const st=dailyStreak();
-    if(st.last!==S.date){ st.n = score>=DAILY_KEEP ? ((st.last===dayShift(S.date,-1) && st.n>0) ? st.n+1 : 1) : 0; st.best=Math.max(st.best||0, st.n); st.last=S.date; store.set("daily-streak", st); }
+    if(st.last!==S.date){ const prevN=(st.last===dayShift(S.date,-1)&&st.n>0)?st.n:0; st.n = score>=DAILY_KEEP ? (prevN ? prevN+1 : 1) : 0; st.lost = score>=DAILY_KEEP ? 0 : prevN; st.best=Math.max(st.best||0, st.n); st.last=S.date; store.set("daily-streak", st); }
     if(h[S.date]==null){ h[S.date]=score; store.set("daily-hist", h); }
     if(typeof albOnDaily==="function") try{ albOnDaily(S.date); }catch(e){}
     DTAB="hoy";
@@ -1847,12 +1847,13 @@ const dyPhrase = S => { const ok=S.res.filter(Boolean).length; if(ok>=5) return 
   return set[k].replace("{g}", g); };
 const svgImg = (svg) => new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=rej; im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg); });
 const BALL_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><clipPath id="b"><circle cx="50" cy="50" r="50"/></clipPath><circle cx="50" cy="50" r="50" fill="#e2a704"/><g clip-path="url(#b)"><g transform="translate(50 50) scale(1.16) translate(-50 -50)" stroke="#db9d00" stroke-width="4.5" stroke-linejoin="round"><polygon points="34.00,44.80 40.11,63.61 59.89,63.61 66.00,44.80 50.00,33.18" fill="#db9d00"/><polygon points="30.23,77.22 14.23,72.02 14.23,82.41 30.23,94.04 40.11,90.82" fill="#db9d00"/><polygon points="18.01,22.78 8.12,26.00 2.01,44.80 8.12,53.21 18.01,39.60" fill="#db9d00"/><polygon points="85.77,72.02 69.77,77.22 59.89,90.82 69.77,94.04 85.77,82.41" fill="#db9d00"/><polygon points="50.00,16.36 66.00,11.16 59.89,2.75 40.11,2.75 34.00,11.16" fill="#db9d00"/><polygon points="91.88,26.00 81.99,22.78 81.99,39.60 91.88,53.21 97.99,44.80" fill="#db9d00"/><path d="M50 16.36V33.18M66 44.8L82 39.6M59.9 63.6L69.8 77.2M40.1 63.6L30.2 77.2M34 44.8L18 39.6M82 22.8V39.6M85.8 72L91.9 53.2M59.9 90.8H40.1M14.2 72L8.1 53.2M18 22.8L34 11.2M66 11.2L82 22.8" fill="none"/></g></g></svg>';
-async function dailyImage(S, stOv, stTop=true){
+async function dailyImage(S, stOv, stTop=true, lostOv){
   /* formato de la vista previa aprobada (tarjeta ancha ~2:1), escala ×2 */
   try{ await Promise.all(['400 60px "Anton"','600 60px "Inter"','400 60px "Inter"','800 60px "Inter"'].map(f=>document.fonts.load(f))); }catch(e){}
   const k=2, W=728*k, H=(stTop?292:372)*k, dy=stTop?12*k:0, P=26*k, cv=document.createElement("canvas"); cv.width=W; cv.height=H; const x=cv.getContext("2d");
   const ok=S.res.filter(Boolean).length, n=S.order.length, perfect=ok===n, gold="#d9a83a";
   x.fillStyle="#111214"; x.fillRect(0,0,W,H);
+  const failed=ok<DAILY_KEEP;
   if(perfect){ x.strokeStyle=gold; x.lineWidth=2*k; x.beginPath(); x.roundRect(k,k,W-2*k,H-2*k,22*k); x.stroke(); }
   x.textBaseline="alphabetic";
   /* logo: FORMIDABLE con el balón como punto, y «fut» pequeño */
@@ -1880,7 +1881,14 @@ async function dailyImage(S, stOv, stTop=true){
     x.font=`600 ${ns}px "Inter"`; const nw=x.measureText(txt).width, tot=fs+6*k+nw; let sx=align==="right"?cx-tot:cx-tot/2;
     try{ const f=await svgImg(fl(col)); x.drawImage(f,sx,cy-fs*.62,fs,fs); }catch(e){}
     x.textAlign="left"; x.fillStyle=on?"#f3efe6":"#6b665e"; x.fillText(txt,sx+fs+6*k,cy+ns*.32); };
-  if(isD && stTop){ await drawSt(W/2, 54*k-26*k*.32, 24*k, 24*k, "center"); }
+  /* racha perdida (de más de 3 días) */
+  const lost=lostOv!=null?lostOv:(S===DAILY&&failed?(dailyStreak().lost||0):0);
+  if(isD && stTop && st===0 && lost>3){ const cy=54*k-26*k*.32, fs=20*k;
+    const txt=LANG==="en"?`${lost}-day streak broken`:`Racha de ${lost} rota`;
+    x.font=`500 ${17*k}px "Inter"`; const tw2=x.measureText(txt).width, tot=fs+7*k+tw2; let sx=W/2-tot/2;
+    try{ const f=await svgImg(fl("#e0574a")); x.drawImage(f,sx,cy-fs*.62,fs,fs); }catch(e){}
+    x.textAlign="left"; x.fillStyle="#e8877b"; x.fillText(txt,sx+fs+7*k,cy+6*k); }
+  else if(isD && stTop && !(st===0 && lost>3)){ await drawSt(W/2, 54*k-26*k*.32, 24*k, 24*k, "center"); }
   else if(isD){ x.strokeStyle="#2c2d31"; x.lineWidth=1*k; x.beginPath(); x.moveTo(P,262*k); x.lineTo(W-P,262*k); x.stroke(); await drawSt(W/2, 312*k, 30*k, 33*k, "center"); }
   return new Promise(r=>cv.toBlob(r,"image/png"));
 }
@@ -2201,7 +2209,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.23-d";
+const APP_V="05.23-e";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
