@@ -1835,13 +1835,13 @@ const DY_PHRASES = {
   3:["Victoria sufrida, pero victoria.","Tres puntos y a casa.","Partido de barro, pero cuenta.","Se gana como se puede.","Sin brillo, pero con los tres puntos.","Aprobado raspado, que cuenta igual.","Gol en el descuento y a casa."],
   2:["Empate con sabor a poco.","Hoy tocaba rotaciones.","Ni frío ni calor.","Hoy el balón no quería entrar.","Mal día en la oficina.","Se me ha hecho largo el partido.","A medio gas.","Jugamos como nunca, perdimos como siempre."],
   1:["Hoy me quedo en el banquillo.","El gol del honor y gracias.","Me han pintado la cara.","Hoy he jugado en chanclas.","Mejor no ver el resumen.","Partido para olvidar.","El míster me cambia en el descanso."],
-  0:["Goleada en contra. Mañana más.","Hoy ni el utillero.","Me voy a la ducha antes de tiempo.","Hoy ni he salido del vestuario.","Me he quedado en el autobús.","Cero. Ni un córner a favor.","Esto lo arreglamos mañana."]};
+  0:["Goleada en contra. Mañana más.","Hoy ni el utillero.","Me voy a la ducha antes de tiempo.","Hoy ni he salido del vestuario.","Me he quedado en el autobús.","Cero. Ni un córner a favor.","Esto lo arreglamos mañana.","Me he equivocado de estadio.","Hoy he venido a ver el partido.","Mañana pido el traspaso.","Hoy he jugado con los ojos cerrados.","Lo importante es participar.","Me he dejado las botas en casa.","Ni con el VAR a favor.","Hoy era día de descanso, ¿no?"]};
 const DY_PHRASES_EN = {
   4:["The {g} gave me the slip.","Hit the post on the {g}.","VAR ruled out my {g}.","So close. The {g}, tomorrow.","Perfect apart from the {g}.","The {g} got stuck in my throat.","Offside by a hair on the {g}.","The {g} cost me the perfect score."],
   3:["Ugly win, but a win.","Three points and home.","Muddy game, still counts.","You win however you can.","No shine, but three points.","Scraped through. Still counts.","Late winner and off home."],
   2:["A draw that tastes of little.","Rotation day.","Neither here nor there.","The ball wouldn't go in today.","Bad day at the office.","That match felt long.","Half speed today.","Played like never, lost like always."],
   1:["Benched today.","A consolation goal and thanks.","They ran rings round me.","Played in flip-flops today.","Better skip the highlights.","One to forget.","Subbed off at half-time."],
-  0:["Thrashed. Tomorrow's another day.","Not even the kit man.","Early bath for me.","Never left the dressing room.","Stayed on the team bus.","Zero. Not even a corner.","We'll sort this out tomorrow."]};
+  0:["Thrashed. Tomorrow's another day.","Not even the kit man.","Early bath for me.","Never left the dressing room.","Stayed on the team bus.","Zero. Not even a corner.","We'll sort this out tomorrow.","Went to the wrong stadium.","Came to watch the game today.","Asking for a transfer tomorrow.","Played with my eyes closed today.","Taking part is what counts.","Left my boots at home.","Not even with VAR on my side.","Today was a rest day, right?"]};
 const dyPhrase = S => { const ok=S.res.filter(Boolean).length; if(ok>=5) return ""; const set=(LANG==="en"?DY_PHRASES_EN:DY_PHRASES)[ok], k=strHash("frase-"+S.date)%set.length;
   const miss=S.order.find((m,i)=>!S.res[i]), g=(GAMES.find(x=>x.id===miss)||{}).t||"";
   return set[k].replace("{g}", g); };
@@ -2213,7 +2213,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.23-k";
+const APP_V="05.23-l";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
