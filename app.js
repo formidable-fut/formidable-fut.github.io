@@ -1736,28 +1736,28 @@ const mixHash = id => LRETO.includes(id) ? "reto-1000" : id;
 const mixCur = () => MIX.order[MIX.r];
 /* ---------- Páginas legales ---------- */
 function legalPage(kind){
-  const en=LANG==="en", who=esc(SITE.owner||(en?"[Full name]":"[Nombre y apellidos]")), nif=esc(SITE.nif||"[NIF]"), addr=esc(SITE.addr||(en?"[Address]":"[Domicilio]")), mail=esc(SITE.email||(en?"[contact email]":"[email de contacto]")), dom=esc(SITE.domain||location.host);
+  const en=LANG==="en", who=esc(SITE.owner||SITE.name), mail=esc(SITE.email||""), dom=esc(SITE.domain||location.host), mailLi=mail?`<li>${en?"Contact":"Contacto"}: <a href="mailto:${mail}">${mail}</a></li>`:"";
   const T={
-    legal: en ? ["Legal notice", `<p>In compliance with article 10 of Spanish Law 34/2002 (LSSI-CE), the owner of this website is:</p><ul><li>Owner: ${who}</li><li>Tax ID (NIF): ${nif}</li><li>Address: ${addr}</li><li>Contact: ${mail}</li><li>Website: ${dom}</li></ul>
+    legal: en ? ["Legal notice", `<p>${who} is an independent personal project.</p><ul><li>Website: ${dom}</li>${mailLi}</ul>
       <h3>Purpose</h3><p>${esc(SITE.name)} is a free, unofficial football trivia game. It is funded by advertising and voluntary donations.</p>
       <h3>Intellectual property</h3><p>The code, design and texts of this website belong to its owner. Player and club names are used only as factual information. This site has no relationship with any club, league, federation or player, and uses no crests, logos or photos.</p>
       <h3>Card album</h3><p>The album cards and packs are free and are earned only by playing or by voluntarily watching an ad. They cannot be bought, sold or exchanged for money and have no economic value. Players appear with invented names that parody real ones.</p>
       <h3>Data sources</h3><p>Figures and careers come from Wikipedia (CC BY-SA 4.0 licence) and Wikidata (CC0), reviewed and updated weekly.</p>
       <h3>Liability</h3><p>Data may contain errors. The owner is not responsible for decisions taken based on it, nor for the content of external sites linked from here.</p>`]
-    : ["Aviso legal", `<p>En cumplimiento del artículo 10 de la Ley 34/2002 (LSSI-CE), el titular de esta web es:</p><ul><li>Titular: ${who}</li><li>NIF: ${nif}</li><li>Domicilio: ${addr}</li><li>Contacto: ${mail}</li><li>Web: ${dom}</li></ul>
+    : ["Aviso legal", `<p>${who} es un proyecto personal independiente.</p><ul><li>Web: ${dom}</li>${mailLi}</ul>
       <h3>Objeto</h3><p>${esc(SITE.name)} es un juego gratuito y no oficial de preguntas de fútbol. Se financia con publicidad y donaciones voluntarias.</p>
       <h3>Propiedad intelectual</h3><p>El código, el diseño y los textos de esta web pertenecen a su titular. Los nombres de futbolistas y clubes se usan solo como datos informativos. Esta web no tiene relación con ningún club, liga, federación ni jugador, y no usa escudos, logotipos ni fotos.</p>
       <h3>Álbum de cartas</h3><p>Las cartas y los sobres del álbum son gratuitos y solo se consiguen jugando o viendo voluntariamente un anuncio. No se pueden comprar, vender ni cambiar por dinero, y no tienen valor económico. Los jugadores aparecen con nombres inventados que parodian a los reales.</p>
       <h3>Fuentes de los datos</h3><p>Las cifras y trayectorias proceden de Wikipedia (licencia CC BY-SA 4.0) y Wikidata (CC0), revisadas y actualizadas cada semana.</p>
       <h3>Responsabilidad</h3><p>Los datos pueden contener errores. El titular no se hace responsable de decisiones tomadas a partir de ellos ni del contenido de webs externas enlazadas.</p>`],
-    privacidad: en ? ["Privacy policy", `<p><b>Controller:</b> ${who} (${mail}).</p>
+    privacidad: en ? ["Privacy policy", `<p><b>Controller:</b> ${who}${mail?` (${mail})`:""}.</p>
       <h3>What we store</h3><p>This website has no user accounts and does not ask for your personal data. Your progress, streaks, settings and language are saved only on your device (local storage) and are never sent to us.</p>
       <h3>Online games</h3><p>To play online, the nickname you type and your moves are sent, encrypted with the room code, through public messaging servers (EMQX, HiveMQ, Eclipse Mosquitto). Only people with the code can read them, and we keep nothing.</p>
       <h3>Hosting</h3><p>The hosting provider may record technical data such as your IP address to serve the site and protect it from attacks.</p>
       <h3>Advertising</h3><p>We show ads through Google AdSense. With your consent, Google may use cookies or identifiers to personalise ads; without it, ads are not personalised. You can change your choice at any time from the consent message. More information: <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">how Google uses data</a>.</p>
       <h3>Donations</h3><p>Donations are handled by Ko-fi and its payment providers under their own policies; we only receive what they show to creators.</p>
       <h3>Your rights</h3><p>You can request access, rectification or deletion of any data at ${mail}, and complain to the Spanish Data Protection Agency (aepd.es).</p>`]
-    : ["Política de privacidad", `<p><b>Responsable:</b> ${who} (${mail}).</p>
+    : ["Política de privacidad", `<p><b>Responsable:</b> ${who}${mail?` (${mail})`:""}.</p>
       <h3>Qué guardamos</h3><p>Esta web no tiene cuentas de usuario ni te pide datos personales. Tu progreso, rachas, ajustes e idioma se guardan solo en tu dispositivo (almacenamiento local) y nunca se nos envían.</p>
       <h3>Juego online</h3><p>Para jugar online, el apodo que escribes y tus jugadas se envían cifrados con el código de sala a través de servidores públicos de mensajería (EMQX, HiveMQ, Eclipse Mosquitto). Solo quien tiene el código puede leerlos, y nosotros no guardamos nada.</p>
       <h3>Alojamiento</h3><p>El proveedor de alojamiento puede registrar datos técnicos como tu dirección IP para servir la web y protegerla de ataques.</p>
@@ -1777,7 +1777,7 @@ function legalPage(kind){
 /* ---------- Reto diario: 5 minijuegos iguales para todos cada día ---------- */
 const DAILY_POOL = ["conexion","compatriota","mote","trayectoria","companeros","oculto","pistas","impostor","colores","comparador","top5","exacto"];
 const DAILY_POOL2 = DAILY_POOL.concat(["cuadricula","mm","reto-1000"]), DAILY_POOL2_FROM = "2026-12-10";
-const DAILY_START = "2026-11-01";
+const DAILY_START = "2026-12-02";   // primer reto diario (los días anteriores no existían)
 const DAILY_KEEP = 3; // aciertos mínimos para mantener la racha
 const madridDate = (d=new Date()) => new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Madrid"}).format(d);
 const dayShift = (ds, n) => madridDate(new Date(Date.parse(ds+"T12:00:00Z")+n*864e5));
@@ -2143,7 +2143,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.22-d";
+const APP_V="05.22-g";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
