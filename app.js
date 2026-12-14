@@ -1828,7 +1828,7 @@ const dailyResult = (id, win) => {
 };
 const untilMidnight = () => { const p=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Madrid",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date()).split(":").map(Number);
   const left=86400-(p[0]*3600+p[1]*60+p[2]), hh=Math.floor(left/3600), mm=Math.floor(left%3600/60), ss=left%60; return `${String(hh).padStart(2,"0")}:${String(mm).padStart(2,"0")}:${String(ss).padStart(2,"0")}`; };
-const dailyShareText = () => `Formidable.fut · ${L("Reto diario","Daily challenge")} #${dayNum(DAILY.date)}\n${emojiOf(DAILY.res)} ${DAILY.res.filter(Boolean).length}/${DAILY.order.length}${dailyStreakNow()>1?`\n🔥 ${L(`Racha de ${dailyStreakNow()} días`,`${dailyStreakNow()}-day streak`)}`:""}\n${location.origin}${location.pathname}`;
+const dailyShareText = () => `Formidable.fut · ${L("Reto diario","Daily challenge")} #${dayNum(DAILY.date)}\n${emojiOf(DAILY.res)} ${DAILY.res.filter(Boolean).length}/${DAILY.order.length}${(()=>{ const n=dailyStreakNow(); return `\n🔥 ${L(`Racha de ${n} ${n===1?"día":"días"}`,`${n}-day streak`)}`; })()}\n${location.origin}${location.pathname}`;
 /* imagen para compartir el resultado del diario (1080×1350, se dibuja en el móvil) */
 const DY_PHRASES = {
   4:["El {g} me ha hecho la cobra.","Al palo en el {g}, por poco.","El VAR me ha anulado el {g}.","Casi pleno. El {g}, mañana."],
@@ -2209,7 +2209,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.23-g";
+const APP_V="05.23-h";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
