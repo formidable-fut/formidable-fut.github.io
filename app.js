@@ -1829,6 +1829,55 @@ const dailyResult = (id, win) => {
 const untilMidnight = () => { const p=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Madrid",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date()).split(":").map(Number);
   const left=86400-(p[0]*3600+p[1]*60+p[2]), hh=Math.floor(left/3600), mm=Math.floor(left%3600/60), ss=left%60; return `${String(hh).padStart(2,"0")}:${String(mm).padStart(2,"0")}:${String(ss).padStart(2,"0")}`; };
 const dailyShareText = () => `Formidable.fut · ${L("Reto diario","Daily challenge")} #${dayNum(DAILY.date)}\n${emojiOf(DAILY.res)} ${DAILY.res.filter(Boolean).length}/${DAILY.order.length}${dailyStreakNow()>1?`\n🔥 ${L(`Racha de ${dailyStreakNow()} días`,`${dailyStreakNow()}-day streak`)}`:""}\n${location.origin}${location.pathname}`;
+/* imagen para compartir el resultado del diario (1080×1350, se dibuja en el móvil) */
+const DY_PHRASES = {
+  4:["El {g} me ha hecho la cobra.","Al palo en el {g}, por poco.","El VAR me ha anulado el {g}.","Casi pleno. El {g}, mañana."],
+  3:["Victoria sufrida, pero victoria.","Tres puntos y a casa.","Partido de barro, pero cuenta."],
+  2:["Empate con sabor a poco.","Hoy tocaba rotaciones.","Ni frío ni calor."],
+  1:["Hoy me quedo en el banquillo.","El gol del honor y gracias.","Me han pintado la cara."],
+  0:["Goleada en contra. Mañana más.","Hoy ni el utillero.","Me voy a la ducha antes de tiempo."]};
+const DY_PHRASES_EN = {
+  4:["The {g} gave me the slip.","Hit the post on the {g}.","VAR ruled out my {g}.","So close. The {g}, tomorrow."],
+  3:["Ugly win, but a win.","Three points and home.","Muddy game, still counts."],
+  2:["A draw that tastes of little.","Rotation day.","Neither here nor there."],
+  1:["Benched today.","A consolation goal and thanks.","They ran rings round me."],
+  0:["Thrashed. Tomorrow's another day.","Not even the kit man.","Early bath for me."]};
+const dyPhrase = S => { const ok=S.res.filter(Boolean).length; if(ok>=5) return ""; const set=(LANG==="en"?DY_PHRASES_EN:DY_PHRASES)[ok], k=strHash("frase-"+S.date)%set.length;
+  const miss=S.order.find((m,i)=>!S.res[i]), g=(GAMES.find(x=>x.id===miss)||{}).t||"";
+  return set[k].replace("{g}", g); };
+const svgImg = (svg) => new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=rej; im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg); });
+async function dailyImage(S, stOv){
+  try{ await Promise.all(['400 60px "Anton"','400 40px "Jockey One"','400 40px "Inter"'].map(f=>document.fonts.load(f))); }catch(e){}
+  const W=1080, H=1350, cv=document.createElement("canvas"); cv.width=W; cv.height=H; const x=cv.getContext("2d");
+  const ok=S.res.filter(Boolean).length, n=S.order.length, perfect=ok===n, gold="#d9a83a";
+  x.fillStyle="#111214"; x.fillRect(0,0,W,H);
+  if(perfect){ x.strokeStyle=gold; x.lineWidth=10; x.strokeRect(30,30,W-60,H-60); }
+  x.textBaseline="alphabetic";
+  /* cabecera: logo y nº de reto con fecha */
+  x.fillStyle="#f3efe6"; x.font='400 64px "Anton"'; x.textAlign="left"; const lw=x.measureText("FORMIDABLE").width; x.fillText("FORMIDABLE",90,170);
+  x.fillStyle=gold; x.beginPath(); x.arc(90+lw+16,162,9,0,Math.PI*2); x.fill();
+  x.fillStyle="#a59f93"; x.font='400 42px "Jockey One"'; x.textAlign="right"; x.fillText(`#${dayNum(S.date)} · ${fmtDay(S.date).toUpperCase()}`,W-90,166);
+  /* los cuadrados: lo principal */
+  const sz=164, gap=22, tw=n*sz+(n-1)*gap, x0=(W-tw)/2, y0=330;
+  for(let i=0;i<n;i++){ const g=GAMES.find(z=>z.id===S.order[i]), c=perfect?gold:S.res[i]?"#3f9e5f":"#c9483a", ic=perfect?"#3a2604":S.res[i]?"#e4f6ea":"#fde4de";
+    const px=x0+i*(sz+gap); x.fillStyle=c; x.beginPath(); x.roundRect(px,y0,sz,sz,26); x.fill();
+    if(g&&ICONS[g.ic]){ try{ const im=await svgImg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="96" height="96"><style>.a{fill:${ic}}</style><g fill="none" stroke="${ic}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" color="${ic}">${ICONS[g.ic].replace(/currentColor/g,ic)}</g></svg>`); x.drawImage(im,px+(sz-96)/2,y0+(sz-96)/2,96,96); }catch(e){} } }
+  /* resultado y frase */
+  x.textAlign="center";
+  if(perfect){ x.fillStyle="#e9c46a"; x.font='400 150px "Anton"'; x.fillText("¡FORMIDABLE!",W/2,780); x.fillStyle="#a59f93"; x.font='400 54px "Jockey One"'; x.fillText(`${ok}/${n}`,W/2,860); }
+  else { x.fillStyle="#f3efe6"; x.font='400 190px "Anton"'; x.fillText(`${ok}/${n}`,W/2,800);
+    x.fillStyle="#d6d0c4"; x.font='italic 400 46px "Inter"'; x.fillText(dyPhrase(S),W/2,890); }
+  /* racha, discreta */
+  const isD=stOv!=null||S===DAILY, st=stOv!=null?stOv:S===DAILY?dailyStreakNow():0;
+  x.font='400 40px "Inter"';
+  if(isD&&st>0){ x.fillStyle="#d6d0c4"; x.fillText(`🔥 ${st} ${LANG==="en"?(st===1?"day in a row":"days in a row"):(st===1?"día seguido":"días seguidos")}`,W/2,1050); }
+  else if(isD){ x.fillStyle="#6b665e"; x.fillText(LANG==="en"?"Streak reset. Back tomorrow.":"Racha a cero. Mañana vuelvo.",W/2,1050); }
+  /* pie */
+  x.strokeStyle="#2c2d31"; x.lineWidth=2; x.beginPath(); x.moveTo(160,1150); x.lineTo(W-160,1150); x.stroke();
+  x.fillStyle="#a59f93"; x.font='400 40px "Jockey One"'; x.fillText((SITE.domain||location.host).toUpperCase(),W/2,1230);
+  return new Promise(r=>cv.toBlob(r,"image/png"));
+}
+window.dailyImage = dailyImage;
 const fmtDay = ds => new Intl.DateTimeFormat(LANG==="en"?"en-GB":"es-ES",{day:"numeric",month:"short",timeZone:"UTC"}).format(new Date(ds+"T12:00:00Z"));
 function dailyTabHoy(){
   const ok=DAILY.res.filter(Boolean).length;
@@ -1907,7 +1956,9 @@ function dailyPage(){
   on("arccont",()=>dailyGo(ARC));
   app.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>{ DLAST=null; ARC=makeDay(b.dataset.day); dailyGo(ARC); });
   on("dyshare",async()=>{ const t=dailyShareText();
-    try{ if(navigator.share){ await navigator.share({text:t}); return; } }catch(e){ if(e&&e.name==="AbortError") return; }
+    try{ if(navigator.share){
+      let files=null; try{ const b=await dailyImage(DAILY); const f=new File([b],`formidable-${DAILY.date}.png`,{type:"image/png"}); if(navigator.canShare&&navigator.canShare({files:[f]})) files=[f]; }catch(e){}
+      await navigator.share(files?{files, text:t}:{text:t}); return; } }catch(e){ if(e&&e.name==="AbortError") return; }
     try{ await navigator.clipboard.writeText(t); onlToast(L("Resultado copiado","Result copied")); }catch(e){ onlToast(L("No se pudo copiar","Couldn't copy")); } });
   if(DTAB==="hoy") window.DTMR=setInterval(()=>{ const el=document.getElementById("dycd"); if(!el){ clearInterval(window.DTMR); return; } el.textContent=untilMidnight(); if(madridDate()!==DAILY.date){ clearInterval(window.DTMR); dailyPage(); } }, 1000);
   requestAnimationFrame(fitAll);
@@ -2143,7 +2194,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.22-g";
+const APP_V="05.23";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
