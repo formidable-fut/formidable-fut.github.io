@@ -1847,10 +1847,10 @@ const dyPhrase = S => { const ok=S.res.filter(Boolean).length; if(ok>=5) return 
   return set[k].replace("{g}", g); };
 const svgImg = (svg) => new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=rej; im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg); });
 const BALL_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><clipPath id="b"><circle cx="50" cy="50" r="50"/></clipPath><circle cx="50" cy="50" r="50" fill="#e2a704"/><g clip-path="url(#b)"><g transform="translate(50 50) scale(1.16) translate(-50 -50)" stroke="#db9d00" stroke-width="4.5" stroke-linejoin="round"><polygon points="34.00,44.80 40.11,63.61 59.89,63.61 66.00,44.80 50.00,33.18" fill="#db9d00"/><polygon points="30.23,77.22 14.23,72.02 14.23,82.41 30.23,94.04 40.11,90.82" fill="#db9d00"/><polygon points="18.01,22.78 8.12,26.00 2.01,44.80 8.12,53.21 18.01,39.60" fill="#db9d00"/><polygon points="85.77,72.02 69.77,77.22 59.89,90.82 69.77,94.04 85.77,82.41" fill="#db9d00"/><polygon points="50.00,16.36 66.00,11.16 59.89,2.75 40.11,2.75 34.00,11.16" fill="#db9d00"/><polygon points="91.88,26.00 81.99,22.78 81.99,39.60 91.88,53.21 97.99,44.80" fill="#db9d00"/><path d="M50 16.36V33.18M66 44.8L82 39.6M59.9 63.6L69.8 77.2M40.1 63.6L30.2 77.2M34 44.8L18 39.6M82 22.8V39.6M85.8 72L91.9 53.2M59.9 90.8H40.1M14.2 72L8.1 53.2M18 22.8L34 11.2M66 11.2L82 22.8" fill="none"/></g></g></svg>';
-async function dailyImage(S, stOv){
+async function dailyImage(S, stOv, stTop=true){
   /* formato de la vista previa aprobada (tarjeta ancha ~2:1), escala ×2 */
   try{ await Promise.all(['400 60px "Anton"','600 60px "Inter"','400 60px "Inter"','800 60px "Inter"'].map(f=>document.fonts.load(f))); }catch(e){}
-  const k=2, W=728*k, H=372*k, P=26*k, cv=document.createElement("canvas"); cv.width=W; cv.height=H; const x=cv.getContext("2d");
+  const k=2, W=728*k, H=(stTop?292:372)*k, dy=stTop?12*k:0, P=26*k, cv=document.createElement("canvas"); cv.width=W; cv.height=H; const x=cv.getContext("2d");
   const ok=S.res.filter(Boolean).length, n=S.order.length, perfect=ok===n, gold="#d9a83a";
   x.fillStyle="#111214"; x.fillRect(0,0,W,H);
   if(perfect){ x.strokeStyle=gold; x.lineWidth=2*k; x.beginPath(); x.roundRect(k,k,W-2*k,H-2*k,22*k); x.stroke(); }
@@ -1860,31 +1860,28 @@ async function dailyImage(S, stOv){
   const lw=x.measureText("FORMIDABLE").width, by=54*k; x.fillText("FORMIDABLE",P,by);
   const bs=Math.round(26*k*.24); try{ const ball=await svgImg(BALL_SVG); x.drawImage(ball,P+lw+2*k,by-bs,bs,bs); }catch(e){ x.fillStyle=gold; x.beginPath(); x.arc(P+lw+2*k+bs/2,by-bs/2,bs/2,0,7); x.fill(); }
   x.fillStyle="#a59f93"; x.font=`400 ${14*k}px "Anton"`; x.fillText("FUT",P+lw+bs+5*k,by);
-  x.fillStyle="#a59f93"; x.font=`400 ${18*k}px "Inter"`; x.textAlign="right"; x.fillText(`#${dayNum(S.date)} · ${fmtDay(S.date)}`,W-P,by);
+  x.fillStyle="#a59f93"; x.font=`400 ${19*k}px "Inter"`; x.textAlign="right"; x.fillText(`#${dayNum(S.date)} · ${fmtDay(S.date)}`,W-P,by);
   /* cuadrados */
-  const sz=60*k, gap=10*k, tw=n*sz+(n-1)*gap, x0=(W-tw)/2, y0=82*k;
+  const sz=60*k, gap=10*k, tw=n*sz+(n-1)*gap, x0=(W-tw)/2, y0=82*k+dy;
   for(let i=0;i<n;i++){ const g=GAMES.find(z=>z.id===S.order[i]), c=perfect?gold:S.res[i]?"#3f9e5f":"#c9483a", ic=perfect?"#3a2604":S.res[i]?"#e4f6ea":"#fde4de";
     const px=x0+i*(sz+gap); x.fillStyle=c; x.beginPath(); x.roundRect(px,y0,sz,sz,10*k); x.fill();
     const isz=Math.round(sz*.55);
     if(g&&ICONS[g.ic]){ try{ const im=await svgImg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="${isz}" height="${isz}"><style>.a{fill:${ic}}</style><g fill="none" stroke="${ic}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" color="${ic}">${ICONS[g.ic].replace(/currentColor/g,ic)}</g></svg>`); x.drawImage(im,px+(sz-isz)/2,y0+(sz-isz)/2,isz,isz); }catch(e){} } }
   /* resultado y frase */
   x.textAlign="center";
-  if(perfect){ x.fillStyle="#e9c46a"; x.font=`600 ${34*k}px "Inter"`; if("letterSpacing" in x) x.letterSpacing=`${1.5*k}px`; x.fillText("¡FORMIDABLE!",W/2,192*k); if("letterSpacing" in x) x.letterSpacing="0px";
-    x.fillStyle="#a59f93"; x.font=`400 ${18*k}px "Inter"`; x.fillText(`${ok}/${n}`,W/2,228*k); }
-  else { x.fillStyle="#f3efe6"; x.font=`600 ${36*k}px "Inter"`; x.fillText(`${ok}/${n}`,W/2,204*k);
-    x.fillStyle="#d6d0c4"; x.font=`italic 400 ${18*k}px "Inter"`; x.fillText(dyPhrase(S),W/2,240*k); }
-  /* separador y racha (más pequeña) */
-  x.strokeStyle="#2c2d31"; x.lineWidth=1*k; x.beginPath(); x.moveTo(P,262*k); x.lineTo(W-P,262*k); x.stroke();
+  if(perfect){ x.fillStyle="#e9c46a"; x.font=`600 ${39*k}px "Inter"`; if("letterSpacing" in x) x.letterSpacing=`${1.6*k}px`; x.fillText("¡FORMIDABLE!",W/2,199*k+dy); if("letterSpacing" in x) x.letterSpacing="0px";
+    x.fillStyle="#a59f93"; x.font=`400 ${23*k}px "Inter"`; x.fillText(`${ok}/${n}`,W/2,239*k+dy); }
+  else { x.fillStyle="#f3efe6"; x.font=`600 ${40*k}px "Inter"`; x.fillText(`${ok}/${n}`,W/2,207*k+dy);
+    x.fillStyle="#d6d0c4"; x.font=`italic 400 ${19*k}px "Inter"`; x.fillText(dyPhrase(S),W/2,243*k+dy); }
+  /* racha: llama + número (abajo, o arriba bajo la fecha) */
   const isD=stOv!=null||S===DAILY, st=stOv!=null?stOv:S===DAILY?dailyStreakNow():0;
-  if(isD){ const cy=314*k;
-    if(st>0){ const fl=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="64" height="64"><path d="M12 10.941c2.333 -3.308 .167 -7.823 -1 -8.941c0 3.395 -2.235 5.299 -3.667 6.706c-1.43 1.408 -2.333 3.621 -2.333 5.588c0 3.704 3.134 6.706 7 6.706s7 -3.002 7 -6.706c0 -1.712 -1.232 -4.403 -2.333 -5.588c-2.084 3.353 -3.257 3.353 -4.667 2.235" fill="none" stroke="#f08a3c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-      x.font=`600 ${26*k}px "Inter"`; const nw=x.measureText(String(st)).width;
-      x.font=`400 ${13*k}px "Inter"`; const l1=LANG==="en"?"days":(st===1?"día":"días"), l2=LANG==="en"?"in a row":(st===1?"seguido":"seguidos"); const lw2=Math.max(x.measureText(l1).width,x.measureText(l2).width);
-      const fs=26*k, tot=fs+6*k+nw+6*k+lw2; let sx=(W-tot)/2;
-      try{ const f=await svgImg(fl); x.drawImage(f,sx,cy-fs/2-2*k,fs,fs); }catch(e){}
-      sx+=fs+6*k; x.textAlign="left"; x.fillStyle="#f3efe6"; x.font=`600 ${26*k}px "Inter"`; x.fillText(String(st),sx,cy+9*k);
-      sx+=nw+6*k; x.fillStyle="#a59f93"; x.font=`400 ${13*k}px "Inter"`; x.fillText(l1,sx,cy-1*k); x.fillText(l2,sx,cy+14*k); }
-    else { x.fillStyle="#6b665e"; x.font=`400 ${15*k}px "Inter"`; x.fillText(LANG==="en"?"Streak reset. Back tomorrow.":"Racha a cero. Mañana vuelvo.",W/2,cy+5*k); } }
+  const fl=c=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="64" height="64"><path d="M12 10.941c2.333 -3.308 .167 -7.823 -1 -8.941c0 3.395 -2.235 5.299 -3.667 6.706c-1.43 1.408 -2.333 3.621 -2.333 5.588c0 3.704 3.134 6.706 7 6.706s7 -3.002 7 -6.706c0 -1.712 -1.232 -4.403 -2.333 -5.588c-2.084 3.353 -3.257 3.353 -4.667 2.235" fill="none" stroke="${c}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const drawSt=async(cx,cy,fs,ns,align)=>{ const on=st>0, col=on?"#f08a3c":"#6b665e", txt=String(st);
+    x.font=`600 ${ns}px "Inter"`; const nw=x.measureText(txt).width, tot=fs+6*k+nw; let sx=align==="right"?cx-tot:cx-tot/2;
+    try{ const f=await svgImg(fl(col)); x.drawImage(f,sx,cy-fs*.62,fs,fs); }catch(e){}
+    x.textAlign="left"; x.fillStyle=on?"#f3efe6":"#6b665e"; x.fillText(txt,sx+fs+6*k,cy+ns*.32); };
+  if(isD && stTop){ await drawSt(W/2, 54*k-26*k*.32, 24*k, 24*k, "center"); }
+  else if(isD){ x.strokeStyle="#2c2d31"; x.lineWidth=1*k; x.beginPath(); x.moveTo(P,262*k); x.lineTo(W-P,262*k); x.stroke(); await drawSt(W/2, 312*k, 30*k, 33*k, "center"); }
   return new Promise(r=>cv.toBlob(r,"image/png"));
 }
 window.dailyImage = dailyImage;
@@ -2204,7 +2201,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.23-c";
+const APP_V="05.23-d";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
