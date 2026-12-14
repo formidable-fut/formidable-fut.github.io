@@ -1847,34 +1847,36 @@ const dyPhrase = S => { const ok=S.res.filter(Boolean).length; if(ok>=5) return 
   return set[k].replace("{g}", g); };
 const svgImg = (svg) => new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=rej; im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg); });
 async function dailyImage(S, stOv){
-  try{ await Promise.all(['400 60px "Anton"','400 40px "Jockey One"','400 40px "Inter"'].map(f=>document.fonts.load(f))); }catch(e){}
-  const W=1080, H=1350, cv=document.createElement("canvas"); cv.width=W; cv.height=H; const x=cv.getContext("2d");
+  /* mismo formato que la vista previa aprobada: tarjeta compacta, los cuadrados mandan */
+  try{ await Promise.all(['600 60px "Inter"','400 60px "Inter"','800 60px "Inter"'].map(f=>document.fonts.load(f))); }catch(e){}
+  const W=1080, H=900, P=72, cv=document.createElement("canvas"); cv.width=W; cv.height=H; const x=cv.getContext("2d");
   const ok=S.res.filter(Boolean).length, n=S.order.length, perfect=ok===n, gold="#d9a83a";
   x.fillStyle="#111214"; x.fillRect(0,0,W,H);
-  if(perfect){ x.strokeStyle=gold; x.lineWidth=10; x.strokeRect(30,30,W-60,H-60); }
+  if(perfect){ x.strokeStyle=gold; x.lineWidth=9; x.beginPath(); x.roundRect(14,14,W-28,H-28,60); x.stroke(); }
   x.textBaseline="alphabetic";
-  /* cabecera: logo y nº de reto con fecha */
-  x.fillStyle="#f3efe6"; x.font='400 64px "Anton"'; x.textAlign="left"; const lw=x.measureText("FORMIDABLE").width; x.fillText("FORMIDABLE",90,170);
-  x.fillStyle=gold; x.beginPath(); x.arc(90+lw+16,162,9,0,Math.PI*2); x.fill();
-  x.fillStyle="#a59f93"; x.font='400 42px "Jockey One"'; x.textAlign="right"; x.fillText(`#${dayNum(S.date)} · ${fmtDay(S.date).toUpperCase()}`,W-90,166);
-  /* los cuadrados: lo principal */
-  const sz=164, gap=22, tw=n*sz+(n-1)*gap, x0=(W-tw)/2, y0=330;
+  /* cabecera: Formidable●fut  ·  #13 · 14 dic */
+  x.font='600 66px "Inter"'; x.textAlign="left"; x.fillStyle="#f3efe6";
+  const w1=x.measureText("Formidable").width; x.fillText("Formidable",P,140);
+  x.fillStyle=gold; x.beginPath(); x.arc(P+w1+20,124,12,0,Math.PI*2); x.fill();
+  x.fillStyle="#f3efe6"; x.fillText("fut",P+w1+40,140);
+  x.fillStyle="#a59f93"; x.font='400 54px "Inter"'; x.textAlign="right"; x.fillText(`#${dayNum(S.date)} · ${fmtDay(S.date)}`,W-P,140);
+  /* los cuadrados */
+  const gap=26, sz=Math.floor((W-2*P-(n-1)*gap)/n), y0=210;
   for(let i=0;i<n;i++){ const g=GAMES.find(z=>z.id===S.order[i]), c=perfect?gold:S.res[i]?"#3f9e5f":"#c9483a", ic=perfect?"#3a2604":S.res[i]?"#e4f6ea":"#fde4de";
-    const px=x0+i*(sz+gap); x.fillStyle=c; x.beginPath(); x.roundRect(px,y0,sz,sz,26); x.fill();
-    if(g&&ICONS[g.ic]){ try{ const im=await svgImg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="96" height="96"><style>.a{fill:${ic}}</style><g fill="none" stroke="${ic}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" color="${ic}">${ICONS[g.ic].replace(/currentColor/g,ic)}</g></svg>`); x.drawImage(im,px+(sz-96)/2,y0+(sz-96)/2,96,96); }catch(e){} } }
+    const px=P+i*(sz+gap); x.fillStyle=c; x.beginPath(); x.roundRect(px,y0,sz,sz,34); x.fill();
+    const isz=Math.round(sz*.56);
+    if(g&&ICONS[g.ic]){ try{ const im=await svgImg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="${isz}" height="${isz}"><style>.a{fill:${ic}}</style><g fill="none" stroke="${ic}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" color="${ic}">${ICONS[g.ic].replace(/currentColor/g,ic)}</g></svg>`); x.drawImage(im,px+(sz-isz)/2,y0+(sz-isz)/2,isz,isz); }catch(e){} } }
   /* resultado y frase */
-  x.textAlign="center";
-  if(perfect){ x.fillStyle="#e9c46a"; x.font='400 150px "Anton"'; x.fillText("¡FORMIDABLE!",W/2,780); x.fillStyle="#a59f93"; x.font='400 54px "Jockey One"'; x.fillText(`${ok}/${n}`,W/2,860); }
-  else { x.fillStyle="#f3efe6"; x.font='400 190px "Anton"'; x.fillText(`${ok}/${n}`,W/2,800);
-    x.fillStyle="#d6d0c4"; x.font='italic 400 46px "Inter"'; x.fillText(dyPhrase(S),W/2,890); }
-  /* racha, discreta */
+  x.textAlign="center"; const yb=y0+sz;
+  if(perfect){ x.fillStyle="#e9c46a"; x.font='800 120px "Inter"'; x.fillText("¡FORMIDABLE!",W/2,yb+165); x.fillStyle="#a59f93"; x.font='400 58px "Inter"'; x.fillText(`${ok}/${n}`,W/2,yb+250); }
+  else { x.fillStyle="#f3efe6"; x.font='800 132px "Inter"'; x.fillText(`${ok}/${n}`,W/2,yb+170);
+    x.fillStyle="#d6d0c4"; x.font='italic 400 60px "Inter"'; x.fillText(dyPhrase(S),W/2,yb+255); }
+  /* racha: línea pequeña bajo un separador */
   const isD=stOv!=null||S===DAILY, st=stOv!=null?stOv:S===DAILY?dailyStreakNow():0;
-  x.font='400 40px "Inter"';
-  if(isD&&st>0){ x.fillStyle="#d6d0c4"; x.fillText(`🔥 ${st} ${LANG==="en"?(st===1?"day in a row":"days in a row"):(st===1?"día seguido":"días seguidos")}`,W/2,1050); }
-  else if(isD){ x.fillStyle="#6b665e"; x.fillText(LANG==="en"?"Streak reset. Back tomorrow.":"Racha a cero. Mañana vuelvo.",W/2,1050); }
-  /* pie */
-  x.strokeStyle="#2c2d31"; x.lineWidth=2; x.beginPath(); x.moveTo(160,1150); x.lineTo(W-160,1150); x.stroke();
-  x.fillStyle="#a59f93"; x.font='400 40px "Jockey One"'; x.fillText((SITE.domain||location.host).toUpperCase(),W/2,1230);
+  if(isD){ x.strokeStyle="#2c2d31"; x.lineWidth=3; x.beginPath(); x.moveTo(P,yb+320); x.lineTo(W-P,yb+320); x.stroke();
+    x.font='400 48px "Inter"';
+    if(st>0){ x.fillStyle="#d6d0c4"; x.fillText(`🔥 ${st} ${LANG==="en"?(st===1?"day in a row":"days in a row"):(st===1?"día seguido":"días seguidos")}`,W/2,yb+400); }
+    else { x.fillStyle="#6b665e"; x.fillText(LANG==="en"?"Streak reset. Back tomorrow.":"Racha a cero. Mañana vuelvo.",W/2,yb+400); } }
   return new Promise(r=>cv.toBlob(r,"image/png"));
 }
 window.dailyImage = dailyImage;
@@ -2194,7 +2196,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.23";
+const APP_V="05.23-b";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
