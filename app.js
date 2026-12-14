@@ -1833,13 +1833,13 @@ const dailyShareText = () => `Formidable.fut · ${L("Reto diario","Daily challen
 const DY_PHRASES = {
   4:["El {g} me ha hecho la cobra.","Al palo en el {g}, por poco.","El VAR me ha anulado el {g}.","Casi pleno. El {g}, mañana.","Todo perfecto menos el {g}.","El {g} se me ha atragantado.","Fuera de juego en el {g} por un pelo.","Me ha faltado el {g} para el pleno."],
   3:["Victoria sufrida, pero victoria.","Tres puntos y a casa.","Partido de barro, pero cuenta.","Se gana como se puede.","Sin brillo, pero con los tres puntos.","Aprobado raspado, que cuenta igual.","Gol en el descuento y a casa."],
-  2:["Empate con sabor a poco.","Hoy tocaba rotaciones.","Ni frío ni calor.","Hoy el balón no quería entrar.","Mal día en la oficina.","Se me ha hecho largo el partido.","A medio gas."],
+  2:["Empate con sabor a poco.","Hoy tocaba rotaciones.","Ni frío ni calor.","Hoy el balón no quería entrar.","Mal día en la oficina.","Se me ha hecho largo el partido.","A medio gas.","Jugamos como nunca, perdimos como siempre."],
   1:["Hoy me quedo en el banquillo.","El gol del honor y gracias.","Me han pintado la cara.","Hoy he jugado en chanclas.","Mejor no ver el resumen.","Partido para olvidar.","El míster me cambia en el descanso."],
   0:["Goleada en contra. Mañana más.","Hoy ni el utillero.","Me voy a la ducha antes de tiempo.","Hoy ni he salido del vestuario.","Me he quedado en el autobús.","Cero. Ni un córner a favor.","Esto lo arreglamos mañana."]};
 const DY_PHRASES_EN = {
   4:["The {g} gave me the slip.","Hit the post on the {g}.","VAR ruled out my {g}.","So close. The {g}, tomorrow.","Perfect apart from the {g}.","The {g} got stuck in my throat.","Offside by a hair on the {g}.","The {g} cost me the perfect score."],
   3:["Ugly win, but a win.","Three points and home.","Muddy game, still counts.","You win however you can.","No shine, but three points.","Scraped through. Still counts.","Late winner and off home."],
-  2:["A draw that tastes of little.","Rotation day.","Neither here nor there.","The ball wouldn't go in today.","Bad day at the office.","That match felt long.","Half speed today."],
+  2:["A draw that tastes of little.","Rotation day.","Neither here nor there.","The ball wouldn't go in today.","Bad day at the office.","That match felt long.","Half speed today.","Played like never, lost like always."],
   1:["Benched today.","A consolation goal and thanks.","They ran rings round me.","Played in flip-flops today.","Better skip the highlights.","One to forget.","Subbed off at half-time."],
   0:["Thrashed. Tomorrow's another day.","Not even the kit man.","Early bath for me.","Never left the dressing room.","Stayed on the team bus.","Zero. Not even a corner.","We'll sort this out tomorrow."]};
 const dyPhrase = S => { const ok=S.res.filter(Boolean).length; if(ok>=5) return ""; const set=(LANG==="en"?DY_PHRASES_EN:DY_PHRASES)[ok], k=strHash("frase-"+S.date)%set.length;
@@ -2213,7 +2213,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.23-j";
+const APP_V="05.23-k";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
