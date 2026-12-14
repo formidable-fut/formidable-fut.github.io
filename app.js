@@ -1842,7 +1842,7 @@ const DY_PHRASES_EN = {
   2:["A draw that tastes of little.","Rotation day.","Neither here nor there.","The ball wouldn't go in today.","Bad day at the office.","That match felt long.","Half speed today.","Played like never, lost like always.","Lacked a cutting edge today.","Good feelings, bad result.","The ref wasn't on my side.","Played with the handbrake on.","Two goals and hoping for a miracle.","Just going through the motions.","Missing the final pass today.","Two of five. Video session and self-criticism.","Stuck in no man's land.","More possession than chances."],
   1:["Benched today.","A consolation goal and thanks.","They ran rings round me.","Played in flip-flops today.","Better skip the highlights.","One to forget.","Subbed off at half-time.","At least I scored one.","Felt like a pre-season friendly.","They ran right over me.","Deleting today from my CV.","One of five. Time to talk to the manager.","The anthem was the highlight.","Touched the ball once, and that's it.","They played rondos around me.","Won't even make the highlights.","Forgot how to play today.","Booed off and home."],
   0:["Thrashed. Tomorrow's another day.","Not even the kit man.","Early bath for me.","Never left the dressing room.","Stayed on the team bus.","Zero. Not even a corner.","We'll sort this out tomorrow.","Went to the wrong stadium.","Came to watch the game today.","Asking for a transfer tomorrow.","Played with my eyes closed today.","Taking part is what counts.","Left my boots at home.","Not even with VAR on my side.","Today was a rest day, right?"]};
-const dyPhrase = S => { const ok=S.res.filter(Boolean).length; if(ok>=5) return ""; const set=(LANG==="en"?DY_PHRASES_EN:DY_PHRASES)[ok], k=strHash("frase-"+S.date)%set.length;
+const dyPhrase = S => { const ok=S.res.filter(Boolean).length; if(ok>=5) return ""; const set=(LANG==="en"?DY_PHRASES_EN:DY_PHRASES)[ok], k=Math.floor(Math.random()*set.length);
   const miss=S.order.find((m,i)=>!S.res[i]), g=(GAMES.find(x=>x.id===miss)||{}).t||"";
   return set[k].replace("{g}", g); };
 const svgImg = (svg) => new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=rej; im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg); });
@@ -2213,7 +2213,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.23-n";
+const APP_V="05.23-o";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
