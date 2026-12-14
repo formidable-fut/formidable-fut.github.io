@@ -1877,7 +1877,7 @@ async function dailyImage(S, stOv, stTop=true, lostOv){
   /* racha: llama + número (abajo, o arriba bajo la fecha) */
   const isD=stOv!=null||S===DAILY, st=stOv!=null?stOv:S===DAILY?dailyStreakNow():0;
   const fl=c=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="64" height="64"><path d="M12 10.941c2.333 -3.308 .167 -7.823 -1 -8.941c0 3.395 -2.235 5.299 -3.667 6.706c-1.43 1.408 -2.333 3.621 -2.333 5.588c0 3.704 3.134 6.706 7 6.706s7 -3.002 7 -6.706c0 -1.712 -1.232 -4.403 -2.333 -5.588c-2.084 3.353 -3.257 3.353 -4.667 2.235" fill="none" stroke="${c}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-  const drawSt=async(cx,cy,fs,ns,align)=>{ const on=st>0, col=on?"#f08a3c":"#6b665e", txt=String(st);
+  const drawSt=async(cx,cy,fs,ns,align)=>{ const on=st>0, col=on?"#e2a704":"#6b665e", txt=String(st);
     x.font=`600 ${ns}px "Inter"`; const nw=x.measureText(txt).width, tot=fs+6*k+nw; let sx=align==="right"?cx-tot:cx-tot/2;
     try{ const f=await svgImg(fl(col)); x.drawImage(f,sx,cy-fs*.62,fs,fs); }catch(e){}
     x.textAlign="left"; x.fillStyle=on?"#f3efe6":"#6b665e"; x.fillText(txt,sx+fs+6*k,cy+ns*.32); };
@@ -2209,7 +2209,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.23-e";
+const APP_V="05.23-f";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
