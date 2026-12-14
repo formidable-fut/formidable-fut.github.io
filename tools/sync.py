@@ -1,8 +1,10 @@
+import os as _os
+_HERE = _os.path.dirname(_os.path.abspath(__file__))
 import json, re, sys, collections
-sys.path.insert(0, "/home/claude/formidable/datasync")
+sys.path.insert(0, _HERE)
 from parse import load, player, DIV, RESERVE, strip_markup
 W, WD, M, C = load()
-D = json.load(open("/home/claude/formidable/data.json"))
+D = json.load(open(_os.environ.get("BASE", "data.json")))
 P = D["players"]; CL = D["clubs"]
 PP = {t: player(r) for t, r in W.items()}
 def div_country(dv):
@@ -34,4 +36,4 @@ for o in P:
     rep.append((o["n"], "activo" if act else "retirado", d, o["gl"], c["gl"], p["current"], c["last"]))
 print(stats)
 for r in rep[:60]: print(r)
-json.dump([list(map(str, r)) for r in rep], open("/tmp/rep.json", "w"), ensure_ascii=False)
+json.dump([list(map(str, r)) for r in rep], open(_os.environ.get("OUT", "/tmp") + "/rep.json", "w"), ensure_ascii=False)

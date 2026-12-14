@@ -1,16 +1,23 @@
 name: Datos frescos (Wikipedia + Wikidata)
 on:
   workflow_dispatch:
+    inputs:
+      aplicar:
+        description: "Aplicar también a la web (si no, solo descarga)"
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths: ["tools/fetch_wiki.py", "tools/players.tsv", ".github/workflows/datos.yml"]
   schedule:
-    - cron: "17 4 * * 1"
+    - cron: "17 15 * * 0"   # domingo por la tarde: descarga de Wikipedia + Wikidata
+    - cron: "3 23 * * 0"    # domingo 23:03 UTC (00:03 del lunes en Madrid): aplica a la web, sin cambiar un reto diario empezado
 permissions:
   contents: write
 concurrency: { group: datos, cancel-in-progress: true }
 jobs:
   fetch:
+    if: github.event_name != 'schedule' || github.event.schedule == '17 15 * * 0'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -29,3 +36,29 @@ jobs:
           git init -q -b datos && git config user.name "datos-bot" && git config user.email "datos-bot@users.noreply.github.com"
           git add -A && git commit -qm "Datos $(date -u +%F)"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" datos
+
+  aplicar:
+    # actualización completa sin intervención: fichajes, retiradas, goles, jugadores nuevos,
+    # corrección de clubes, cesiones; solo se publica si pasan las comprobaciones (tools/check.py)
+    needs: fetch
+    if: always() && (github.event.schedule == '3 23 * * 0' || (github.event_name == 'workflow_dispatch' && inputs.aplicar))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Traer los datos descargados
+        run: |
+          git fetch -q --depth 1 origin datos
+          mkdir -p /tmp/datos && git --work-tree=/tmp/datos checkout origin/datos -- . && git reset -q
+          git checkout -q -- . 
+      - name: Aplicar y comprobar
+        run: DATOS=/tmp/datos bash tools/update.sh data.json
+      - name: Publicar
+        run: |
+          if git diff --quiet -- data.json; then echo "Sin cambios"; exit 0; fi
+          git config user.name "datos-bot" && git config user.email "datos-bot@users.noreply.github.com"
+          git add data.json && git commit -qm "Datos semanales $(date -u +%F)"
+          git push -q origin HEAD:main

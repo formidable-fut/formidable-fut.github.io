@@ -1,9 +1,11 @@
+import os as _os
+_HERE = _os.path.dirname(_os.path.abspath(__file__))
 import json, re, sys, collections, unicodedata
-sys.path.insert(0, "/home/claude/formidable/datasync")
+sys.path.insert(0, _HERE)
 from parse import load, player, RESERVE, strip_markup
 from sync import calc, div_country
 W, WD, M, C = load()
-D = json.load(open(sys.argv[1] if len(sys.argv)>1 else "/home/claude/formidable/data.json")); P = D["players"]; CL = D["clubs"]; NATS = D["nats"]
+D = json.load(open(sys.argv[1] if len(sys.argv)>1 else _os.environ.get("BASE", "data.json"))); P = D["players"]; CL = D["clubs"]; NATS = D["nats"]
 WDP = WD["players"]; REFS = WD["refs"]
 PP = {}
 def pl(title):
@@ -155,6 +157,6 @@ print("añadidos", len(added), dict(skip))
 for o in P:
     if "f" not in o:
         m = M.get(o["n"]); o["f"] = WDP[m["qid"]]["sl"] if m and m["qid"] in WDP else None
-D["version"] = "2026-12-09w"
-json.dump(D, open("/tmp/data_new.json", "w"), ensure_ascii=False, separators=(",", ":"))
-json.dump({"log": log, "added": added, "clubmap": CLUBMAP}, open("/tmp/sync_report.json", "w"), ensure_ascii=False, indent=0)
+import datetime as _dt; D["version"] = _dt.date.today().isoformat() + "a"
+json.dump(D, open(_os.environ.get("OUT", "/tmp") + "/data_new.json", "w"), ensure_ascii=False, separators=(",", ":"))
+json.dump({"log": log, "added": added, "clubmap": CLUBMAP}, open(_os.environ.get("OUT", "/tmp") + "/sync_report.json", "w"), ensure_ascii=False, indent=0)

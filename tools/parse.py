@@ -1,6 +1,8 @@
+import os as _os
+_HERE = _os.path.dirname(_os.path.abspath(__file__))
 """Analiza la rama datos (Wikipedia + Wikidata) y produce cifras por jugador."""
 import json, gzip, re, sys
-sys.path.insert(0, "/home/claude/formidable/datasync")
+sys.path.insert(0, _HERE)
 from wikitable import parse_tables, strip_markup, num
 
 RESERVE = re.compile(r"(\s(2|B|II|III|C)$)|U-?\d\d|Under-?\d\d|Reserves|Youth|Juvenil|Castilla|Atlètic|Primavera|Jong |Academy|Amateure|Sub-?\d\d|\bU\d\d\b|Promesas|Bilbao Athletic|Sevilla Atlético|Deportivo Fabril|Milan Futuro|Next Gen\b|Real Madrid C$|Real Madrid C \(", re.I)
@@ -138,7 +140,8 @@ def player(rec):
            "rows": club_table(rec.get("stats", "")), "tit": honours_count(rec.get("honours")), "bd": f.get("birth_date", "")}
     return out
 
-def load(path="/tmp/datos/repo"):
+def load(path=None):
+    path = path or _os.environ.get("DATOS", "/tmp/datos/repo")
     W = json.load(gzip.open(f"{path}/wiki.json.gz", "rt")); WD = json.load(gzip.open(f"{path}/wd.json.gz", "rt"))
     M = json.load(open(f"{path}/map.json")); C = json.load(open(f"{path}/candidates.json"))
     return W, WD, M, C
