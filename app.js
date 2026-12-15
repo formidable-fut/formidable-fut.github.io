@@ -492,13 +492,15 @@ function trayectoria(){
 }
 
 /* ---------- Compañeros: di uno que haya jugado con los dos ---------- */
+/* los dos que se enseñan tienen que ser conocidos; si son de hace décadas, todavía más */
+const matesFam = i => (P[i].f||0) >= ((P[i].b||2000) < 1985 ? 65 : 58);
 function companeros(){
   const id="companeros"; let st;
   const lim = () => partyNoLimit(id) ? 999 : 3;
   const gen = () => {
     const pool=TRP();
     for(let t=0;t<3000;t++){
-      const c=rnd(pool), mates=pool.filter(j=>teamMates(c,j)); if(mates.length<2) continue;
+      const c=rnd(pool), mates=pool.filter(j=>matesFam(j)&&teamMates(c,j)); if(mates.length<2) continue;
       const [a,b]=shuffle(mates); if(teamMates(a,b)) continue; if(P[a].nat===P[b].nat && Math.random()<.75) continue;
       const ans=pool.filter(j=>j!==a&&j!==b&&teamMates(j,a)&&teamMates(j,b));
       if(ans.length) return {a, b, ans:new Set(ans), tries:[], done:false};
@@ -1564,10 +1566,13 @@ function cuadKit(){
   const answers = (r,c) => P.map((p,i)=>i).filter(i=>r.t(P[i])&&c.t(P[i]));
   const gen = () => {
     for(let t=0;t<3000;t++){
-      const cols = shuffle(bigClubs).slice(0,3).map(mkClub);
+      /* clubes grandes y, como mucho, uno de nicho; nunca un nicho cruzado con un dato (6+ clubes, 300+ goles…) */
+      const big1 = shuffle(bigClubs.filter(k=>CLUB_T1.has(k))), nich = shuffle(bigClubs.filter(k=>!CLUB_T1.has(k)));
       const nNat = Math.floor(Math.random()*3); /* 0-2 filas de nacionalidad */
       const nStat = nNat<2 && Math.random()<.45 ? 1 : 0; /* a veces, una fila de dato (goles, títulos, en activo…) */
-      const rowClubs = shuffle(bigClubs.filter(k=>!cols.some(c=>c.key==="c:"+k))).slice(0,3-nNat-nStat).map(mkClub);
+      const colK = big1.slice(0,3), rowK = big1.slice(3, 3+(3-nNat-nStat));
+      if(nich.length && Math.random()<.6){ const onCol = nStat ? false : (rowK.length ? Math.random()<.5 : true); if(onCol) colK[Math.floor(Math.random()*3)]=nich[0]; else if(rowK.length) rowK[Math.floor(Math.random()*rowK.length)]=nich[0]; }
+      const cols = colK.map(mkClub), rowClubs = rowK.map(mkClub);
       const rows = shuffle([...rowClubs, ...shuffle(bigNats).slice(0,nNat).map(mkNat), ...shuffle(STATS).slice(0,nStat)]);
       const ans = rows.map(r=>cols.map(c=>answers(r,c)));
       if(ans.every(row=>row.every(a=>a.length>=2))) return {rows, cols, ans, cell:Array(9).fill(null), left:12, sel:null, done:false};
@@ -1783,10 +1788,18 @@ const madridDate = (d=new Date()) => new Intl.DateTimeFormat("sv-SE",{timeZone:"
 const dayShift = (ds, n) => madridDate(new Date(Date.parse(ds+"T12:00:00Z")+n*864e5));
 const dayNum = ds => Math.round((Date.parse(ds+"T12:00:00Z")-Date.parse(DAILY_START+"T12:00:00Z"))/864e5)+1;
 const strHash = str => { let h=2166136261; for(const ch of str){ h^=ch.charCodeAt(0); h=Math.imul(h,16777619); } return h>>>0; };
+const DAILY_REV = {"2026-12-15":2}; /* si se rehace el reto de un día, sube aquí su número */
 const makeDay = d => { const r=mulberry(strHash("ffut-dia-"+d)), pool=(d>=DAILY_POOL2_FROM?DAILY_POOL2:DAILY_POOL).slice();
   for(let i=pool.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [pool[i],pool[j]]=[pool[j],pool[i]]; }
-  return {date:d, order:pool.slice(0,5), r:0, res:[], playing:false, done:false}; };
+  return {date:d, order:pool.slice(0,5), r:0, res:[], playing:false, done:false, rev:DAILY_REV[d]||1}; };
 let DAILY = store.get("daily", null), ARC = store.get("daily-arc", null), DTAB = "hoy", DLAST = null;
+if(DAILY && (DAILY.rev||1)!==(DAILY_REV[DAILY.date]||1)){ try{
+  const st=store.get("daily-streak", null), score=(DAILY.res||[]).filter(Boolean).length;
+  if(DAILY.done && st && st.last===DAILY.date){ const prev = score>=DAILY_KEEP ? Math.max(0,(st.n||0)-1) : (st.lost||0);
+    st.n=prev; st.lost=0; st.last = prev>0 ? dayShift(DAILY.date,-1) : null; store.set("daily-streak", st); }
+  const h=store.get("daily-hist", {}); delete h[DAILY.date]; store.set("daily-hist", h);
+  DAILY=null; store.set("daily", null);
+}catch(e){ DAILY=null; } }
 const saveDaily = () => { store.set("daily", DAILY); store.set("daily-arc", ARC); };
 const dailyToday = () => { const d=madridDate(); if(!DAILY||DAILY.date!==d){ DAILY=makeDay(d); saveDaily(); } return DAILY; };
 const curSess = () => (ARC && ARC.playing && !ARC.done) ? ARC : DAILY;
@@ -2213,14 +2226,16 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.23-p";
+const APP_V="05.24-a";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
 let verNew=false;
 const verQuiet = () => { const h=(location.hash||"#").slice(1); return h===""||h==="diario"||h==="album"; };
 const verGo = () => { if(!verNew || !verQuiet()) return; try{ if(sessionStorage.getItem("ffut-rl")===verNew) return; sessionStorage.setItem("ffut-rl",verNew); }catch(e){} location.reload(); };
-const verCheck = () => fetch("version.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(j&&j.v&&j.v!==APP_V){ verNew=j.v; verGo(); } }).catch(()=>{});
+let DATA_TAG=null;
+const verCheck = () => fetch("version.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(j&&j.v&&j.v!==APP_V){ verNew=j.v; verGo(); return; }
+  if(DATA_TAG) return fetch("data.json",{method:"HEAD",cache:"no-store"}).then(r=>{ const t=r.ok&&(r.headers.get("etag")||r.headers.get("last-modified")); if(t&&t!==DATA_TAG){ verNew="d:"+t; verGo(); } }); }).catch(()=>{});
 function verWatch(){ verCheck(); let hid=0;
   document.addEventListener("visibilitychange",()=>{ if(document.hidden) hid=Date.now(); else if(Date.now()-hid>60000) verCheck(); });
   window.addEventListener("hashchange",()=>{ if(verNew) verGo(); else if((location.hash||"#").slice(1)==="diario") verCheck(); });
@@ -3637,7 +3652,7 @@ const route = () => { const h=location.hash.slice(1); GAME={}; if(typeof adVigne
   if(typeof mixOn==="function"&&mixOn()&&MIX.playing&&h!==mixHash(mixCur())){ MIX.playing=false; saveMix(); }
   if(!h) for(const k in NOREP) delete NOREP[k]; document.body.classList.remove("chainon"); const inP=(partyOn()&&PARTY.playing&&h===PARTY.order[PARTY.r]) || (ONL&&ONL.game===h&&(ONL.playing||ONL.over)); if(!inP) sheetOff(); document.body.classList.toggle("inparty", !!inP); const inD=typeof dailyOnFor==="function"&&dailyOnFor(h)&&!inP; document.body.classList.toggle("inmix", inD || (typeof mixOn==="function"&&mixOn()&&MIX.r<MIX.rounds&&h===mixHash(mixCur())&&!inP)); const inO=!!(ONL&&((h===ONL.game&&(ONL.playing||ONL.over))||h==="online-duelo"||h==="online-coop")); document.body.classList.toggle("inonl", inO); if(!inO&&typeof onlBarOff==="function") onlBarOff(); if(typeof onlGaveBadge==="function") setTimeout(onlGaveBadge,0); window.scrollTo(0,0); app.className = ROUTES[h] ? "wrap game" : "wrap home"; const g=GAMES.find(x=>x.id===h);  app.dataset.game = h||"home"; if(g&&typeof CARD_KIT!=="undefined"){app.style.setProperty("--cb",CARD_KIT[h][0]);app.style.setProperty("--cf",CARD_KIT[h][1]);} app.style.setProperty("--gc", g?g.c:"#3e63dd"); app.style.setProperty("--gcd", g?g.ci:"#46a302"); if(ONL_SEED!=null && ONL && h===ONL.game){ const orig=Math.random; Math.random=mulberry(ONL_SEED); ONL_SEED=null; try{ ROUTES[h](); } finally { Math.random=orig; } } else if(inD){ const orig=Math.random; Math.random=mulberry(dailySeed()); NOREP_OFF=true; try{ ROUTES[h](); } finally { Math.random=orig; NOREP_OFF=false; } } else (ROUTES[h]||home)(); requestAnimationFrame(fitAll); if(typeof adsFill==="function") setTimeout(adsFill,0); if(typeof gFoot==="function") gFoot(); };
 
-Promise.all([fetch("data.json",{cache:"no-cache"}).then(r=>r.json()), fetch("album.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).catch(()=>null)]).then(([d,aj])=>{
+Promise.all([fetch("data.json",{cache:"no-cache"}).then(r=>{ try{ DATA_TAG=r.headers.get("etag")||r.headers.get("last-modified")||null; }catch(e){} return r.json(); }), fetch("album.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).catch(()=>null)]).then(([d,aj])=>{
   try{ albBuild(aj); }catch(e){ console.error(e); }
   D=d; P=d.players; CK=Object.keys(d.clubs);
   if(LANG==="en"){ for(const k in D.nats) if(NAT_EN[k]) D.nats[k].n=NAT_EN[k]; for(const k in D.clubs) if(CLUB_EN[D.clubs[k].n]) D.clubs[k].n=CLUB_EN[D.clubs[k].n]; for(const k in D.ligas) if(LIGA_EN[D.ligas[k]]) D.ligas[k]=LIGA_EN[D.ligas[k]]; }
