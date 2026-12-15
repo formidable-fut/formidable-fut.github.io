@@ -493,6 +493,8 @@ function trayectoria(){
 
 /* ---------- Compañeros: di uno que haya jugado con los dos ---------- */
 /* los dos que se enseñan tienen que ser conocidos; si son de hace décadas, todavía más */
+const clubsOf = i => new Set([...(P[i].c||[]), ...(P[i].cx||[]), ...((P[i].tr||[]).map(t=>t[0]))]);
+const sameClub = (a,b) => { const A=clubsOf(a); for(const k of clubsOf(b)) if(A.has(k)) return true; return false; };
 const matesFam = i => (P[i].f||0) >= ((P[i].b||2000) < 1985 ? 65 : 58);
 function companeros(){
   const id="companeros"; let st;
@@ -501,7 +503,7 @@ function companeros(){
     const pool=TRP();
     for(let t=0;t<3000;t++){
       const c=rnd(pool), mates=pool.filter(j=>matesFam(j)&&teamMates(c,j)); if(mates.length<2) continue;
-      const [a,b]=shuffle(mates); if(teamMates(a,b)) continue; if(P[a].nat===P[b].nat && Math.random()<.75) continue;
+      const [a,b]=shuffle(mates); if(teamMates(a,b)) continue; if(sameClub(a,b)) continue; /* si pasaron por el mismo club, aunque fuera en años distintos, es demasiado fácil */ if(P[a].nat===P[b].nat && Math.random()<.75) continue;
       const ans=pool.filter(j=>j!==a&&j!==b&&teamMates(j,a)&&teamMates(j,b));
       if(ans.length) return {a, b, ans:new Set(ans), tries:[], done:false};
     }
@@ -1788,7 +1790,7 @@ const madridDate = (d=new Date()) => new Intl.DateTimeFormat("sv-SE",{timeZone:"
 const dayShift = (ds, n) => madridDate(new Date(Date.parse(ds+"T12:00:00Z")+n*864e5));
 const dayNum = ds => Math.round((Date.parse(ds+"T12:00:00Z")-Date.parse(DAILY_START+"T12:00:00Z"))/864e5)+1;
 const strHash = str => { let h=2166136261; for(const ch of str){ h^=ch.charCodeAt(0); h=Math.imul(h,16777619); } return h>>>0; };
-const DAILY_REV = {"2026-12-15":2}; /* si se rehace el reto de un día, sube aquí su número */
+const DAILY_REV = {"2026-12-15":3}; /* si se rehace el reto de un día, sube aquí su número */
 const makeDay = d => { const r=mulberry(strHash("ffut-dia-"+d)), pool=(d>=DAILY_POOL2_FROM?DAILY_POOL2:DAILY_POOL).slice();
   for(let i=pool.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [pool[i],pool[j]]=[pool[j],pool[i]]; }
   return {date:d, order:pool.slice(0,5), r:0, res:[], playing:false, done:false, rev:DAILY_REV[d]||1}; };
@@ -2226,7 +2228,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.24-a";
+const APP_V="05.24-b";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
