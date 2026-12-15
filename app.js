@@ -495,6 +495,9 @@ function trayectoria(){
 /* los dos que se enseñan tienen que ser conocidos; si son de hace décadas, todavía más */
 const clubsOf = i => new Set([...(P[i].c||[]), ...(P[i].cx||[]), ...((P[i].tr||[]).map(t=>t[0]))]);
 const sameClub = (a,b) => { const A=clubsOf(a); for(const k of clubsOf(b)) if(A.has(k)) return true; return false; };
+const dlyYear = () => { const S=typeof dailyOnFor==="function"&&dailyOnFor(location.hash.slice(1))?curSess():null; return Number((S?S.date:madridDate()).slice(0,4)); };
+const dlyLegacy15 = () => typeof dailyOnFor==="function" && dailyOnFor(location.hash.slice(1)) && curSess().date==="2026-12-15"; /* el reto de ese día ya se jugó con la regla anterior */
+const recentBig = (a,b) => { const Y=dlyYear(); for(const x of P[a].tr||[]) for(const y of P[b].tr||[]) if(x[0]===y[0] && CLUB_T1.has(x[0]) && (x[2]??Y)>=Y-3 && (y[2]??Y)>=Y-3) return true; return false; };
 const matesFam = i => (P[i].f||0) >= ((P[i].b||2000) < 1985 ? 65 : 58);
 function companeros(){
   const id="companeros"; let st;
@@ -503,7 +506,7 @@ function companeros(){
     const pool=TRP();
     for(let t=0;t<3000;t++){
       const c=rnd(pool), mates=pool.filter(j=>matesFam(j)&&teamMates(c,j)); if(mates.length<2) continue;
-      const [a,b]=shuffle(mates); if(teamMates(a,b)) continue; if(sameClub(a,b)) continue; /* si pasaron por el mismo club, aunque fuera en años distintos, es demasiado fácil */ if(P[a].nat===P[b].nat && Math.random()<.75) continue;
+      const [a,b]=shuffle(mates); if(teamMates(a,b)) continue; if(dlyLegacy15() ? sameClub(a,b) : recentBig(a,b)) continue; /* los dos en el mismo grande hace poco: demasiado fácil */ if(P[a].nat===P[b].nat && Math.random()<.75) continue;
       const ans=pool.filter(j=>j!==a&&j!==b&&teamMates(j,a)&&teamMates(j,b));
       if(ans.length) return {a, b, ans:new Set(ans), tries:[], done:false};
     }
@@ -2228,7 +2231,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.24-b";
+const APP_V="05.24-c";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
