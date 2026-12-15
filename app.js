@@ -337,8 +337,8 @@ function home(){
     ${(()=>{ const D=dailyToday(), ok=D.res.filter(Boolean).length, sn=dailyStreakNow(), fl=`<span class="dyfl${sn>=3?" on":""}">${FLAME}${sn}</span>`;
       if(D.done) return `<a class="dyhome done${ok>=D.order.length?" perf":""}" href="#diario"><span class="dyk"><span>Reto diario · #${dayNum(D.date)}</span>${fl}</span><span class="dymini">${D.order.map((id,k)=>{ const g=GAMES.find(x=>x.id===id); return `<i class="${D.res[k]?"ok":"ko"}"><svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[g.ic]||""}</svg></i>`; }).join("")}<b>${ok>=D.order.length?"¡Formidable!":`${ok}/${D.order.length}`}</b></span><span class="dyc">Vuelve mañana a por otro</span></a>`;
       return `<a class="dyhome" href="#diario"><span class="dyk"><span>Reto diario · #${dayNum(D.date)}</span>${sn?fl:""}</span><b>${D.r>0?`Continuar · ${D.r+1}/${D.order.length}`:"Juega el reto de hoy"}</b><span class="dyc">5 minijuegos · Demuestra lo que sabes</span></a>`; })()}
-    <button class="mpbtn" id="tomix"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 4.8c1.1 1.6 2.3 2.6 4.3 2.6H21M3 17h3.5c2 0 3.2-1 4.3-2.6M13.2 9.6C14.3 8 15.5 7 17.5 7H21M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5"/></svg>Partida mixta<span>1 jugador</span><svg class="dn2" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M5 11l5 5 5-5"/></svg></button>
-    <button class="mpbtn" id="tomp"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5M14.5 14.6c.8-.4 1.6-.6 2.5-.6 2.4 0 4.1 1.4 4.6 4"/></svg>Jugar con amigos<span>Online · Local</span><svg class="dn2" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M5 11l5 5 5-5"/></svg></button>
+    <button class="mpbtn" id="tomix"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 4.8c1.1 1.6 2.3 2.6 4.3 2.6H21M3 17h3.5c2 0 3.2-1 4.3-2.6M13.2 9.6C14.3 8 15.5 7 17.5 7H21M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5"/></svg><b class="mpt">Partida mixta</b><span>1 jugador</span><svg class="dn2" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M5 11l5 5 5-5"/></svg></button>
+    <button class="mpbtn" id="tomp"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5M14.5 14.6c.8-.4 1.6-.6 2.5-.6 2.4 0 4.1 1.4 4.6 4"/></svg><b class="mpt">Jugar con amigos</b><span>Online · Local</span><svg class="dn2" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M5 11l5 5 5-5"/></svg></button>
   </header>
   ${typeof albHome==="function"?albHome():""}
   <div class="sec"><h2>Juegos</h2><span>Elige y juega</span></div>
@@ -2243,7 +2243,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.24-k";
+const APP_V="05.24-l";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
