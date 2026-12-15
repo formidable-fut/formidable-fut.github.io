@@ -2243,7 +2243,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.24-h";
+const APP_V="05.24-i";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
@@ -3659,8 +3659,8 @@ function albHome(){
   if(!ALB) return "";
   const s=albS(), own=albOwned(s), tot=ALB.ids.length; setTimeout(()=>albGoldCheck(s), 0);
   const pick=["f-balon","f-logo","f-album"];
-  return `<a class="alhome" href="#album"><span class="tx"><span class="k">${L("Álbum","Album")} · ${own}/${tot}</span><b>${L("Colecciona cartas","Collect cards")}</b><small>${albN(s)?`<em class="pkc">${PACK_MINI}${albN(s)} ${albN(s)>1?L("sobres por abrir","packs to open"):L("sobre por abrir","pack to open")}</em>`:L("Gana sobres jugando cada día","Earn packs by playing every day")}</small></span>
-    <span class="fan" aria-hidden="true">${pick.map((id,k)=>`<span class="fc f${k}">${albCard(id,{cls:"sm"})}</span>`).join("")}</span></a>`;
+  return `<a class="alhome" href="#album"><span class="tx"><span class="k"><span>${L("Álbum","Album")}</span><i class="albar"><i style="width:${tot?Math.max(own?3:0,Math.round(own/tot*100)):0}%"></i></i><span>${own}/${tot}</span></span><b>${L("Colecciona cartas","Collect cards")}</b><small>${albN(s)?`<em class="pkc">${PACK_MINI}${albN(s)} ${albN(s)>1?L("sobres por abrir","packs to open"):L("sobre por abrir","pack to open")}</em>`:L("Gana sobres jugando cada día","Earn packs by playing every day")}</small></span>
+    <span class="alslots" aria-hidden="true">${Array.from({length:8},(_,k)=>(k<Math.max(own?1:0,Math.round(own/tot*8))?`<i class="on"><i class="fball"></i></i>`:`<i></i>`)).join("")}</span></a>`;
 }
 
 const ROUTES = {"pistas-nicho":()=>pistas(true), cartas, "online-cartas":onlineCartas, mote, "online-chain":onlineChain, pingpong:()=>chainGame("pingpong"), letra:()=>chainGame("letra"), mina:()=>chainGame("mina"), mm, "online-qdm":onlineQdm, qdm, top5, "online-coop":onlineCoop, online:onlineHome, "online-sala":onlineLobby, "online-duelo":onlineDuel, "online-fin":onlineEnd, fiesta:partySetup, mezcla:mixSetup, diario:dailyPage, album:()=>albumPage(), legal:()=>legalPage("legal"), privacidad:()=>legalPage("privacidad"), cookies:()=>legalPage("cookies"), "mezcla-fin":mixEnd, "fiesta-turno":partyTurn, "fiesta-duelo":partyDuel, "fiesta-reto":partyReto, "fiesta-fin":partyEnd, compatriota:()=>pairGame("compatriota"), conexion:()=>pairGame("conexion"), conexion3:()=>pairGame("conexion3"), trayectoria, companeros, "reto-1000":reto, exacto, pistas, impostor, comparador, oculto, cuadricula, colores};
