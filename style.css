@@ -799,6 +799,8 @@ body.pdone #give, body.pdone #srch, body.pdone #next{display:none}
 
 /* modo Oro (álbum completo): pan de oro en los títulos y un barrido de luz lento por las tarjetas */
 :root[data-theme=oro] .hero h1 .fit-in,:root[data-theme=oro] .sec h2,:root[data-theme=oro] .top h2 .fit-in{color:#4a3208}
+:root[data-theme=oro] .hero h1 .fit-in{background:linear-gradient(105deg,#2a1a03 0%,#4a3208 32%,#8a5d0c 44%,#d4a64a 50%,#8a5d0c 56%,#4a3208 68%,#2a1a03 100%);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:orofoil 7s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){:root[data-theme=oro] .hero h1 .fit-in{animation:none}}
 :root[data-theme=oro] .gc,:root[data-theme=oro] .dyhome,:root[data-theme=oro] .mpbtn,:root[data-theme=oro] .alhome,:root[data-theme=oro] .mp{position:relative;overflow:hidden}
 :root[data-theme=oro] .gc::after,:root[data-theme=oro] .dyhome::after,:root[data-theme=oro] .mpbtn::after,:root[data-theme=oro] .alhome::after,:root[data-theme=oro] .mp::after{content:"";position:absolute;inset:-20% auto -20% -60%;width:45%;background:linear-gradient(100deg,transparent 0%,rgba(255,236,180,.0) 20%,rgba(255,236,180,.22) 50%,rgba(255,236,180,0) 80%,transparent 100%);transform:skewX(-18deg);pointer-events:none;animation:orosweep 6.5s ease-in-out infinite;animation-delay:var(--od,0s)}
 :root[data-theme=oro] .gc:nth-child(2n)::after{--od:.6s}:root[data-theme=oro] .gc:nth-child(3n)::after{--od:1.2s}:root[data-theme=oro] .mpbtn::after{--od:.3s}:root[data-theme=oro] .alhome::after{--od:.9s}
