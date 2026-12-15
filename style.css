@@ -789,6 +789,7 @@ body.pdone #give, body.pdone #srch, body.pdone #next{display:none}
 .mpbtn span{font:400 13px var(--meta);opacity:.65;margin-left:auto}
 .mpbtn .dn2{width:18px;height:18px;margin-left:4px}
 .mpbtn:active{transform:scale(.98)}
+:root[data-theme=oro] .mpbtn{background:#111214;color:#f3efe6}
 .mpbtn+.mpbtn{margin-top:10px}
 #amigos{scroll-margin-top:12px}
 
