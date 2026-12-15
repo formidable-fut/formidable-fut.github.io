@@ -41,8 +41,8 @@ function adsFill(){
     try{ (window.adsbygoogle=window.adsbygoogle||[]).push({}); }catch(e){} });
 }
 function gFoot(){ let f=document.getElementById("gfoot"); if(!f){ f=document.createElement("footer"); f.id="gfoot"; f.className="sfoot gfoot"; app.after(f); }
-  f.innerHTML=`<nav><a href="#legal">Aviso legal</a><a href="#privacidad">Privacidad</a><a href="#cookies">Cookies</a>${langBtn()}<button class="ilim${store.get("ilim",false)?" on":""}" aria-hidden="true" tabindex="-1">ILIM</button><button class="ilim adt${store.get("adprev",true)?" on":""}" aria-hidden="true" tabindex="-1">AD</button></nav>${adSlot("game")}<p>© ${new Date().getFullYear()} ${esc(SITE.name)} · Juego no oficial</p><p class="src">Goles, partidos, selección, Champions y trayectorias: Wikipedia y Wikidata, actualizados cada semana (última: 9 dic. 2026). Asistencias y rojas: Transfermarkt (oct. 2025), solo retirados; títulos, solo en parte de la base.</p>`; }
-const siteFoot = (kofi=true) => `<footer class="sfoot">${kofi?kofiBox():""}<nav><a href="#legal">Aviso legal</a><a href="#privacidad">Privacidad</a><a href="#cookies">Cookies</a>${langBtn()}<button class="ilim${store.get("ilim",false)?" on":""}" aria-hidden="true" tabindex="-1">ILIM</button><button class="ilim adt${store.get("adprev",true)?" on":""}" aria-hidden="true" tabindex="-1">AD</button></nav><p>© ${new Date().getFullYear()} ${esc(SITE.name)}. Juego no oficial, sin relación con clubes, ligas ni federaciones. Los nombres de futbolistas y clubes se usan solo como datos informativos.</p><p class="src">Goles, partidos, selección, Champions y trayectorias: Wikipedia y Wikidata, actualizados cada semana (última: 9 dic. 2026). Asistencias y rojas: Transfermarkt (oct. 2025), solo retirados; títulos, solo en parte de la base.</p></footer>`;
+  f.innerHTML=`<nav><a href="#legal">Aviso legal</a><a href="#privacidad">Privacidad</a><a href="#cookies">Cookies</a><span class="fbtns">${fmodeBtn()}${langBtn()}</span></nav>${adSlot("game")}<p>© ${new Date().getFullYear()} ${esc(SITE.name)} · Juego no oficial</p><p class="src">Goles, partidos, selección, Champions y trayectorias: Wikipedia y Wikidata, actualizados cada semana (última: 9 dic. 2026). Asistencias y rojas: Transfermarkt (oct. 2025), solo retirados; títulos, solo en parte de la base.</p><p class="tmpb"><button class="ilim${store.get("ilim",false)?" on":""}" aria-hidden="true" tabindex="-1">ILIM</button><button class="ilim adt${store.get("adprev",true)?" on":""}" aria-hidden="true" tabindex="-1">AD</button></p>`; }
+const siteFoot = (kofi=true) => `<footer class="sfoot">${kofi?kofiBox():""}<nav><a href="#legal">Aviso legal</a><a href="#privacidad">Privacidad</a><a href="#cookies">Cookies</a><span class="fbtns">${fmodeBtn()}${langBtn()}</span></nav><p>© ${new Date().getFullYear()} ${esc(SITE.name)}. Juego no oficial, sin relación con clubes, ligas ni federaciones. Los nombres de futbolistas y clubes se usan solo como datos informativos.</p><p class="src">Goles, partidos, selección, Champions y trayectorias: Wikipedia y Wikidata, actualizados cada semana (última: 9 dic. 2026). Asistencias y rojas: Transfermarkt (oct. 2025), solo retirados; títulos, solo en parte de la base.</p><p class="tmpb"><button class="ilim${store.get("ilim",false)?" on":""}" aria-hidden="true" tabindex="-1">ILIM</button><button class="ilim adt${store.get("adprev",true)?" on":""}" aria-hidden="true" tabindex="-1">AD</button></p></footer>`;
 const ARRW = '<svg class="arw" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const FOTOS_LOCALES = {};
 const FOTO_API = { base: "", url: p => null };
@@ -131,7 +131,7 @@ const LANG = (()=>{ const s=store.get("lang",null); if(s==="es"||s==="en") retur
 document.documentElement.lang = LANG;
 const L = (es, en) => LANG==="en" ? en : es;
 const langBtn = () => `<button class="lang" type="button" aria-label="${LANG==="en"?"Cambiar a español":"Switch to English"}">${LANG==="en"?"🇪🇸 ES":"🇬🇧 EN"}</button>`;
-document.addEventListener("click", e => { const b=e.target.closest && e.target.closest(".lang"); if(!b) return;
+document.addEventListener("click", e => { const b=e.target.closest && e.target.closest(".lang:not(.fmode)"); if(!b) return;
   const go=()=>{ store.set("lang", LANG==="en"?"es":"en"); location.reload(); }, h=location.hash.slice(1);
   const safe = !h || ["diario","mezcla","mezcla-fin","fiesta","fiesta-turno","fiesta-fin","online","legal","privacidad","cookies"].includes(h);
   if(safe) go(); else askSheet(L("Cambiar el idioma recarga la página y se perderá la partida en curso.","Changing the language reloads the page and the current game will be lost."), L("Cambiar idioma","Change language"), go); });
@@ -321,9 +321,10 @@ const theme = () => document.documentElement.dataset.theme;
 const goldOK = () => !!store.get("oroOK",false) || !!store.get("ilim",false);
 const nextTheme = t => t==="light" ? "dark" : t==="dark" ? (goldOK()?"oro":"light") : "light";
 const BALLI = '<i class="fball" aria-hidden="true"></i>';
+const fmodeBtn = () => { const n=nextTheme(theme()); return `<button class="lang fmode" type="button" aria-label="${n==="dark"?"Modo noche":n==="oro"?"Modo oro":"Modo día"}" title="${n==="dark"?"Modo noche":n==="oro"?"Modo oro":"Modo día"}">${n==="dark"?MOON:n==="oro"?BALLI:SUN}</button>`; };
 const modeBtn = () => { const n=nextTheme(theme()); return `<button class="mode" id="mode" aria-label="Cambiar modo">${n==="dark"?MOON+"Noche":n==="oro"?BALLI+"Oro":SUN+"Día"}</button>`; };
 if(theme()==="oro" && !goldOK()){ document.documentElement.dataset.theme="light"; store.set("theme","light"); }
-document.addEventListener("click", e => { const m=e.target.closest&&e.target.closest("#tomp,#tomix"); if(m){ const t=document.getElementById(m.id==="tomix"?"mixta":"amigos"); if(t) t.scrollIntoView({behavior:"smooth",block:"start"}); return; } const b=e.target.closest&&e.target.closest("#mode"); if(!b) return; const t=nextTheme(theme()); document.documentElement.dataset.theme=t; store.set("theme",t); b.outerHTML=modeBtn(); });
+document.addEventListener("click", e => { const m=e.target.closest&&e.target.closest("#tomp,#tomix"); if(m){ const t=document.getElementById(m.id==="tomix"?"mixta":"amigos"); if(t) t.scrollIntoView({behavior:"smooth",block:"start"}); return; } const b=e.target.closest&&e.target.closest("#mode,.fmode"); if(!b) return; const t=nextTheme(theme()); document.documentElement.dataset.theme=t; store.set("theme",t); document.querySelectorAll("#mode").forEach(x=>x.outerHTML=modeBtn()); document.querySelectorAll(".fmode").forEach(x=>x.outerHTML=fmodeBtn()); });
 function home(){
   const arr='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const card=(g,k)=>{ const [cb,cf,tg]=CARD_KIT[g.id], st=store.get("streak:"+g.id,0);
@@ -1833,6 +1834,7 @@ function dailyFinish(S){
     if(h[S.date]==null){ h[S.date]=score; store.set("daily-hist", h); const a=store.get("daily-arcres",{}); a[S.date]=S.res; store.set("daily-arcres", a); }
     DTAB="arc"; DLAST={date:S.date, res:S.res.slice()};
   }
+  if(S===DAILY && S.ph==null) S.ph=dyPhrase(S); /* la misma frase en pantalla y al compartir */
   S.done=true; S.playing=false; saveDaily();
   if(location.hash.slice(1)==="diario") route(); else location.hash="diario";
 }
@@ -1860,7 +1862,7 @@ const DY_PHRASES_EN = {
   2:["A draw that feels like a loss.","Rotation day.","Neither here nor there.","The ball wouldn't go in today.","Bad day at the office.","That match felt long.","Running at half speed.","Played better than ever, lost as usual.","Lacked a cutting edge today.","Good feelings, bad result.","The ref wasn't on my side.","Played with the handbrake on.","Two goals and hoping for a miracle.","Just going through the motions.","Missing the final pass today.","Two of five. Time for video analysis.","Stuck in no man's land.","More possession than chances."],
   1:["Stuck on the bench today.","One consolation goal and that's it.","They ran rings round me.","Played in flip-flops today.","Better skip the highlights.","One to forget.","Subbed off at half-time.","At least I scored one.","Felt like a pre-season friendly.","They ran right over me.","Deleting today from my CV.","One of five. Time to talk to the manager.","The anthem was the highlight.","Touched the ball once, and that's it.","I was piggy in the middle all day.","Won't even make the highlights.","Forgot how to play today.","Booed off by my own fans."],
   0:["Thrashed. Tomorrow's another day.","Even the kit man did better.","Early bath for me.","Never left the dressing room.","Stayed on the team bus.","Zero. Not even a corner.","We'll sort this out tomorrow.","Went to the wrong stadium.","Came to watch the game today.","Asking for a transfer tomorrow.","Played with my eyes closed today.","It's the taking part that counts.","Left my boots at home.","Not even with VAR on my side.","Today was a rest day, right?"]};
-const dyPhrase = S => { const ok=S.res.filter(Boolean).length; if(ok>=5) return ""; const set=(LANG==="en"?DY_PHRASES_EN:DY_PHRASES)[ok], k=Math.floor(Math.random()*set.length);
+const dyPhrase = S => { if(S.ph!=null) return S.ph; const ok=S.res.filter(Boolean).length; if(ok>=5) return ""; const set=(LANG==="en"?DY_PHRASES_EN:DY_PHRASES)[ok], k=Math.floor(Math.random()*set.length);
   const miss=S.order.find((m,i)=>!S.res[i]), g=(GAMES.find(x=>x.id===miss)||{}).t||"";
   return set[k].replace("{g}", g); };
 const svgImg = (svg) => new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=rej; im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg); });
@@ -1916,13 +1918,21 @@ async function dailyImage(S, stOv, stTop=true, lostOv, oroOv){
 }
 window.dailyImage = dailyImage;
 const fmtDay = ds => new Intl.DateTimeFormat(LANG==="en"?"en-GB":"es-ES",{day:"numeric",month:"short",timeZone:"UTC"}).format(new Date(ds+"T12:00:00Z"));
+const FLAME = '<svg class="fl" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 10.941c2.333 -3.308 .167 -7.823 -1 -8.941c0 3.395 -2.235 5.299 -3.667 6.706c-1.43 1.408 -2.333 3.621 -2.333 5.588c0 3.704 3.134 6.706 7 6.706s7 -3.002 7 -6.706c0 -1.712 -1.232 -4.403 -2.333 -5.588c-2.084 3.353 -3.257 3.353 -4.667 2.235"/></svg>';
+const fmdDay = ds => new Intl.DateTimeFormat(LANG==="en"?"en-GB":"es-ES",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"}).format(new Date(ds+"T12:00:00Z")).replace(" de "," ").replace(/ de /," ");
 function dailyTabHoy(){
-  const ok=DAILY.res.filter(Boolean).length;
+  const ok=DAILY.res.filter(Boolean).length, n=DAILY.order.length, perf=DAILY.done&&ok>=n;
+  if(DAILY.done && DAILY.ph==null){ DAILY.ph=dyPhrase(DAILY); saveDaily(); }
   const list=DAILY.order.map((id,k)=>{ const g=GAMES.find(x=>x.id===id), r=DAILY.res[k], now=k===DAILY.r&&!DAILY.done;
-    return `<li class="${r===true?"ok":r===false?"ko":now?"now":""}"><span class="m">${k+1}</span><span class="n">${esc(g.t)}</span><b>${r===true?"✓":r===false?"✕":now?ARRW:""}</b></li>`; }).join("");
-  return `${DAILY.done?`<div class="podium"><p class="t-k">Hoy</p><h2 class="fit"><span class="fit-in">${ok} de ${DAILY.order.length}</span></h2><p class="dyem">${emojiOf(DAILY.res)}</p><p class="dykeep">${ok>=DAILY_KEEP?"Racha mantenida":"Racha perdida: necesitas 3 o más"}</p></div>`
-      :`<p class="rule">Cinco minijuegos, los mismos para todo el mundo. Un intento al día. Con 3 aciertos o más mantienes la racha.</p>`}
-    <div class="dystats"><div><b>${dailyStreakNow()}</b><small>Racha</small></div><div><b>${dailyStreak().best||0}</b><small>Mejor racha</small></div><div><b id="dycd">${untilMidnight()}</b><small>Siguiente reto</small></div></div>
+    return `<li class="${r===true?"ok":r===false?"ko":now?"now":""}"><svg class="gwm" viewBox="0 0 48 48" aria-hidden="true">${ICONS[g.ic]||""}</svg><span class="m">${k+1}</span><span class="n">${esc(g.t)}</span><b>${r===true?"✓":r===false?"✕":now?ARRW:""}</b></li>`; }).join("");
+  const sq=DAILY.order.map((id,k)=>{ const g=GAMES.find(x=>x.id===id); return `<span class="${DAILY.res[k]?"ok":"ko"}" style="--d:${k*90}ms"><svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[g.ic]||""}</svg></span>`; }).join("");
+  const stN=dailyStreakNow(), lost=DAILY.done&&ok<DAILY_KEEP&&stN===0?(dailyStreak().lost||0):0;
+  const res = !DAILY.done ? `<p class="rule">Cinco minijuegos, los mismos para todo el mundo. Un intento al día. Con 3 aciertos o más mantienes la racha.</p>`
+    : `<div class="dyres${perf?" perf":""}"><div class="dyhd"><span class="dylogo">FORMIDABLE<i class="fball"></i><small>FUT</small></span><span class="dyk">#${dayNum(DAILY.date)} · ${fmdDay(DAILY.date)}</span></div><div class="dysq">${sq}</div>${perf
+      ? `<h2 class="dyform"><span>¡FORMIDABLE!</span></h2><p class="dysc">${ok}/${n}</p>`
+      : `<p class="dysc big">${ok}/${n}</p><p class="dyph">${esc(DAILY.ph||"")}</p>`}</div>`;
+  return `${res}
+    <div class="dystats"><div class="dyrk${stN>=3?" on":""}${lost>3?" lost":""}"><b>${FLAME}${stN}</b><small>${lost>3?(LANG==="en"?`${lost}-day streak broken`:`Racha de ${lost} rota`):"Racha"}</small></div><div><b>${dailyStreak().best||0}</b><small>Mejor racha</small></div><div><b id="dycd">${untilMidnight()}</b><small>Siguiente reto</small></div></div>
     <ol class="rank dylist">${list}</ol>
     <div class="row" style="margin-top:16px">${DAILY.done?`<button class="btn start" id="dyshare">Compartir resultado</button>`:`<button class="btn start" id="dygo">${DAILY.r>0?`Continuar · ${DAILY.r+1}/${DAILY.order.length}`:"Empezar reto"} ${ARRW}</button>`}</div>`;
 }
@@ -2231,7 +2241,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.24-c";
+const APP_V="05.24-d";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
