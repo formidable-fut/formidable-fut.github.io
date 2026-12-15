@@ -790,11 +790,12 @@ body.pdone #give, body.pdone #srch, body.pdone #next{display:none}
 .mpbtn .dn2{width:18px;height:18px;margin-left:4px}
 .mpbtn:active{transform:scale(.98)}
 /* modo Oro: todo el texto sobre tarjetas (oscuras y de juego) en dorado champán liso */
-:root[data-theme=oro]{--oro-t:#e8d39c;--oro-m:#b8a274}
+:root[data-theme=oro]{--oro-t:#d4af37;--oro-m:#a88a3a;--kit-d:#6b4c12;--kit-l:#e3c25a}
 :root[data-theme=oro] .mpbtn,:root[data-theme=oro] .mp:not(.cont){color:var(--oro-t)}:root[data-theme=oro] .mp:not(.onl):not(.cont),:root[data-theme=oro] .mpbtn{background:#111214}
 :root[data-theme=oro] .dyhome,:root[data-theme=oro] .dyhome.done .dymini b,:root[data-theme=oro] .alhome,:root[data-theme=oro] .alhome b{color:var(--oro-t)}
 :root[data-theme=oro] .dyhome.done .dyk,:root[data-theme=oro] .dyhome.done .dyc,:root[data-theme=oro] .alhome .k,:root[data-theme=oro] .alhome small,:root[data-theme=oro] .mp small,:root[data-theme=oro] .mpbtn span{color:var(--oro-m);opacity:1}
-:root[data-theme=oro] .gc{--cf:var(--oro-t)!important}:root[data-theme=oro] .gc .tg{color:#f3f0e8}
+:root[data-theme=oro] .gc{--cf:var(--oro-t)!important;background:#141416!important}
+:root[data-theme=oro] .board{--cf:var(--oro-t)!important;background:#141416!important;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--cb,#888) 55%,#fff),0 14px 26px -16px rgba(74,48,6,.6)!important}:root[data-theme=oro] .gc .tg{color:var(--oro-t)}:root[data-theme=oro] .altoast{background:#141416;color:var(--oro-t)}
 /* modo Oro (álbum completo): pan de oro en los títulos y un barrido de luz lento por las tarjetas */
 :root[data-theme=oro] .hero h1 .fit-in,:root[data-theme=oro] .sec h2,:root[data-theme=oro] .top h2 .fit-in{color:#4a3208}
 :root[data-theme=oro] .gc,:root[data-theme=oro] .dyhome,:root[data-theme=oro] .mpbtn,:root[data-theme=oro] .alhome,:root[data-theme=oro] .mp{position:relative;overflow:hidden}

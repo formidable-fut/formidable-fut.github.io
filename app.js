@@ -238,7 +238,7 @@ const sw = k => "";
 const LIGHT_COL = ["blanco","amarillo","celeste","rosa","dorado"];
 const kitStyle = k => { const cs=D.clubs[k].col, c=cs.map(x=>COL[x]||"#888"); let bg;
   if(c.length===1) bg=c[0]; else if(c.length===2) bg=`linear-gradient(115deg,${c[0]} 0 68%,${c[1]} 68%)`; else bg=`linear-gradient(115deg,${c[0]} 0 62%,${c[1]} 62% 81%,${c[2]} 81%)`;
-  return `background:${bg};color:${LIGHT_COL.includes(cs[0])?"#111":"#fff"}`; };
+  return `background:${bg};color:${LIGHT_COL.includes(cs[0])?"var(--kit-d,#111)":"var(--kit-l,#fff)"}`; };
 const clubChip = k => `<div class="club kitc" style="${kitStyle(k)}"><span>${esc(clubN(k))}</span></div>`;
 const natTxt = code => { const n=D.nats[code]; return `<span class="flag">${n.f}</span> ${esc(n.n)}`; };
 const photo = p => { const u=fotoDe(p); return `<div class="photo"><span class="cimg">${u?`<img src="${esc(u)}" alt="">`:SIL}</span><span class="cnum">#${P.indexOf(p)+1}</span></div>`; };
@@ -2243,7 +2243,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.24-m";
+const APP_V="05.24-n";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
