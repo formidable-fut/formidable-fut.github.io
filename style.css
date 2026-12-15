@@ -727,6 +727,12 @@ body.pdone #give, body.pdone #srch, body.pdone #next{display:none}
 .dytabs{margin:4px 0 12px}
 .dykeep{margin:6px 0 0;font-size:13px;font-weight:700;opacity:.8}
 .dyres{margin-top:14px;padding:18px 16px 20px;border-radius:24px;text-align:center;background:#111214;color:#f3efe6;position:relative;overflow:hidden}
+.dyact{display:flex;gap:8px;margin:2px 0 0}.dyact .dyshb{flex:1 1 auto;margin:0;animation:dybeat 2.4s ease-in-out infinite}
+.dykf{flex:0 0 18%;height:62px;display:grid;place-items:center;border:0;border-radius:32px;background:linear-gradient(180deg,#ff7a6e,#ff5e5b);text-decoration:none;font-size:26px;box-shadow:0 10px 22px -10px rgba(255,94,91,.8),inset 0 -4px 0 rgba(0,0,0,.14);cursor:pointer}
+.dyshb{display:flex;align-items:center;justify-content:center;gap:10px}.dyact .dyshb{white-space:nowrap;padding:0 14px}.dyshb .lnk{width:26px!important;height:26px!important;opacity:1!important;color:#fff;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.dykf span{display:inline-block;animation:kbeat 1.6s ease-in-out infinite;transform-origin:50% 60%}
+@keyframes dybeat{0%,100%{transform:scale(1)}12%{transform:scale(1.025)}24%{transform:scale(1)}36%{transform:scale(1.015)}48%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.dyact .dyshb,.dykf span{animation:none}}
 .dyhd{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 .dylogo{font:400 22px var(--hf);letter-spacing:.01em;color:#f3efe6;line-height:1;white-space:nowrap}.dylogo .fball{width:.22em;height:.22em;margin-left:.04em}.dylogo small{font:400 12px var(--hf);color:#a59f93;margin-left:4px}
 .dyres .dyk{margin:0;font:500 13px var(--ui);color:#a59f93;letter-spacing:.02em;white-space:nowrap}

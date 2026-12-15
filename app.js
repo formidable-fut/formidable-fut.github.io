@@ -1928,13 +1928,13 @@ function dailyTabHoy(){
   const sq=DAILY.order.map((id,k)=>{ const g=GAMES.find(x=>x.id===id); return `<span class="${DAILY.res[k]?"ok":"ko"}" style="--d:${k*90}ms"><svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[g.ic]||""}</svg></span>`; }).join("");
   const stN=dailyStreakNow(), lost=DAILY.done&&ok<DAILY_KEEP&&stN===0?(dailyStreak().lost||0):0;
   const res = !DAILY.done ? `<p class="rule">Cinco minijuegos, los mismos para todo el mundo. Un intento al día. Con 3 aciertos o más mantienes la racha.</p>`
-    : `<div class="dyres${perf?" perf":""}"><div class="dyhd"><span class="dylogo">FORMIDABLE<i class="fball"></i><small>FUT</small></span><span class="dyk">#${dayNum(DAILY.date)} · ${fmdDay(DAILY.date)}</span></div><div class="dysq">${sq}</div>${perf
+    : `<div class="dyact"><button class="btn start dyshb" id="dyshare"><svg class="lnk" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>Compartir resultado</button>${SITE.kofi?`<a class="dykf" href="https://ko-fi.com/${encodeURIComponent(SITE.kofi)}" target="_blank" rel="noopener" aria-label="Invítame a un café en Ko-fi"><span aria-hidden="true">☕</span></a>`:`<button type="button" class="dykf" data-kofi-soon aria-label="Invítame a un café (muy pronto)"><span aria-hidden="true">☕</span></button>`}</div><div class="dyres${perf?" perf":""}"><div class="dyhd"><span class="dylogo">FORMIDABLE<i class="fball"></i><small>FUT</small></span><span class="dyk">#${dayNum(DAILY.date)} · ${fmdDay(DAILY.date)}</span></div><div class="dysq">${sq}</div>${perf
       ? `<h2 class="dyform"><span>¡FORMIDABLE!</span></h2><p class="dysc">${ok}/${n}</p>`
       : `<p class="dysc big">${ok}/${n}</p><p class="dyph">${esc(DAILY.ph||"")}</p>`}</div>`;
   return `${res}
     <div class="dystats"><div class="dyrk${stN>=3?" on":""}${lost>3?" lost":""}"><b>${FLAME}${stN}</b><small>${lost>3?(LANG==="en"?`${lost}-day streak broken`:`Racha de ${lost} rota`):"Racha"}</small></div><div><b>${dailyStreak().best||0}</b><small>Mejor racha</small></div><div><b id="dycd">${untilMidnight()}</b><small>Siguiente reto</small></div></div>
     <ol class="rank dylist">${list}</ol>
-    <div class="row" style="margin-top:16px">${DAILY.done?`<button class="btn start" id="dyshare">Compartir resultado</button>`:`<button class="btn start" id="dygo">${DAILY.r>0?`Continuar · ${DAILY.r+1}/${DAILY.order.length}`:"Empezar reto"} ${ARRW}</button>`}</div>`;
+    ${DAILY.done?"":`<div class="row" style="margin-top:16px"><button class="btn start" id="dygo">${DAILY.r>0?`Continuar · ${DAILY.r+1}/${DAILY.order.length}`:"Empezar reto"} ${ARRW}</button></div>`}`;
 }
 function dailyTabArc(){
   const h=dailyHist(), today=madridDate(), days=[]; for(let d=dayShift(today,-1); d>=DAILY_START && days.length<90; d=dayShift(d,-1)) days.push(d);
@@ -2241,7 +2241,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.24-e";
+const APP_V="05.24-f";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
