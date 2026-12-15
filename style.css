@@ -736,6 +736,7 @@ body.pdone #give, body.pdone #srch, body.pdone #next{display:none}
 .dyres{margin-top:14px;padding:18px 16px 20px;border-radius:24px;text-align:center;background:#111214;color:#f3efe6;position:relative;overflow:hidden}
 .dyact{display:flex;gap:8px;margin:2px 0 0}.dyact .dyshb{flex:1 1 auto;margin:0;animation:dybeat 2.4s ease-in-out infinite}
 .dyact .btn.start.dyshb{background:#1f9d4f!important;box-shadow:0 10px 22px -14px rgba(31,157,79,.9)!important;min-height:56px;border-radius:20px}
+.dysq svg .a,.dymini svg .a,.dylist .gwm .a{fill:currentColor}
 .dykf{flex:0 0 18%;height:56px;display:grid;place-items:center;border:0;border-radius:20px;background:#ff5e5b;text-decoration:none;font-size:24px;box-shadow:0 10px 22px -14px rgba(255,94,91,.9);cursor:pointer}
 .dyshb{display:flex;align-items:center;justify-content:center;gap:10px}.dyact .dyshb{white-space:nowrap;padding:0 14px}.dyshb .lnk{width:26px!important;height:26px!important;opacity:1!important;color:#fff;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .dykf span{display:inline-block;animation:kbeat 1.6s ease-in-out infinite;transform-origin:50% 60%}
