@@ -1068,6 +1068,7 @@ body.inonl #give{display:none!important}
 @keyframes startp{0%,100%{box-shadow:0 10px 22px -10px rgba(31,157,79,.8),inset 0 -3px 0 rgba(0,0,0,.18)}50%{box-shadow:0 12px 30px -8px rgba(31,157,79,1),inset 0 -3px 0 rgba(0,0,0,.18)}}
 
 .wrap.game{padding-bottom:340px}
+.wrap.game[data-game=diario],.wrap.game[data-game=album]{padding-bottom:max(28px,env(safe-area-inset-bottom))} /* sin teclado: sin hueco extra */
 
 #boom.out .bm-h{font-size:40px;line-height:1.1;text-transform:none;font-family:var(--ui);font-weight:800}
 #boom.out .bm-n{display:block;font-family:var(--hf);font-weight:400;font-size:56px;text-transform:uppercase}
