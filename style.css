@@ -461,9 +461,8 @@ button.xcell:hover{box-shadow:inset 0 0 0 1.5px var(--ink)}
 :root[data-theme=dark] .gc{box-shadow:0 10px 22px -14px rgba(0,0,0,.9)}
 /* modo dorado (premio por completar el álbum): todo como las cartas estrella */
 :root[data-theme=oro]{color-scheme:light;--bg:#e4b852;--card:#fbefc8;--ink:#2a1a03;--mute:#6b4c12;--line:rgba(74,48,6,.2);--soft:#f2d995;
---green:#6b480f;--gold:#8a5d0c;--gc:#6b480f;--near:#7a4a00;--near-bg:#f7e4b0}
+--near:#7a4a00;--near-bg:#f7e4b0}
 :root[data-theme=oro] body{background:radial-gradient(130% 70% at 50% 0%,#fdf0c2 0%,#f0cf73 30%,#dcae4a 62%,#b98a2e 100%) fixed #e4b852}
-:root[data-theme=oro] .mode,:root[data-theme=oro] .gc{box-shadow:0 1px 0 rgba(255,250,225,.7) inset,0 8px 18px -12px rgba(74,48,6,.6)}
 .mode .fball{width:14px;height:14px}
 .algold{display:flex;align-items:center;gap:7px;margin:8px 0 0;font:400 13px var(--meta);letter-spacing:.02em;color:var(--mute)}.algold .fball{width:13px;height:13px;flex:none}
 .mode{display:inline-flex;align-items:center;gap:6px;border:0;background:var(--card);color:var(--ink);font:400 13px var(--meta);text-transform:uppercase;letter-spacing:.03em;padding:6px 12px 6px 9px;border-radius:30px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
@@ -789,7 +788,15 @@ body.pdone #give, body.pdone #srch, body.pdone #next{display:none}
 .mpbtn span{font:400 13px var(--meta);opacity:.65;margin-left:auto}
 .mpbtn .dn2{width:18px;height:18px;margin-left:4px}
 .mpbtn:active{transform:scale(.98)}
-:root[data-theme=oro] .mpbtn{background:#111214;color:#f3efe6}
+:root[data-theme=oro] .mpbtn{background:#111214;color:#f3efe6}:root[data-theme=oro] .gc .tg{color:#f3f0e8}
+/* modo Oro (álbum completo): pan de oro en los títulos y un barrido de luz lento por las tarjetas */
+:root[data-theme=oro] .hero h1 .fit-in,:root[data-theme=oro] .sec h2,:root[data-theme=oro] .top h2 .fit-in{background:linear-gradient(105deg,#2a1a03 0%,#4a3208 32%,#8a5d0c 44%,#d4a64a 50%,#8a5d0c 56%,#4a3208 68%,#2a1a03 100%);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:orofoil 7s ease-in-out infinite}
+:root[data-theme=oro] .gc,:root[data-theme=oro] .dyhome,:root[data-theme=oro] .mpbtn,:root[data-theme=oro] .alhome{position:relative;overflow:hidden}
+:root[data-theme=oro] .gc::after,:root[data-theme=oro] .dyhome::after,:root[data-theme=oro] .mpbtn::after,:root[data-theme=oro] .alhome::after{content:"";position:absolute;inset:-20% auto -20% -60%;width:45%;background:linear-gradient(100deg,transparent 0%,rgba(255,236,180,.0) 20%,rgba(255,236,180,.22) 50%,rgba(255,236,180,0) 80%,transparent 100%);transform:skewX(-18deg);pointer-events:none;animation:orosweep 6.5s ease-in-out infinite;animation-delay:var(--od,0s)}
+:root[data-theme=oro] .gc:nth-child(2n)::after{--od:.6s}:root[data-theme=oro] .gc:nth-child(3n)::after{--od:1.2s}:root[data-theme=oro] .mpbtn::after{--od:.3s}:root[data-theme=oro] .alhome::after{--od:.9s}
+@keyframes orofoil{0%,100%{background-position:100% 0}50%{background-position:0 0}}
+@keyframes orosweep{0%,55%{left:-60%}85%,100%{left:130%}}
+@media (prefers-reduced-motion:reduce){:root[data-theme=oro] .gc::after,:root[data-theme=oro] .dyhome::after,:root[data-theme=oro] .mpbtn::after,:root[data-theme=oro] .alhome::after,:root[data-theme=oro] .hero h1 .fit-in,:root[data-theme=oro] .sec h2{animation:none}}
 .mpbtn+.mpbtn{margin-top:10px}
 #amigos{scroll-margin-top:12px}
 
