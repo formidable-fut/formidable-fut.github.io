@@ -30,6 +30,8 @@ jobs:
         with: { python-version: "3.12" }
       - name: Descargar
         run: python3 tools/fetch_wiki.py
+      - name: Fama (visitas en Wikipedia)
+        run: python3 tools/fama.py
       - name: Publicar en la rama datos
         run: |
           cd out

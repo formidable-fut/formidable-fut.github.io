@@ -10,5 +10,6 @@ cp "$WORK/data_new.json" "$WORK/data.json"
 python3 "$HERE/fixmap.py" > "$WORK/fixmap.log"                 # clubes mal asignados
 python3 "$HERE/extra.py" > "$WORK/extra.log"                  # cesiones y etapas cortas que valen como respuesta
 python3 "$HERE/loans.py"                             # un solo club actual
+python3 "$HERE/fama_apply.py" "$WORK/data.json"          # fama por visitas en Wikipedia (es/en)
 python3 "$HERE/check.py" "$WORK/old.json" "$WORK/data.json"
 cp "$WORK/data.json" "$PUB"
