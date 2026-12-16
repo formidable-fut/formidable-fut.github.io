@@ -4,7 +4,7 @@ Refleja lo conocido que es hoy para el público de aquí mejor que el nº de idi
 Lee out/map.json (nombre -> qid) y escribe out/fama.json {nombre: {"es": visitas, "en": visitas}}."""
 import json, os, sys, time, datetime, urllib.parse, urllib.request
 sys.path.insert(0, os.path.dirname(__file__))
-from fetch_wiki import get, chunks, UA, WD, OUT
+from fetch_wiki import get, chunks, resolve, UA, WD, OUT
 PV = "https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/{p}/all-access/user/{t}/monthly/{a}/{b}"
 
 def views(project, title, a, b):
@@ -21,7 +21,14 @@ def views(project, title, a, b):
     return None
 
 def main():
-    m = json.load(open(f"{OUT}/map.json"))
+    m = json.load(open(f"{OUT}/map.json")) if os.path.exists(f"{OUT}/map.json") else {}
+    # todos los jugadores de la web, no solo los que se siguen semana a semana (caché en map_all.json)
+    allc = json.load(open(f"{OUT}/map_all.json")) if os.path.exists(f"{OUT}/map_all.json") else {}
+    for n, v in m.items():
+        if v and n not in allc: allc[n] = v
+    players = [(p["n"], str(p.get("b") or "")) for p in json.load(open("data.json"))["players"] if p.get("b")]
+    resolve(players, allc); json.dump(allc, open(f"{OUT}/map_all.json", "w"), ensure_ascii=False, indent=0)
+    m = allc
     q2n = {v["qid"]: n for n, v in m.items() if v and v.get("qid")}
     links = {}
     for ch in chunks(list(q2n), 50):
