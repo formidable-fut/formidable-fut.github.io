@@ -464,7 +464,8 @@ const trSearch = (el, onPick, used) => makeSearch(el, TRP().map(i=>({v:String(i)
 /* ---------- Trayectoria: adivina el jugador por su carrera ---------- */
 /* ¿lo conoce la gente? Con visitas en Wikipedia (pv): los que jugaron hasta 2016 o después con 55+, los anteriores con 70+. Sin pv, la fama antigua. */
 const lastYear = p => Math.max(...(p.tr||[]).map(t=>t[2]??2026), 0) || ((p.b||1990)+33);
-const famoso = i => { const p=P[i]; if(p.pv!=null) return p.pv >= (lastYear(p)>=2016 ? 55 : 70); return (p.f||0) >= ((p.b||2000)<1985 ? 58 : 40); };
+const FAM_SI = new Set(["Frédéric Kanouté","Jean-Pierre Papin"]), FAM_NO = new Set(["Nikola Kalinić","Vedad Ibišević","Jonathan dos Santos","Bruno Martins Indi"]); /* ajustes a mano de D */
+const famoso = i => { const p=P[i]; if(FAM_SI.has(p.n)) return true; if(FAM_NO.has(p.n)) return false; if(p.pv!=null) return p.pv >= (lastYear(p)>=2016 ? 55 : 70); return (p.f||0) >= ((p.b||2000)<1985 ? 58 : 40); };
 function trayectoria(){
   const id="trayectoria"; let st;
   const lim = () => partyNoLimit(id) ? 999 : 3;
@@ -2246,7 +2247,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.25-b";
+const APP_V="05.25-c";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */

@@ -6,6 +6,7 @@ pub = sys.argv[1]; src = os.path.join(os.environ.get("DATOS", "out"), "fama.json
 if not os.path.exists(src): print("fama: sin fama.json, se deja igual"); sys.exit(0)
 F = json.load(open(src))["fama"]; d = json.load(open(pub)); n = 0
 for p in d["players"]:
+    if p.get("pv") is not None: continue                     # ya tenía fama: no se recalcula
     v = F.get(p["n"])
     if not v or v.get("es") is None: continue
     x = (v.get("es") or 0) + 0.35 * (v.get("en") or 0)   # pesa más lo que se busca en español

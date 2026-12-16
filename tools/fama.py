@@ -26,10 +26,12 @@ def main():
     allc = json.load(open(f"{OUT}/map_all.json")) if os.path.exists(f"{OUT}/map_all.json") and os.path.getsize(f"{OUT}/map_all.json") else {}
     for n, v in m.items():
         if v and n not in allc: allc[n] = v
-    players = [(p["n"], str(p.get("b") or "")) for p in json.load(open("data.json"))["players"] if p.get("b")]
+    # solo los que aún no tienen fama (jugadores nuevos): la de los demás se calcula una vez y no se toca
+    players = [(p["n"], str(p.get("b") or "")) for p in json.load(open("data.json"))["players"] if p.get("b") and p.get("pv") is None]
     resolve(players, allc); json.dump(allc, open(f"{OUT}/map_all.json", "w"), ensure_ascii=False, indent=0)
     m = allc
-    q2n = {v["qid"]: n for n, v in m.items() if v and v.get("qid")}
+    want = {n for n, _ in players}
+    q2n = {v["qid"]: n for n, v in m.items() if v and v.get("qid") and n in want}
     links = {}
     for ch in chunks(list(q2n), 50):
         j = get(WD, {"action": "wbgetentities", "ids": "|".join(ch), "props": "sitelinks", "sitefilter": "eswiki|enwiki", "format": "json"})
