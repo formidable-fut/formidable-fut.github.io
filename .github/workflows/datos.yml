@@ -26,12 +26,13 @@ jobs:
         run: |
           mkdir -p out
           git fetch origin datos:datos 2>/dev/null && git show datos:map.json > out/map.json 2>/dev/null || true
-          git show datos:map_all.json > out/map_all.json 2>/dev/null || true
+          git show datos:map_all.json > out/map_all.json 2>/dev/null || rm -f out/map_all.json
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - name: Descargar
         run: python3 tools/fetch_wiki.py
       - name: Fama (visitas en Wikipedia)
+        continue-on-error: true   # si falla, el resto de datos se publica igual
         run: python3 tools/fama.py
       - name: Publicar en la rama datos
         run: |

@@ -23,7 +23,7 @@ def views(project, title, a, b):
 def main():
     m = json.load(open(f"{OUT}/map.json")) if os.path.exists(f"{OUT}/map.json") else {}
     # todos los jugadores de la web, no solo los que se siguen semana a semana (caché en map_all.json)
-    allc = json.load(open(f"{OUT}/map_all.json")) if os.path.exists(f"{OUT}/map_all.json") else {}
+    allc = json.load(open(f"{OUT}/map_all.json")) if os.path.exists(f"{OUT}/map_all.json") and os.path.getsize(f"{OUT}/map_all.json") else {}
     for n, v in m.items():
         if v and n not in allc: allc[n] = v
     players = [(p["n"], str(p.get("b") or "")) for p in json.load(open("data.json"))["players"] if p.get("b")]
