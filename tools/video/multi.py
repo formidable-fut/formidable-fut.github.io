@@ -94,7 +94,7 @@ def main():
         q = ro["q"]; g = GCOL[q["t"]]
         head = f'<div class="k">Ronda {r+1}/3 · {esc(q["titulo"])}</div><div class="card">{card(q)}</div>'
         sc.append((f(head, g), q["voz"].replace("La última. ", "Última. "), None, .05))
-        for n in (2, 1): sc.append((f(head + f'<div class="cd" style="margin-top:40px"><b>{n}</b></div>', g), "@tick", 1.0, .012))
+        for n in (3, 2, 1): sc.append((f(head + f'<div class="cd" style="margin-top:40px"><b>{n}</b></div>', g), "@tick", 1.0, .012))
         for k in range(1, 5): sc.append((f(head + ans_html(ro["res"], k), g), "@ok" if ro["res"][k-1]["ok"] else "@ko", .5, .01))
         delta = [ro["pts"][i] - prev[i] for i in range(4)]; prev = ro["pts"]
         sc.append((f(f'<div class="k">Clasificación · ronda {r+1}</div>' + rank_html(ro["pts"], delta)), comentario(R, ro), None, .04))

@@ -136,10 +136,10 @@ def card(q):
 def scene_q(i, q, cd=None, sol=False):
     s = f'<div class="f" style="--g:{GCOL[q["t"]]}">{LOGO}<div class="mid"><div class="k">{i}/3 · {esc(q["titulo"])}</div><div class="card">{card(q)}</div>'
     if sol: s += f'<div class="sol"><small>{"Podía ser" if q.get("varios") else ("Es" if q["voz_sol"].startswith("¡Es") else "Era")}</small><b>{esc(q["sol"])}</b></div>'
-    else: s += f'<div class="cd" style="{"" if cd else "visibility:hidden"}"><b>{cd or 5}</b></div>'
+    else: s += f'<div class="cd" style="{"" if cd else "visibility:hidden"}"><b>{cd or 3}</b></div>'
     return f'<style>body{{--g:{GCOL[q["t"]]}}}</style>' + s + "</div></div>"
 def gold(t): return re.sub(r"\*(.+?)\*", r"<em>\1</em>", esc(t))
-def scene_hook(g): return f'<div class="f">{LOGO}<div class="mid"><div class="big">{gold(g[0])}</div><div class="sub mute">3 preguntas · 5 segundos</div></div></div>'
+def scene_hook(g): return f'<div class="f">{LOGO}<div class="mid"><div class="big">{gold(g[0])}</div><div class="sub mute">3 preguntas · 3 segundos</div></div></div>'
 def scene_out(): return f'<div class="f">{LOGO}<div class="mid"><div class="big">¿Cuántas<br><em>has sacado?</em></div><div class="sub">Dímelo en comentarios 👇</div><div class="sub mute" style="margin-top:90px">Más retos cada día en<br><span class="gold" style="font-weight:800;font-size:56px">{URL}</span></div></div></div>'
 
 async def render(htmls, out_dir):
@@ -187,7 +187,7 @@ def main():
     sc = [("hook", scene_hook(G), G[1], 0.08)]
     for i, q in enumerate(Q, 1):
         sc.append(("q", scene_q(i, q), q["voz"], 0.05))
-        for n in (5, 4, 3, 2, 1): sc.append(("cd", scene_q(i, q, cd=n), None, 0.012))
+        for n in (3, 2, 1): sc.append(("cd", scene_q(i, q, cd=n), None, 0.012))
         sc.append(("sol", scene_q(i, q, sol=True), q["voz_sol"], 0.05))
     sc.append(("out", scene_out(), "¿Cuántas has sacado? Dímelo en comentarios. Y tienes más retos cada día en Formidable.fut.", 0.06))
     pngs = asyncio.run(render([h for _, h, _, _ in sc], work))
