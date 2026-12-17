@@ -51,7 +51,9 @@ def main():
         for k in range(2, len(txt) + 2, 2): sc.append((pantalla(i, q, txt[:k], hk=hk), "@key", .07, 0))
     HK = R.choice(["Si sacas las 3, *eres mejor que yo*", "La 3ª *no la saco…*", "¿Me ganas? *3 rondas*"])
     q = Q[0]
-    sc.append((pantalla(1, q, hk=HK), {"Si sacas las 3, *eres mejor que yo*": "Si sacas las tres, eres mejor que yo. Primera: ", "La 3ª *no la saco…*": "La tercera no la saco, ¿eh? Atento. Primera: ", "¿Me ganas? *3 rondas*": "¿Me ganas? Tres rondas. Primera: "}[HK] + q["voz"], None, .05))
+    INTRO = {"Si sacas las 3, *eres mejor que yo*": "Si sacas las tres, eres mejor que yo.", "La 3ª *no la saco…*": "La tercera no la saco, ¿eh? Atento.", "¿Me ganas? *3 rondas*": "¿Me ganas? Tres rondas."}[HK]
+    sc.append((pantalla(1, dict(q, oculto=True), hk=HK), INTRO, None, .05))
+    sc.append((pantalla(1, q, hk=HK), "Primera: " + q["voz"], None, 0))
     sc.append((pantalla(1, q, hk=HK).replace('Escribe un jugador…', '¿Tú la sabes?'), "@think", 1.2, 0))
     teclear(1, q, q["sol"], HK)
     sc.append((pantalla(1, q, q["sol"], ok=True, hk=HK), R.choice([f"¡{corto(q['sol'])}! Fácil.", f"{corto(q['sol'])}, de cajón.", f"¡{corto(q['sol'])}! Esta la sabía."]), None, .03))
@@ -81,9 +83,8 @@ def main():
             if not M.tts(a, audio): audio = audio[:-4] + ".wav"; M.silence(audio, max(1.0, len(a) * .06))
             if n == 0: audio = M.intro(audio, work)
             secs = M.dur(audio) + (1.4 if n == len(sc) - 1 else .25)
-        seg = f"{work}/v{n:02d}.mp4"; M.segment(png, audio, secs, seg, pop); segs.append(seg)
-    with open(f"{work}/l.txt", "w") as fh: fh.writelines(f"file '{s}'\n" for s in segs)
-    M.sh("ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", f"{work}/l.txt", "-c", "copy", "-movflags", "+faststart", salida)
+        segs.append((png, audio, secs, pop))
+    M.build(segs, salida, work)
     json.dump({"preguntas": Q, "todas": Q[2]["todas"]}, open(salida[:-4] + ".json", "w"), ensure_ascii=False, indent=1)
     print("listo:", salida, round(M.dur(salida), 1), "s ·", [q["sol"] for q in Q], "· comentario:", " / ".join(Q[2]["todas"]))
 

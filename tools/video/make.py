@@ -99,8 +99,8 @@ def fontface(name, file, w=400):
 CSS = "".join([fontface("A", "anton-latin-400-normal.woff2"), fontface("A", "anton-latin-ext-400-normal.woff2"),
        fontface("I", "inter-latin-600-normal.woff2", 600), fontface("I", "inter-latin-ext-600-normal.woff2", 600),
        fontface("I", "inter-latin-800-normal.woff2", 800), fontface("I", "inter-latin-ext-800-normal.woff2", 800)]) + """
-html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#111214;font-family:I;color:#f3f1eb}
-body{background:radial-gradient(120% 60% at 50% 38%,color-mix(in srgb,var(--g,#e2a704) 22%,#111214),#111214 70%)}
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:transparent;font-family:I;color:#f3f1eb}
+body{background:radial-gradient(120% 55% at 50% 42%,color-mix(in srgb,var(--g,#e2a704) 30%,transparent),transparent 70%)}
 .f{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:140px 70px 300px;box-sizing:border-box}
 .mid{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .logo{font:400 60px/1 A;letter-spacing:.01em}.logo i{display:inline-block;width:.24em;height:.24em;margin-left:.05em;background:url("BALL") center/contain no-repeat}.logo small{font:400 28px A;color:#9c998f;margin-left:10px}
@@ -112,14 +112,14 @@ body{background:radial-gradient(120% 60% at 50% 38%,color-mix(in srgb,var(--g,#e
 .x{font:400 54px A;color:rgba(255,255,255,.7)}
 .mote{font:400 150px/1.02 A;color:#fff;text-align:center;padding:10px 0 20px}
 .tr{width:100%;display:flex;flex-direction:column;gap:14px}.tr .gap{padding:8px!important;font:800 30px I!important;color:rgba(255,255,255,.85);background:transparent;box-shadow:none!important;border:3px dashed rgba(255,255,255,.45);border-radius:22px}.tr div{display:flex;justify-content:center;align-items:center;border-radius:30px;padding:26px 34% 26px 28px;font:800 46px I;box-shadow:inset 0 0 0 2px rgba(0,0,0,.1)}
-.cd{margin-top:70px;width:250px;height:250px;position:relative;display:grid;place-items:center}
+.cd{margin-top:70px;width:250px;height:250px;position:relative;display:grid;place-items:center}.cd i.r{position:absolute;inset:-26px;border-radius:50%;background:conic-gradient(#e2a704 calc(var(--p)*1turn),rgba(255,255,255,.12) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 12px),#000 calc(100% - 11px))}.blr{filter:blur(26px)}
 .cd:before{content:"";position:absolute;inset:0;background:url("BALL") center/contain no-repeat}
 .cd b{position:relative;font:400 130px/1 A;color:#111214;text-shadow:0 0 18px rgba(255,214,10,.95),0 0 6px rgba(255,214,10,.95)}
 .sol{margin-top:50px;width:100%;background:#1d1e21;border-radius:48px;padding:44px 40px;box-sizing:border-box;text-align:center;box-shadow:inset 0 0 0 5px #4fd27a}
 .sol small{display:block;font:800 34px I;letter-spacing:.14em;text-transform:uppercase;color:#4fd27a;margin-bottom:12px}.sol b{display:block;font:400 100px/1.05 A}
 .big{font:400 168px/.98 A;text-align:center;text-transform:uppercase}.big em{font-style:normal;color:#e2a704}
 .sub{font:800 52px/1.3 I;text-align:center;margin-top:50px;color:#f3f1eb}.mute{color:#9c998f;font-weight:600;font-size:40px}
-.gold{color:#e2a704}.brand{display:flex;align-items:center;gap:22px;margin-bottom:26px}.brand .logo{font-size:72px}.brand .tag{font:400 38px/1 A;letter-spacing:.04em;text-transform:uppercase;background:#e2a704;color:#111214;padding:12px 22px 10px;border-radius:999px}.hk{font:400 86px/1.02 A;text-transform:uppercase;text-align:center;padding:0 20px;min-height:140px}.hk em{font-style:normal;color:#e2a704}
+.gold{color:#e2a704}.bb{position:absolute;left:0;right:0;bottom:330px;display:flex;justify-content:center}.brand{display:flex;align-items:center;gap:22px;margin-bottom:26px}.brand .logo{font-size:72px}.brand .tag{font:400 38px/1 A;letter-spacing:.04em;text-transform:uppercase;background:#e2a704;color:#111214;padding:12px 22px 10px;border-radius:999px}.hk{font:400 86px/1.02 A;text-transform:uppercase;text-align:center;padding:0 20px;min-height:140px}.hk em{font-style:normal;color:#e2a704}
 """.replace("BALL", "data:image/svg+xml," + urllib.parse.quote(BALL))
 LOGO = '<div class="logo">FORMIDABLE<i></i><small>FUT</small></div>'
 SERIE = "3 preguntas"  # etiqueta de la serie junto al logo: se reconoce el formato desde el primer fotograma
@@ -129,13 +129,13 @@ def esc(s): return str(s).replace("&", "&amp;").replace("<", "&lt;")
 def chip(k, cls="chip"):
     bg, fg = kit(k); return f'<div class="{cls}" style="background:{bg};color:{fg}">{esc(cname(k))}</div>'
 def card(q):
-    if q["t"] == "conexion": return f'<div class="q">¿Quién ha jugado en…?</div>{chip(q["a"])}<div class="x">y</div>{chip(q["b"])}'
+    if q["t"] == "conexion": return f'<div class="q">¿Quién ha jugado en…?</div>{chip(q["a"])}<div class="x">y</div>{chip(q["b"]).replace('class="chip"', 'class="chip blr"') if q.get("oculto") else chip(q["b"])}'
     if q["t"] == "mote": return f'<div class="q">¿A quién llamaban…?</div><div class="mote">{esc(q["mote"])}</div>'
     return '<div class="q">¿De quién es esta carrera?</div><div class="tr">' + "".join((f'<div class="gap">+{a} club{"es" if a > 1 else ""}</div>' if k == "+" else chip(k, "")) for k, a, b in q["tr"]) + "</div>"
 def scene_q(i, q, cd=None, sol=False):
     s = f'<div class="f" style="--g:{GCOL[q["t"]]}">{LOGO}<div class="mid"><div class="k">{i}/3 · {esc(q["titulo"])}</div><div class="card">{card(q)}</div>'
     if sol: s += f'<div class="sol"><small>{"Podía ser" if q.get("varios") else ("Es" if q["voz_sol"].startswith("¡Es") else "Era")}</small><b>{esc(q["sol"])}</b></div>'
-    else: s += f'<div class="cd" style="{"" if cd else "visibility:hidden"}"><b>{cd or 3}</b></div>'
+    else: s += f'<div class="cd" style="--p:{(cd or 3)/3:.3f};{"" if cd else "visibility:hidden"}"><i class="r"></i><b>{cd or 3}</b></div>'
     return f'<style>body{{--g:{GCOL[q["t"]]}}}</style>' + s + "</div></div>"
 def gold(t): return re.sub(r"\*(.+?)\*", r"<em>\1</em>", esc(t))
 def scene_hook(g, q1):
@@ -149,10 +149,10 @@ async def render(htmls, out_dir):
         b = await p.chromium.launch(); pg = await b.new_page(viewport={"width": W, "height": H})
         files = []
         for n, h in enumerate(htmls):
-            h = h.replace(LOGO, BRAND())
+            h = h.replace(LOGO, "") + f'<div class="bb">{BRAND()}</div>'
             await pg.set_content(f"<html><head><meta charset=utf-8><style>{CSS}</style></head><body>{h}</body></html>")
             await pg.evaluate("document.fonts.ready"); await pg.wait_for_timeout(80)
-            f = f"{out_dir}/s{n:02d}.png"; await pg.screenshot(path=f); files.append(f)
+            f = f"{out_dir}/s{n:02d}.png"; await pg.screenshot(path=f, omit_background=True); files.append(f)
         await b.close()
     return files
 
@@ -191,12 +191,31 @@ def segment(png, audio, seconds, out, pop=0.06):
        "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-crf", "20", "-preset", "veryfast", "-r", str(FPS), "-c:a", "aac", "-b:a", "160k", "-t", f"{n/FPS:.3f}", tmp)
     os.replace(tmp, out)
 
+def build(items, salida, work):
+    """items: (png transparente, audio, segundos, pop). Cada escena va sobre el fondo animado (continuo entre escenas)
+    con una barra de progreso dorada arriba; luego se unen con concat -c copy."""
+    bg = f"{work}/fondo.mp4"
+    if not os.path.exists(bg): subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "fondo.py"), bg], check=True)
+    frames = [max(1, round(s * FPS)) for _, _, s, _ in items]; total = sum(frames) / FPS; T = 0; segs = []
+    for n, ((png, audio, _, pop), fr) in enumerate(zip(items, frames)):
+        d = fr / FPS; out = f"{work}/seg{n:03d}.mp4"; tmp = out[:-4] + ".tmp.mp4"
+        z = f"(1+{pop}*max(0,1-t/0.25))"
+        sh("ffmpeg", "-y", "-ss", f"{T % 6:.3f}", "-stream_loop", "-1", "-i", bg, "-loop", "1", "-framerate", str(FPS), "-i", png, "-i", audio,
+           "-f", "lavfi", "-i", f"color=c=0xe2a704:s={W}x12:r={FPS}", "-filter_complex",
+           f"[1:v]format=rgba,scale=w='trunc({W}*{z}/2)*2':h=-2:eval=frame[s];[0:v][s]overlay=x='(W-w)/2':y='(H-h)/2':eval=frame[a];"
+           f"[a][3:v]overlay=x='-W+W*({T:.4f}+t)/{total:.4f}':y=0:eval=frame,format=yuv420p[v];"
+           f"[2:a]apad,atrim=0:{d:.3f},aformat=channel_layouts=stereo:sample_rates=44100[au]",
+           "-map", "[v]", "-map", "[au]", "-t", f"{d:.3f}", "-c:v", "libx264", "-crf", "20", "-preset", "veryfast", "-r", str(FPS), "-c:a", "aac", "-b:a", "160k", tmp)
+        os.replace(tmp, out); segs.append(out); T += d
+    with open(f"{work}/list.txt", "w") as fh: fh.writelines(f"file '{x}'\n" for x in segs)
+    sh("ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", f"{work}/list.txt", "-c", "copy", "-movflags", "+faststart", salida)
+
 def main():
     fecha = sys.argv[1] if len(sys.argv) > 1 else datetime.date.today().isoformat()
     salida = sys.argv[2] if len(sys.argv) > 2 else f"video-{fecha}.mp4"
     elegir_voz(fecha); G, Q = preguntas(fecha)
     work = tempfile.mkdtemp()
-    sc = [("hook", scene_hook(G, Q[0]), G[1] + " " + Q[0]["voz"], 0.06)]
+    sc = [("hook", scene_hook(G, dict(Q[0], oculto=True)), G[1], 0.06), ("q", scene_hook(G, Q[0]), Q[0]["voz"], 0)]  # el 2º equipo se descubre al leer la pregunta
     for i, q in enumerate(Q, 1):
         if i > 1: sc.append(("q", scene_q(i, q), q["voz"], 0.05))
         for n in (3, 2, 1): sc.append(("cd", scene_q(i, q, cd=n), None, 0.012))
@@ -214,9 +233,8 @@ def main():
             if kind == "sol": m = f"{work}/m{n:02d}.wav"; mix(f"{work}/ding.wav", a, m, 250); a = m
             elif kind == "q": m = f"{work}/m{n:02d}.wav"; mix(f"{work}/whoosh.wav", a, m, 120); a = m
             secs = dur(a) + {"hook": 0.1, "q": 0.25, "sol": 0.5, "out": 1.5}[kind]
-        seg = f"{work}/v{n:02d}.mp4"; segment(png, a, secs, seg, pop); segs.append(seg)
-    with open(f"{work}/list.txt", "w") as fh: fh.writelines(f"file '{s}'\n" for s in segs)
-    sh("ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", f"{work}/list.txt", "-c", "copy", "-movflags", "+faststart", salida)
+        segs.append((png, a, secs, pop))
+    build(segs, salida, work)
     json.dump({"fecha": fecha, "gancho": G, "preguntas": Q}, open(salida[:-4] + ".json", "w"), ensure_ascii=False, indent=1)
     shutil.copy(pngs[0], salida[:-4] + "-portada.png")
     print("listo:", salida, round(dur(salida), 1), "s")

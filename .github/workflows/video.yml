@@ -28,7 +28,7 @@ jobs:
       - name: Dependencias
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-color-emoji >/dev/null
-          pip install -q playwright edge-tts
+          pip install -q playwright edge-tts cairocffi
           python -m playwright install --with-deps chromium >/dev/null
       - name: Muestras de voces
         if: github.event.inputs.voces == 'si'

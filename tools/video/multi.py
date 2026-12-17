@@ -100,7 +100,7 @@ def main():
         q = ro["q"]; g = GCOL[q["t"]]
         head = f'<div class="k">Ronda {r+1}/3 · {esc(q["titulo"])}</div><div class="card">{card(q)}</div>'
         sc.append((f(head, g), q["voz"].replace("La última. ", "Última. "), None, .05))
-        for n in (3, 2, 1): sc.append((f(head + f'<div class="cd" style="margin-top:40px"><b>{n}</b></div>', g), "@tick", 1.0, .012))
+        for n in (3, 2, 1): sc.append((f(head + f'<div class="cd" style="margin-top:40px;--p:{n/3:.3f}"><i class="r"></i><b>{n}</b></div>', g), "@tick", 1.0, .012))
         for k in range(1, 5): sc.append((f(head + ans_html(ro["res"], k), g), "@ok" if ro["res"][k-1]["ok"] else "@ko", .5, .01))
         delta = [ro["pts"][i] - prev[i] for i in range(4)]; prev = ro["pts"]
         sc.append((f(f'<div class="k">Clasificación · ronda {r+1}</div>' + rank_html(ro["pts"], delta)), comentario(R, ro), None, .04))
@@ -123,9 +123,8 @@ def main():
             if not M.tts(a, audio): audio = audio[:-4] + ".wav"; M.silence(audio, max(1.4, len(a) * .06))
             if n == 0: audio = M.intro(audio, work)
             secs = M.dur(audio) + (1.2 if n == len(sc) - 1 else .1 if n == 0 else .15)
-        seg = f"{work}/v{n:03d}.mp4"; M.segment(png, audio, secs, seg, pop); segs.append(seg)
-    with open(f"{work}/l.txt", "w") as fh: fh.writelines(f"file '{s}'\n" for s in segs)
-    M.sh("ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", f"{work}/l.txt", "-c", "copy", "-movflags", "+faststart", salida)
+        segs.append((png, audio, secs, pop))
+    M.build(segs, salida, work)
     json.dump(rondas, open(salida[:-4] + ".json", "w"), ensure_ascii=False, indent=1)
     print("listo:", salida, round(M.dur(salida), 1), "s")
 
