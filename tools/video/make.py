@@ -14,85 +14,109 @@ D = json.load(open(f"{ROOT}/data.json"))
 APP = open(f"{ROOT}/app.js", encoding="utf8").read()
 MOTES = json.loads(re.search(r"const MOTES = (\[.*?\n\]);", APP, re.S).group(1))
 COL = {"blanco":"#ffffff","negro":"#111111","rojo":"#d62828","azul":"#1d4ed8","celeste":"#7cc6f2","amarillo":"#ffd60a","verde":"#1f8a4c","granate":"#7a1530","morado":"#6b2fa3","naranja":"#f28c1b","rosa":"#f5a3c7","dorado":"#c9a227"}
+LIGHT = ("blanco", "amarillo", "celeste", "rosa", "dorado")
 BALL = re.search(r"const BALL_SVG = '([^']+)'", APP).group(1)
+GCOL = {"conexion": "#2f5fc4", "mote": "#8c2f8c", "trayectoria": "#8a5a2b"}  # colores de las tarjetas de la web
 C, P = D["clubs"], D["players"]
 BYN = {p["n"]: p for p in P}
-def last(p): return max([(t[2] if t[2] is not None else 2026) for t in p.get("tr", [])] or [p.get("b", 1990) + 33])
-def famoso(p, extra=0):
-    if p.get("pv") is None: return (p.get("f") or 0) >= 62 + extra
-    return p["pv"] >= (60 if last(p) >= 2016 else 74) + extra
+pv = lambda p: p.get("pv") or 0
+def activo(p): return any(t[2] is None for t in p.get("tr", []))
 def kit(k):
-    c = C.get(k, {}); cs = [COL.get(x, "#888") for x in (c.get("col") or ["blanco"])]
-    light = (c.get("col") or ["blanco"])[0] in ("blanco", "amarillo", "celeste", "rosa", "dorado")
-    bg = cs[0] if len(cs) == 1 else f"linear-gradient(115deg,{cs[0]} 0 68%,{cs[1]} 68%)"
-    return bg, ("#111" if light else "#fff")
+    cs = (C.get(k, {}).get("col") or ["blanco"]); c = [COL.get(x, "#888") for x in cs]
+    bg = c[0] if len(c) == 1 else (f"linear-gradient(115deg,{c[0]} 0 68%,{c[1]} 68%)" if len(c) == 2 else f"linear-gradient(115deg,{c[0]} 0 62%,{c[1]} 62% 81%,{c[2]} 81%)")
+    return bg, ("#111" if cs[0] in LIGHT else "#fff")
 def cname(k): return C[k]["n"] if k in C else k
+def corto(n):  # nombre que se dice en voz alta
+    return {"Cristiano Ronaldo": "Cristiano", "Ferenc Puskás": "Puskás"}.get(n, n)
+
+GANCHOS = [  # (texto en pantalla con *oro*, voz)
+    ("La tercera *casi nadie* la acierta", "La tercera no la acierta casi nadie. ¿Tú sí?"),
+    ("Si fallas una, *deja el fútbol*", "Tres preguntas. Si fallas una, deja el fútbol."),
+    ("¿Sabes tanto *como dices*?", "A ver si sabes tanto como dices."),
+    ("Esto solo lo saca *un futbolero de verdad*", "Esto solo lo saca un futbolero de verdad."),
+    ("La primera es fácil. *La tercera…*", "La primera es fácil. La tercera... ya veremos."),
+    ("Tu padre acierta las tres. *¿Y tú?*", "Tu padre acierta las tres. ¿Y tú?"),
+    ("Si fallas la primera, *cierra TikTok*", "Si fallas la primera, cierra TikTok."),
+]
 
 def preguntas(fecha):
     R = random.Random("video-" + fecha)
-    big = [k for k in C if sum(1 for p in P if k in p["c"]) >= 12]
-    # 1) Conexión (fácil): dos clubes grandes con al menos 2 jugadores famosos en común
-    for _ in range(4000):
+    big = sorted(C, key=lambda k: -sum(1 for p in P if k in p["c"]))[:30]
+    # 1) Conexión (fácil): la respuesta estrella es muy conocida
+    while True:
         a, b = R.sample(big, 2)
-        com = [p for p in P if a in p["c"] and b in p["c"] and famoso(p, 8)]
-        if len(com) >= 2: break
-    com.sort(key=lambda p: -(p.get("pv") or 0))
-    q1 = {"t": "conexion", "titulo": "Conexión", "a": a, "b": b, "sol": [p["n"] for p in com[:3]],
-          "voz": f"Dime un jugador que haya jugado en el {cname(a)} y en el {cname(b)}.", "voz_sol": "Por ejemplo, " + " o ".join(p["n"] for p in com[:2]) + "."}
-    # 2) El mote (medio): solo motes de jugadores conocidos
-    mp = [m for m in MOTES if m[1] == "p" and any(n in BYN and famoso(BYN[n]) for n in m[2])]
-    m = R.choice(mp)
-    q2 = {"t": "mote", "titulo": "El mote", "mote": m[0], "sol": m[2][:1], "voz": f"¿A qué jugador le llamaban {m[0]}?", "voz_sol": f"{m[2][0]}."}
-    # 3) Trayectoria (difícil): conocido, 4+ clubes
-    pool = [p for p in P if len(p.get("tr", [])) >= 4 and famoso(p) and not famoso(p, 22)]
-    p = R.choice(pool)
-    q3 = {"t": "trayectoria", "titulo": "Trayectoria", "tr": p["tr"][-6:], "sol": [p["n"]], "voz": "¿Quién hizo esta carrera?", "voz_sol": f"{p['n']}."}
-    return [q1, q2, q3]
+        com = sorted([p for p in P if a in p["c"] and b in p["c"]], key=lambda p: -pv(p))
+        if com and pv(com[0]) >= 95: break
+    q1 = {"t": "conexion", "titulo": "Conexión", "a": a, "b": b, "sol": com[0]["n"], "varios": len([p for p in com if pv(p) >= 80]) > 1,
+          "voz": f"¿Quién ha jugado en el {cname(a)} y en el {cname(b)}?"}
+    q1["voz_sol"] = ("¡Podía ser " if q1["varios"] else "¡Era ") + corto(q1["sol"]) + "!"
+    # 2) El mote (medio)
+    m = R.choice([m for m in MOTES if m[1] == "p" and any(n in BYN and pv(BYN[n]) >= 85 for n in m[2])])
+    n = next(n for n in m[2] if n in BYN)
+    q2 = {"t": "mote", "titulo": "El mote", "mote": m[0], "sol": n, "voz": f"¿A quién llamaban «{m[0]}»?", "voz_sol": f"¡Era {corto(n)}!"}
+    # 3) Trayectoria (difícil, pero de alguien conocido)
+    p = R.choice([p for p in P if 4 <= len(p.get("tr", [])) and 90 <= pv(p)])
+    q3 = {"t": "trayectoria", "titulo": "Trayectoria", "tr": p["tr"][-6:], "sol": p["n"], "voz": "La última. ¿De quién es esta carrera?",
+          "voz_sol": ("¡Es " if activo(p) else "¡Era ") + corto(p["n"]) + "!"}
+    return R.choice(GANCHOS), [q1, q2, q3]
 
-# ---------- dibujo ----------
-def fontface(name, file):
+# pronunciación para la voz (solo audio)
+PRON = {"Aston Villa": "Áston Vila", "Newcastle": "Niucásel", "Tottenham": "Tótenam", "Chelsea": "Chélsi", "Everton": "Éverton",
+        "Juventus": "Yuventus", "Leicester": "Léster", "Southampton": "Sauzámpton", "West Ham": "Güest Jam", "Crystal Palace": "Cristal Pálas",
+        "Wolverhampton": "Gúlverjampton", "Fulham": "Fúlam", "Brighton": "Bráiton", "Leeds": "Lids", "Manchester": "Mánchester",
+        "Paris Saint-Germain": "París Saint Yermán", "PSG": "Pe Ese Ge", "Bayern": "Báyern", "Bournemouth": "Bórnmuz", "Nottingham": "Nótingam",
+        "Sheffield": "Shéfild", "Middlesbrough": "Mídelsbro", "Blackburn": "Blákburn", "Sunderland": "Sánderland", "Watford": "Guátford",
+        "Norwich": "Nórich", "Burnley": "Búrnli", "Ipswich": "Ípsuich", "Formidable.fut": "Formidable punto fut"}
+def pron(t):
+    for a, b in PRON.items(): t = t.replace(a, b)
+    return t
+
+# ---------- dibujo (estilo modo Noche de la web) ----------
+def fontface(name, file, w=400):
     b = base64.b64encode(open(f"{ROOT}/fonts/{file}", "rb").read()).decode()
-    return f"@font-face{{font-family:{name};src:url(data:font/woff2;base64,{b})}}"
-CSS = (fontface("A", "anton-latin-400-normal.woff2") + fontface("A", "anton-latin-ext-400-normal.woff2") +
-       fontface("I", "inter-latin-800-normal.woff2").replace("font-family:I", "font-family:I;font-weight:800") +
-       fontface("I", "inter-latin-600-normal.woff2").replace("font-family:I", "font-family:I;font-weight:600") +
-       fontface("I", "inter-latin-ext-600-normal.woff2").replace("font-family:I", "font-family:I;font-weight:600") +
-       fontface("I", "inter-latin-ext-800-normal.woff2").replace("font-family:I", "font-family:I;font-weight:800") + """
-html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#f3f0e8;font-family:I;color:#111214}
-.f{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:150px 70px 330px;box-sizing:border-box}.mid{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.logo{font:400 64px/1 A;letter-spacing:.01em}.logo i{display:inline-block;width:.22em;height:.22em;margin-left:.04em;background:url("BALL") center/contain no-repeat}.logo small{font:400 30px A;color:#8a857a;margin-left:10px}
-.k{font:800 36px I;letter-spacing:.12em;text-transform:uppercase;color:#8a857a}
-.card{margin-top:40px;width:100%;background:#111214;color:#f3efe6;border-radius:56px;padding:64px 56px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:26px}
-.q{font:800 58px/1.2 I;text-align:center}
-.chip{width:100%;border-radius:28px;padding:40px 40px;font:400 76px/1 A;text-align:left;letter-spacing:.02em;box-sizing:border-box}
-.x{font:400 54px A;color:#a59f93}
-.mote{font:400 150px/1.02 A;color:#e9c46a;text-align:center;padding:10px 0 20px}
-.tr{width:100%;display:flex;flex-direction:column;gap:12px}.tr div{display:flex;justify-content:space-between;align-items:center;border-radius:20px;padding:16px 26px;font:400 44px A}.tr span{font:600 30px I;opacity:.8}
-.cd{margin-top:60px;width:220px;height:220px;border-radius:50%;background:#e2a704;display:grid;place-items:center;font:400 130px/1 A;color:#111214}
-.sol{margin-top:44px;width:100%;background:#3f9e5f;color:#fff;border-radius:40px;padding:40px;box-sizing:border-box;text-align:center}
-.sol b{display:block;font:400 92px/1.05 A}.sol small{display:block;font:600 32px I;opacity:.9;margin-top:12px}
-.big{font:400 170px/.95 A;text-align:center}.sub{font:800 54px/1.25 I;text-align:center;margin-top:40px;color:#3a362f}
-.gold{color:#c9961a}.foot{position:absolute;bottom:130px;font:600 38px I;color:#8a857a}
-""").replace("BALL", "data:image/svg+xml," + urllib.parse.quote(BALL))
+    return f"@font-face{{font-family:{name};font-weight:{w};src:url(data:font/woff2;base64,{b})}}"
+CSS = "".join([fontface("A", "anton-latin-400-normal.woff2"), fontface("A", "anton-latin-ext-400-normal.woff2"),
+       fontface("I", "inter-latin-600-normal.woff2", 600), fontface("I", "inter-latin-ext-600-normal.woff2", 600),
+       fontface("I", "inter-latin-800-normal.woff2", 800), fontface("I", "inter-latin-ext-800-normal.woff2", 800)]) + """
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#111214;font-family:I;color:#f3f1eb}
+body{background:radial-gradient(120% 60% at 50% 38%,color-mix(in srgb,var(--g,#e2a704) 22%,#111214),#111214 70%)}
+.f{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:140px 70px 300px;box-sizing:border-box}
+.mid{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.logo{font:400 60px/1 A;letter-spacing:.01em}.logo i{display:inline-block;width:.24em;height:.24em;margin-left:.05em;background:url("BALL") center/contain no-repeat}.logo small{font:400 28px A;color:#9c998f;margin-left:10px}
+.k{font:800 34px I;letter-spacing:.14em;text-transform:uppercase;color:#9c998f;margin-bottom:34px}
+.card{width:100%;background:var(--g);border-radius:56px;padding:70px 50px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:24px;
+ box-shadow:inset 0 0 0 5px color-mix(in srgb,var(--g) 55%,#fff),0 30px 60px -30px rgba(0,0,0,.9)}
+.q{font:800 58px/1.2 I;text-align:center;color:#fff}
+.chip{width:100%;border-radius:36px;padding:48px 34% 48px 40px;font:800 64px/1.05 I;text-align:center;box-sizing:border-box;box-shadow:inset 0 0 0 2px rgba(0,0,0,.1),0 14px 30px -18px rgba(0,0,0,.7)}
+.x{font:400 54px A;color:rgba(255,255,255,.7)}
+.mote{font:400 150px/1.02 A;color:#fff;text-align:center;padding:10px 0 20px}
+.tr{width:100%;display:flex;flex-direction:column;gap:14px}.tr div{display:flex;justify-content:center;align-items:center;border-radius:30px;padding:26px 34% 26px 28px;font:800 46px I;box-shadow:inset 0 0 0 2px rgba(0,0,0,.1)}
+.cd{margin-top:70px;width:250px;height:250px;position:relative;display:grid;place-items:center}
+.cd:before{content:"";position:absolute;inset:0;background:url("BALL") center/contain no-repeat}
+.cd b{position:relative;font:400 130px/1 A;color:#111214;text-shadow:0 0 18px rgba(255,214,10,.95),0 0 6px rgba(255,214,10,.95)}
+.sol{margin-top:50px;width:100%;background:#1d1e21;border-radius:48px;padding:44px 40px;box-sizing:border-box;text-align:center;box-shadow:inset 0 0 0 5px #4fd27a}
+.sol small{display:block;font:800 34px I;letter-spacing:.14em;text-transform:uppercase;color:#4fd27a;margin-bottom:12px}.sol b{display:block;font:400 100px/1.05 A}
+.big{font:400 168px/.98 A;text-align:center;text-transform:uppercase}.big em{font-style:normal;color:#e2a704}
+.sub{font:800 52px/1.3 I;text-align:center;margin-top:50px;color:#f3f1eb}.mute{color:#9c998f;font-weight:600;font-size:40px}
+.gold{color:#e2a704}
+""".replace("BALL", "data:image/svg+xml," + urllib.parse.quote(BALL))
 LOGO = '<div class="logo">FORMIDABLE<i></i><small>FUT</small></div>'
 
 def esc(s): return str(s).replace("&", "&amp;").replace("<", "&lt;")
+def chip(k, cls="chip"):
+    bg, fg = kit(k); return f'<div class="{cls}" style="background:{bg};color:{fg}">{esc(cname(k))}</div>'
 def card(q):
-    if q["t"] == "conexion":
-        (b1, c1), (b2, c2) = kit(q["a"]), kit(q["b"])
-        return f'<div class="q">Un jugador que haya jugado en…</div><div class="chip" style="background:{b1};color:{c1}">{esc(cname(q["a"]))}</div><div class="x">y</div><div class="chip" style="background:{b2};color:{c2}">{esc(cname(q["b"]))}</div>'
-    if q["t"] == "mote":
-        return f'<div class="q">¿A quién le llamaban…?</div><div class="mote">{esc(q["mote"])}</div>'
-    rows = "".join(f'<div style="background:{kit(k)[0]};color:{kit(k)[1]}">{esc(cname(k))}<span>{a or ""}–{b or "hoy"}</span></div>' for k, a, b in q["tr"])
-    return f'<div class="q">¿Quién hizo esta carrera?</div><div class="tr">{rows}</div>'
+    if q["t"] == "conexion": return f'<div class="q">¿Quién ha jugado en…?</div>{chip(q["a"])}<div class="x">y</div>{chip(q["b"])}'
+    if q["t"] == "mote": return f'<div class="q">¿A quién llamaban…?</div><div class="mote">{esc(q["mote"])}</div>'
+    return '<div class="q">¿De quién es esta carrera?</div><div class="tr">' + "".join(chip(k, "") for k, a, b in q["tr"]) + "</div>"
 def scene_q(i, q, cd=None, sol=False):
-    s = f'<div class="f">{LOGO}<div class="mid"><div class="k">Pregunta {i}/3 · {esc(q["titulo"])}</div><div class="card">{card(q)}</div>'
-    if sol: s += f'<div class="sol"><b>{esc(q["sol"][0])}</b>' + (f'<small>o {esc(", ".join(q["sol"][1:]))}</small>' if len(q["sol"]) > 1 else "") + '</div>'
-    if cd: s += f'<div class="cd">{cd}</div>'
-    if not sol and not cd: s += '<div class="cd" style="visibility:hidden">5</div>'
-    return s + "</div></div>"
-def scene_hook(): return f'<div class="f">{LOGO}<div class="mid"><div class="big">3 PREGUNTAS</div><div class="sub">Si fallas una,<br>no eres <span class="gold">tan futbolero</span></div><div class="sub" style="font-weight:600;color:#8a857a;font-size:40px">5 segundos para cada una</div></div></div>'
-def scene_out(): return f'<div class="f">{LOGO}<div class="mid"><div class="big">¿CUÁNTAS<br>HAS SACADO?</div><div class="sub">Déjalo en comentarios 👇</div><div class="sub" style="margin-top:110px">El reto de hoy te espera en<br><span class="gold">Formidable.fut</span></div></div></div>'
+    s = f'<div class="f" style="--g:{GCOL[q["t"]]}">{LOGO}<div class="mid"><div class="k">{i}/3 · {esc(q["titulo"])}</div><div class="card">{card(q)}</div>'
+    if sol: s += f'<div class="sol"><small>{"Podía ser" if q.get("varios") else ("Es" if q["voz_sol"].startswith("¡Es") else "Era")}</small><b>{esc(q["sol"])}</b></div>'
+    else: s += f'<div class="cd" style="{"" if cd else "visibility:hidden"}"><b>{cd or 5}</b></div>'
+    return f'<style>body{{--g:{GCOL[q["t"]]}}}</style>' + s + "</div></div>"
+def gold(t): return re.sub(r"\*(.+?)\*", r"<em>\1</em>", esc(t))
+def scene_hook(g): return f'<div class="f">{LOGO}<div class="mid"><div class="big">{gold(g[0])}</div><div class="sub mute">3 preguntas · 5 segundos</div></div></div>'
+def scene_out(): return f'<div class="f">{LOGO}<div class="mid"><div class="big">¿Cuántas<br><em>has sacado?</em></div><div class="sub">Dímelo en comentarios 👇</div><div class="sub mute" style="margin-top:90px">Más retos cada día en<br><span class="gold" style="font-weight:800;font-size:56px">Formidable.fut</span></div></div></div>'
 
 async def render(htmls, out_dir):
     from playwright.async_api import async_playwright
@@ -110,7 +134,7 @@ async def render(htmls, out_dir):
 def tts(text, f):
     try:
         import edge_tts
-        asyncio.run(edge_tts.Communicate(text, VOZ, rate="+8%").save(f))
+        asyncio.run(edge_tts.Communicate(pron(text), VOZ, rate=os.environ.get("RATE", "+10%"), pitch=os.environ.get("PITCH", "+0Hz")).save(f))
         if os.path.getsize(f) > 1000: return True
     except Exception as e: print("sin voz:", e)
     return False
@@ -119,45 +143,45 @@ def dur(f):
     return float(r.stdout.strip() or 0)
 def silence(f, s): sh("ffmpeg", "-y", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo", "-t", f"{s:.3f}", f)
 def tone(f, freq, s, vol=0.35): sh("ffmpeg", "-y", "-f", "lavfi", "-i", f"sine=frequency={freq}:duration={s}", "-af", f"volume={vol},afade=t=out:st={s*0.4:.3f}:d={s*0.6:.3f},aformat=channel_layouts=stereo:sample_rates=44100", f)
+def mix(a, b, out, delay=0):
+    sh("ffmpeg", "-y", "-i", a, "-i", b, "-filter_complex", f"[1:a]adelay={delay}|{delay}[v];[0:a][v]amix=inputs=2:duration=longest:normalize=0,aformat=channel_layouts=stereo:sample_rates=44100", out)
 
-def segment(png, audio, seconds, out):
-    """Una escena: imagen fija + su audio, de la duración dada."""
-    tmp = out[:-4] + ".tmp.mp4"
-    sh("ffmpeg", "-y", "-framerate", str(FPS), "-i", png, "-i", audio, "-filter_complex",
-       f"[0:v]format=yuv420p,loop=-1:1,trim=duration={seconds:.3f},setpts=PTS-STARTPTS[v];[1:a]apad,atrim=0:{seconds:.3f},aformat=channel_layouts=stereo:sample_rates=44100[a]",
-       "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-crf", "20", "-preset", "veryfast", "-r", str(FPS), "-c:a", "aac", "-b:a", "160k", "-shortest", tmp)
+def segment(png, audio, seconds, out, pop=0.06):
+    """Una escena: imagen con «pop» de entrada (zoom que se asienta) + su audio."""
+    n = max(1, round(seconds * FPS)); tmp = out[:-4] + ".tmp.mp4"
+    z = f"if(lte(on,7),{1+pop}-{pop}*on/7,1)"
+    sh("ffmpeg", "-y", "-i", png, "-i", audio, "-filter_complex",
+       f"[0:v]scale=1188:2112,zoompan=z='{z}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d={n}:s={W}x{H}:fps={FPS},format=yuv420p[v];[1:a]apad,atrim=0:{n/FPS:.3f},aformat=channel_layouts=stereo:sample_rates=44100[a]",
+       "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-crf", "20", "-preset", "veryfast", "-r", str(FPS), "-c:a", "aac", "-b:a", "160k", "-t", f"{n/FPS:.3f}", tmp)
     os.replace(tmp, out)
 
 def main():
     fecha = sys.argv[1] if len(sys.argv) > 1 else datetime.date.today().isoformat()
     salida = sys.argv[2] if len(sys.argv) > 2 else f"video-{fecha}.mp4"
-    Q = preguntas(fecha)
+    G, Q = preguntas(fecha)
     work = tempfile.mkdtemp()
-    scenes = [("hook", scene_hook(), "Tres preguntas. Si fallas una, no eres tan futbolero.")]
+    sc = [("hook", scene_hook(G), G[1], 0.08)]
     for i, q in enumerate(Q, 1):
-        scenes.append(("q", scene_q(i, q), q["voz"]))
-        for n in (5, 4, 3, 2, 1): scenes.append(("cd", scene_q(i, q, cd=n), None))
-        scenes.append(("sol", scene_q(i, q, sol=True), q["voz_sol"]))
-    scenes.append(("out", scene_out(), "¿Cuántas has sacado? Déjalo en comentarios. El reto de hoy te espera en Formidable punto fut."))
-    pngs = asyncio.run(render([h for _, h, _ in scenes], work))
-    tone(f"{work}/tick.wav", 1400, 0.12, 0.5); tone(f"{work}/ding.wav", 1046, 0.6, 0.35)
+        sc.append(("q", scene_q(i, q), q["voz"], 0.05))
+        for n in (5, 4, 3, 2, 1): sc.append(("cd", scene_q(i, q, cd=n), None, 0.012))
+        sc.append(("sol", scene_q(i, q, sol=True), q["voz_sol"], 0.05))
+    sc.append(("out", scene_out(), "¿Cuántas has sacado? Dímelo en comentarios. Y tienes más retos cada día en Formidable.fut.", 0.06))
+    pngs = asyncio.run(render([h for _, h, _, _ in sc], work))
+    tone(f"{work}/tick.wav", 1400, 0.12, 0.5); tone(f"{work}/ding.wav", 1046, 0.6, 0.35); tone(f"{work}/whoosh.wav", 220, 0.25, 0.25)
     segs = []
-    for n, ((kind, _, text), png) in enumerate(zip(scenes, pngs)):
-        a = f"{work}/a{n:02d}.mp3"
-        if kind == "cd": a = f"{work}/tick.wav"; secs = 1.0
+    for n, ((kind, _, text, pop), png) in enumerate(zip(sc, pngs)):
+        if kind == "cd": a, secs = f"{work}/tick.wav", 1.0
         else:
-            ok = tts(text, a)
-            if not ok: silence(a.replace(".mp3", ".wav"), max(1.6, len(text) * 0.065)); a = a.replace(".mp3", ".wav")
-            secs = dur(a) + (0.5 if kind != "out" else 1.2)
-            if kind == "sol":  # campanita + voz
-                mix = f"{work}/m{n:02d}.wav"
-                sh("ffmpeg", "-y", "-i", f"{work}/ding.wav", "-i", a, "-filter_complex", "[1:a]adelay=350|350[v];[0:a][v]amix=inputs=2:duration=longest:normalize=0", mix)
-                a = mix; secs = dur(a) + 0.6
-        seg = f"{work}/v{n:02d}.mp4"; segment(png, a, secs, seg); segs.append(seg)
+            a = f"{work}/a{n:02d}.mp3"
+            if not tts(text, a): a = a[:-4] + ".wav"; silence(a, max(1.4, len(text) * 0.06))
+            if kind == "sol": m = f"{work}/m{n:02d}.wav"; mix(f"{work}/ding.wav", a, m, 250); a = m
+            elif kind == "q": m = f"{work}/m{n:02d}.wav"; mix(f"{work}/whoosh.wav", a, m, 120); a = m
+            secs = dur(a) + {"hook": 0.25, "q": 0.25, "sol": 0.5, "out": 1.5}[kind]
+        seg = f"{work}/v{n:02d}.mp4"; segment(png, a, secs, seg, pop); segs.append(seg)
     with open(f"{work}/list.txt", "w") as fh: fh.writelines(f"file '{s}'\n" for s in segs)
     sh("ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", f"{work}/list.txt", "-c", "copy", "-movflags", "+faststart", salida)
-    json.dump({"fecha": fecha, "preguntas": Q}, open(salida[:-4] + ".json", "w"), ensure_ascii=False, indent=1)
-    shutil.copy(pngs[7], salida[:-4] + "-portada.png")
+    json.dump({"fecha": fecha, "gancho": G, "preguntas": Q}, open(salida[:-4] + ".json", "w"), ensure_ascii=False, indent=1)
+    shutil.copy(pngs[0], salida[:-4] + "-portada.png")
     print("listo:", salida, round(dur(salida), 1), "s")
 
 if __name__ == "__main__": main()
