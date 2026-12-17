@@ -5,7 +5,14 @@ Necesita: playwright (chromium), ffmpeg y, para la voz, edge-tts (en GitHub Acti
 import json, os, re, sys, math, random, datetime, subprocess, shutil, asyncio, tempfile, base64, urllib.parse
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 W, H, FPS = 1080, 1920, 30
-VOZ = os.environ.get("VOZ", "es-ES-AlvaroNeural")
+VOCES = ["es-ES-AlvaroNeural", "es-ES-XimenaNeural", "es-MX-DaliaNeural", "en-US-AndrewMultilingualNeural",
+         "en-US-BrianMultilingualNeural", "en-US-AvaMultilingualNeural", "en-US-EmmaMultilingualNeural"]  # rotan entre vídeos
+VOZ = os.environ.get("VOZ", "")
+URL = os.environ.get("WEB_URL", "formidable-fut.github.io")  # en pantalla; en voz se dice «Formidable punto fut»
+def elegir_voz(fecha, k=0):
+    global VOZ
+    if not os.environ.get("VOZ"): VOZ = VOCES[(datetime.date.fromisoformat(fecha).toordinal() + k) % len(VOCES)]
+    return VOZ
 
 def sh(*a): subprocess.run(a, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
@@ -51,7 +58,7 @@ def preguntas(fecha):
           "voz": f"¿Quién ha jugado en el {cname(a)} y en el {cname(b)}?"}
     q1["voz_sol"] = ("¡Podía ser " if q1["varios"] else "¡Era ") + corto(q1["sol"]) + "!"
     # 2) El mote (medio)
-    m = R.choice([m for m in MOTES if m[1] == "p" and any(n in BYN and pv(BYN[n]) >= 85 for n in m[2])])
+    m = R.choice([m for m in MOTES if m[0] in MOTES_VIDEO and any(n in BYN for n in m[2])])
     n = next(n for n in m[2] if n in BYN)
     q2 = {"t": "mote", "titulo": "El mote", "mote": m[0], "sol": n, "voz": f"¿A quién llamaban «{m[0]}»?", "voz_sol": f"¡Era {corto(n)}!"}
     # 3) Trayectoria (difícil, pero de alguien conocido)
@@ -59,6 +66,9 @@ def preguntas(fecha):
     q3 = {"t": "trayectoria", "titulo": "Trayectoria", "tr": p["tr"][-6:], "sol": p["n"], "voz": "La última. ¿De quién es esta carrera?",
           "voz_sol": ("¡Es " if activo(p) else "¡Era ") + corto(p["n"]) + "!"}
     return R.choice(GANCHOS), [q1, q2, q3]
+
+# Motes que conoce cualquier futbolero (los vídeos solo usan estos)
+MOTES_VIDEO = set("""El Bicho|La Pulga|El Fenómeno|La Pantera Negra|El Niño|El Guaje|El Pipita|El Kun|El Apache|El Matador|El Pistolero|El Fideo|El Cholo|El Pibe de Oro|Batigol|La Brujita|Der Bomber|Il Divin Codino|Ibracadabra|El Niño Maravilla|El Tigre|Chicharito|La Saeta Rubia|O Rei|San Iker|Tarzán|Zizou|Titi|El Faraón|El Arquitecto|Gigi|El Tulipán Negro|Wazza|Super Frank|Becks|Hugol|Don Andrés|Lewy|El Principito|Sheva|King Eric|O Baixinho|Dinho|Cañoncito Pum|El Cruyff de los Balcanes|El Hombre Bala|Stevie G|El Mosquito|El Androide|O Gordo|Le Roi|El Elefante|Big Rom|La Joya|El Dibu|El Expreso de Cardiff|Goldenballs|Il Pendolino|Il Muro di Berlino|Hurrikane|Kaiser Franck|King Kahn|Trezegol|Valdanito|Ringhio|Il Capitano|Judas|El Pulpo|El Halcón|Schweini|Pedri Potter|El Motorcito|Er Pupone""".split("|"))
 
 # pronunciación para la voz (solo audio)
 PRON = {"Aston Villa": "Áston Vila", "Newcastle": "Niucásel", "Tottenham": "Tótenam", "Chelsea": "Chélsi", "Everton": "Éverton",
@@ -68,7 +78,8 @@ PRON = {"Aston Villa": "Áston Vila", "Newcastle": "Niucásel", "Tottenham": "T�
         "Sheffield": "Shéfild", "Middlesbrough": "Mídelsbro", "Blackburn": "Blákburn", "Sunderland": "Sánderland", "Watford": "Guátford",
         "Norwich": "Nórich", "Burnley": "Búrnli", "Ipswich": "Ípsuich", "Formidable.fut": "Formidable punto fut"}
 def pron(t):
-    for a, b in PRON.items(): t = t.replace(a, b)
+    for a, b in PRON.items():
+        if VOZ.startswith("es-") or a == "Formidable.fut": t = t.replace(a, b)
     return t
 
 # ---------- dibujo (estilo modo Noche de la web) ----------
@@ -116,7 +127,7 @@ def scene_q(i, q, cd=None, sol=False):
     return f'<style>body{{--g:{GCOL[q["t"]]}}}</style>' + s + "</div></div>"
 def gold(t): return re.sub(r"\*(.+?)\*", r"<em>\1</em>", esc(t))
 def scene_hook(g): return f'<div class="f">{LOGO}<div class="mid"><div class="big">{gold(g[0])}</div><div class="sub mute">3 preguntas · 5 segundos</div></div></div>'
-def scene_out(): return f'<div class="f">{LOGO}<div class="mid"><div class="big">¿Cuántas<br><em>has sacado?</em></div><div class="sub">Dímelo en comentarios 👇</div><div class="sub mute" style="margin-top:90px">Más retos cada día en<br><span class="gold" style="font-weight:800;font-size:56px">Formidable.fut</span></div></div></div>'
+def scene_out(): return f'<div class="f">{LOGO}<div class="mid"><div class="big">¿Cuántas<br><em>has sacado?</em></div><div class="sub">Dímelo en comentarios 👇</div><div class="sub mute" style="margin-top:90px">Más retos cada día en<br><span class="gold" style="font-weight:800;font-size:56px">{URL}</span></div></div></div>'
 
 async def render(htmls, out_dir):
     from playwright.async_api import async_playwright
@@ -134,7 +145,7 @@ async def render(htmls, out_dir):
 def tts(text, f):
     try:
         import edge_tts
-        asyncio.run(edge_tts.Communicate(pron(text), VOZ, rate=os.environ.get("RATE", "+10%"), pitch=os.environ.get("PITCH", "+0Hz")).save(f))
+        asyncio.run(edge_tts.Communicate(pron(text), VOZ, rate=os.environ.get("RATE", "+14%"), pitch=os.environ.get("PITCH", "+0Hz")).save(f))
         if os.path.getsize(f) > 1000: return True
     except Exception as e: print("sin voz:", e)
     return False
@@ -158,7 +169,7 @@ def segment(png, audio, seconds, out, pop=0.06):
 def main():
     fecha = sys.argv[1] if len(sys.argv) > 1 else datetime.date.today().isoformat()
     salida = sys.argv[2] if len(sys.argv) > 2 else f"video-{fecha}.mp4"
-    G, Q = preguntas(fecha)
+    elegir_voz(fecha); G, Q = preguntas(fecha)
     work = tempfile.mkdtemp()
     sc = [("hook", scene_hook(G), G[1], 0.08)]
     for i, q in enumerate(Q, 1):

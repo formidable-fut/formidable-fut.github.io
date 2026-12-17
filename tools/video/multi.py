@@ -27,10 +27,11 @@ def av(i, q=False):
     n, c = PJ[i][0], PJ[i][1]; return f'<span class="av" style="background:{c}">{"?" if q else n[0]}</span>'
 
 def wrong(q, R):
+    """Fallo creíble y de alguien conocido."""
     if q["t"] == "conexion":
         c = [p for p in P if (q["a"] in p["c"]) != (q["b"] in p["c"]) and pv(p) >= 88]
     elif q["t"] == "mote":
-        c = [BYN[n] for m in MOTES if m[1] == "p" and m[0] != q["mote"] for n in m[2] if n in BYN and pv(BYN[n]) >= 88]
+        c = [BYN[n] for m in MOTES if m[0] in M.MOTES_VIDEO and m[0] != q["mote"] for n in m[2] if n in BYN and n != q["sol"]]
     else:
         ks = {t[0] for t in q["tr"]}; c = [p for p in P if ks & set(p["c"]) and pv(p) >= 85 and p["n"] != q["sol"]]
     return R.choice(c)["n"]
@@ -68,41 +69,40 @@ def f(body, g="#e2a704"): return f'<style>body{{--g:{g}}}</style><div class="f">
 
 def comentario(R, ro):
     res = ro["res"]; ok = [x for x in res if x["ok"]]; paco = next(x for x in res if x["i"] == 3)
+    if not paco["ok"] and R.random() < .75:
+        return R.choice([f"¿{paco['r']}? Paco, por favor.", f"¿{paco['r']}? Paco, ¿estás bien?", f"Paco con {paco['r']}. Sin comentarios."])
     s = []
     if ok:
         x = ok[0]; s.append(R.choice([f"¡{PJ[x['i']][0]} en {str(x['t']).replace('.', ',')} segundos!", f"¡Qué velocidad, {PJ[x['i']][0]}!", f"{PJ[x['i']][0]} ni se lo piensa."]))
-    if not paco["ok"]:
-        s.append(R.choice([f"Y Paco dice {paco['r']}... Paco, por favor.", f"¿{paco['r']}? Paco, ¿estás bien?", f"Paco con {paco['r']}. Sin comentarios.", f"Paco ha puesto {paco['r']}. Lo que hay que ver."]))
-    else:
-        s.append("¡Y ojo, que Paco la acierta!")
+    if paco["ok"]: s.append("¡Y ojo, que Paco la acierta!")
     return " ".join(s)
 
 def main():
     fecha = sys.argv[1] if len(sys.argv) > 1 else datetime.date.today().isoformat()
     salida = sys.argv[2] if len(sys.argv) > 2 else f"multi-{fecha}.mp4"
-    R, rondas = jugar(fecha)
+    M.elegir_voz(fecha, 3); R, rondas = jugar(fecha)
     code = "".join(R.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(6))
     sc = []  # (html, voz | sonido, segundos fijos, pop)
     avs = "".join(av(i, i == 3) for i in range(4))
     sc.append((f(f'<div style="display:flex;gap:22px;margin-bottom:60px;transform:scale(2)">{avs}</div><div class="big" style="margin-top:60px">4 amigos.<br>3 rondas.<br><em>Uno queda retratado.</em></div>'),
-               "Cuatro amigos, tres rondas... y uno va a quedar retratado.", None, .08))
+               "Cuatro amigos. Uno va a quedar retratado.", None, .08))
     for k in range(1, 5):
-        sc.append((f(f'<div class="k">Sala</div><div class="code">{code}</div>' + '<div class="rk">' + "".join(f'<div>{av(i)}<span class="n">{esc(PJ[i][0])}</span></div>' for i in range(k)) + "</div>"),
-                   "@pop", .45 if k < 4 else 1.0, .02))
+        sc.append((f(f'<div class="k">Sala</div>' + '<div class="rk">' + "".join(f'<div>{av(i)}<span class="n">{esc(PJ[i][0])}</span></div>' for i in range(k)) + "</div>"),
+                   "@pop", .3 if k < 4 else .6, .02))
     prev = [0] * 4
     for r, ro in enumerate(rondas):
         q = ro["q"]; g = GCOL[q["t"]]
         head = f'<div class="k">Ronda {r+1}/3 · {esc(q["titulo"])}</div><div class="card">{card(q)}</div>'
-        sc.append((f(head, g), q["voz"].replace("La última. ", "Última ronda. "), None, .05))
-        for n in (3, 2, 1): sc.append((f(head + f'<div class="cd" style="margin-top:40px"><b>{n}</b></div>', g), "@tick", 1.0, .012))
+        sc.append((f(head, g), q["voz"].replace("La última. ", "Última. "), None, .05))
+        for n in (2, 1): sc.append((f(head + f'<div class="cd" style="margin-top:40px"><b>{n}</b></div>', g), "@tick", 1.0, .012))
         for k in range(1, 5): sc.append((f(head + ans_html(ro["res"], k), g), "@ok" if ro["res"][k-1]["ok"] else "@ko", .5, .01))
         delta = [ro["pts"][i] - prev[i] for i in range(4)]; prev = ro["pts"]
         sc.append((f(f'<div class="k">Clasificación · ronda {r+1}</div>' + rank_html(ro["pts"], delta)), comentario(R, ro), None, .04))
     pts = rondas[-1]["pts"]; w = max(range(4), key=lambda i: pts[i])
     sc.append((f(f'<div class="podium"><small>Gana</small><b>{esc(PJ[w][0])}</b></div>' + rank_html(pts)),
-               f"¡Gana {PJ[w][0]}! Y Paco... a la próxima, al parchís.", None, .08))
-    sc.append((f('<div class="big">¿Quién de tus amigos<br><em>sería Paco?</em></div><div class="sub">Etiquétalo 👇</div><div class="sub mute" style="margin-top:90px">Crea una sala gratis en<br><span class="gold" style="font-weight:800;font-size:56px">Formidable.fut</span></div>'),
-               "¿Quién de tus amigos sería Paco? Etiquétalo. Y crea una sala gratis en Formidable.fut.", None, .06))
+               f"¡Gana {PJ[w][0]}! ¿Y tú? ¿En qué puesto habrías quedado?", None, .08))
+    sc.append((f(f'<div class="big">¿Quién de tus amigos<br><em>sería Paco?</em></div><div class="sub">Etiquétalo 👇</div><div class="sub mute" style="margin-top:90px">Juega con tus amigos en<br><span class="gold" style="font-weight:800;font-size:56px">{M.URL}</span></div>'),
+               "Etiqueta a tu Paco. Y juega con tus amigos en Formidable.fut.", None, .06))
     work = tempfile.mkdtemp()
     M.CSS = CSS
     pngs = asyncio.run(M.render([h for h, *_ in sc], work))
@@ -115,7 +115,7 @@ def main():
         else:
             audio = f"{work}/a{n:02d}.mp3"
             if not M.tts(a, audio): audio = audio[:-4] + ".wav"; M.silence(audio, max(1.4, len(a) * .06))
-            secs = M.dur(audio) + (1.4 if n == len(sc) - 1 else .3)
+            secs = M.dur(audio) + (1.2 if n == len(sc) - 1 else .15)
         seg = f"{work}/v{n:03d}.mp4"; M.segment(png, audio, secs, seg, pop); segs.append(seg)
     with open(f"{work}/l.txt", "w") as fh: fh.writelines(f"file '{s}'\n" for s in segs)
     M.sh("ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", f"{work}/l.txt", "-c", "copy", "-movflags", "+faststart", salida)
