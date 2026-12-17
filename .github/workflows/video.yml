@@ -45,8 +45,12 @@ jobs:
         run: |
           T="video-$F"
           gh release delete "$T" -y --cleanup-tag 2>/dev/null || true
-          N=$(python3 -c "import json;d=json.load(open('formidable-$F.json'));print(' · '.join(q['titulo']+': '+q['sol'][0] for q in d['preguntas']))")
-          gh release create "$T" "formidable-$F.mp4" "amigos-$F.mp4" "comentarios-$F.mp4" "formidable-$F-portada.png" --title "Vídeo $F" --notes "Soluciones: $N
-
-Comentarios (para el comentario fijado): $(python3 -c "import json;print(' / '.join(json.load(open('comentarios-$F.json'))['todas']))")" --prerelease
+          python3 - "$F" > notas.txt <<'PY'
+          import json, sys
+          F = sys.argv[1]
+          d = json.load(open(f"formidable-{F}.json")); c = json.load(open(f"comentarios-{F}.json"))
+          print("Soluciones 3 preguntas: " + " · ".join(q["titulo"] + ": " + q["sol"] for q in d["preguntas"]))
+          print("Comentario fijado (formato 2): " + " / ".join(c["todas"]))
+          PY
+          gh release create "$T" "formidable-$F.mp4" "amigos-$F.mp4" "comentarios-$F.mp4" "formidable-$F-portada.png" --title "Vídeo $F" --notes-file notas.txt --prerelease
           [ -f voces.mp3 ] && gh release upload "$T" voces.mp3 voces.txt --clobber || true
