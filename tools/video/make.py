@@ -119,7 +119,7 @@ body{background:radial-gradient(120% 55% at 50% 42%,color-mix(in srgb,var(--g,#e
 .sol small{display:block;font:800 34px I;letter-spacing:.14em;text-transform:uppercase;color:#4fd27a;margin-bottom:12px}.sol b{display:block;font:400 100px/1.05 A}
 .big{font:400 168px/.98 A;text-align:center;text-transform:uppercase}.big em{font-style:normal;color:#e2a704}
 .sub{font:800 52px/1.3 I;text-align:center;margin-top:50px;color:#f3f1eb}.mute{color:#9c998f;font-weight:600;font-size:40px}
-.gold{color:#e2a704}.bb{position:absolute;left:0;right:0;bottom:330px;display:flex;justify-content:center}.brand{display:flex;align-items:center;gap:22px;margin-bottom:26px}.brand .logo{font-size:72px}.brand .tag{font:400 38px/1 A;letter-spacing:.04em;text-transform:uppercase;background:#e2a704;color:#111214;padding:12px 22px 10px;border-radius:999px}.hk{font:400 86px/1.02 A;text-transform:uppercase;text-align:center;padding:0 20px;min-height:140px}.hk em{font-style:normal;color:#e2a704}
+.gold{color:#e2a704}.lg{flex:none;margin-top:30px}.lg .logo{font-size:72px}.f>.tag{flex:none;margin-bottom:24px}.tag{font:400 38px/1 A;letter-spacing:.04em;text-transform:uppercase;background:#e2a704;color:#111214;padding:12px 22px 10px;border-radius:999px}.brand{display:flex;align-items:center;gap:22px;margin-bottom:26px}.brand .logo{font-size:72px}.brand .tag{font:400 38px/1 A;letter-spacing:.04em;text-transform:uppercase;background:#e2a704;color:#111214;padding:12px 22px 10px;border-radius:999px}.hk{font:400 86px/1.02 A;text-transform:uppercase;text-align:center;padding:0 20px;min-height:140px}.hk em{font-style:normal;color:#e2a704}
 """.replace("BALL", "data:image/svg+xml," + urllib.parse.quote(BALL))
 LOGO = '<div class="logo">FORMIDABLE<i></i><small>FUT</small></div>'
 SERIE = "3 preguntas"  # etiqueta de la serie junto al logo: se reconoce el formato desde el primer fotograma
@@ -149,7 +149,9 @@ async def render(htmls, out_dir):
         b = await p.chromium.launch(); pg = await b.new_page(viewport={"width": W, "height": H})
         files = []
         for n, h in enumerate(htmls):
-            h = h.replace(LOGO, "") + f'<div class="bb">{BRAND()}</div>'
+            # píldora de la serie arriba y logo abajo, ambos dentro del flujo (nunca encima del contenido)
+            h = h.replace(LOGO, f'<span class="tag">{esc(SERIE)}</span>' if SERIE else "", 1)
+            k = h.rindex("</div>"); h = h[:k] + f'<div class="lg">{LOGO}</div>' + h[k:]
             await pg.set_content(f"<html><head><meta charset=utf-8><style>{CSS}</style></head><body>{h}</body></html>")
             await pg.evaluate("document.fonts.ready"); await pg.wait_for_timeout(80)
             f = f"{out_dir}/s{n:02d}.png"; await pg.screenshot(path=f, omit_background=True); files.append(f)

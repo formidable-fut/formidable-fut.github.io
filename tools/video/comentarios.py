@@ -42,7 +42,7 @@ def corto(n): return M.corto(n).split()[-1] if len(n.split()) > 1 and n.split()[
 def main():
     fecha = sys.argv[1] if len(sys.argv) > 1 else datetime.date.today().isoformat()
     salida = sys.argv[2] if len(sys.argv) > 2 else f"comentarios-{fecha}.mp4"
-    os.environ.setdefault("RATE", "+4%"); M.SERIE = "¿Me ayudas?"; M.elegir_voz(fecha, 5); Q = partida(fecha)
+    os.environ.setdefault("RATE", "+4%"); M.SERIE = ""; M.elegir_voz(fecha, 5); Q = partida(fecha)
     R = random.Random("coment-voz-" + fecha)
     sc = []  # (html, voz | @sonido, segundos, pop)
     def pensar(i, q, n=3, hk=None):  # pausa para que el que mira piense su respuesta
