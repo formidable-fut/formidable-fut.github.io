@@ -32,37 +32,54 @@ def partida(fecha):
     if modo == 1: return [trayectoria(R, 97, 999), trayectoria(R, 93, 999), trayectoria(R, 76, 86)]
     return [mote(R, True), mote(R, True), mote(R, False)]
 
-def pantalla(i, q, texto="", caret=True, ok=False):
-    inp = f'<div class="inp" style="--b:{"#4fd27a" if ok else "#28292d"}">' + (esc(texto) if texto else '<span class="ph">Escribe un jugador…</span>') + ('<i></i>' if caret and not ok else "") + ('<b>✓</b>' if ok else "") + "</div>"
-    return f'<style>body{{--g:{GCOL[q["t"]]}}}</style><div class="f">{LOGO}<div class="mid"><div class="k">Ronda {i}/3 · {esc(q["titulo"])}</div><div class="card">{card(q)}</div>{inp}</div></div>'
+def pantalla(i, q, texto="", caret=True, ok=False, dots=0, hk=None):
+    inp = f'<div class="inp" style="--b:{"#4fd27a" if ok else "#28292d"}">' + (esc(texto) if texto else ('<span class="ph">' + ("pensando" + "." * dots if dots else "Escribe un jugador…") + "</span>")) + ('<i></i>' if caret and not ok else "") + ('<b>✓</b>' if ok else "") + "</div>"
+    top = f'<div class="hk">{gold(hk)}</div>' if hk else LOGO
+    return f'<style>body{{--g:{GCOL[q["t"]]}}}</style><div class="f">{top}<div class="mid"><div class="k">Ronda {i}/3 · {esc(q["titulo"])}</div><div class="card">{card(q)}</div>{inp}</div></div>'
+
+def corto(n): return M.corto(n).split()[-1] if len(n.split()) > 1 and n.split()[0] in ("Luka", "Sergio", "Ousmane", "Sadio", "Gerd", "Hristo", "Paolo") else M.corto(n)
 
 def main():
     fecha = sys.argv[1] if len(sys.argv) > 1 else datetime.date.today().isoformat()
     salida = sys.argv[2] if len(sys.argv) > 2 else f"comentarios-{fecha}.mp4"
-    M.elegir_voz(fecha, 5); Q = partida(fecha)
+    os.environ.setdefault("RATE", "+4%"); M.elegir_voz(fecha, 5); Q = partida(fecha)
     R = random.Random("coment-voz-" + fecha)
     sc = []  # (html, voz | @sonido, segundos, pop)
-    for i, q in enumerate(Q[:2], 1):
-        sc.append((pantalla(i, q), q["voz"], None, .05))
-        n = q["sol"]
-        for k in (len(n) // 3, 2 * len(n) // 3, len(n)): sc.append((pantalla(i, q, n[:k]), "@tick", .22, 0))
-        sc.append((pantalla(i, q, n, ok=True), R.choice(["¡Fácil!", "¡Esta sí!", "¡Venga, otra!"]) if i == 1 else R.choice(["¡Dentro!", "¡Esa también!", "¡Bien!"]), None, .03))
-    sc[0] = (sc[0][0].replace(LOGO, '<div class="hk">3 rondas. <em>La 3ª no la saco…</em></div>', 1),) + sc[0][1:]  # gancho
+    def pensar(i, q, n=3, hk=None):  # pausa para que el que mira piense su respuesta
+        for d in range(1, n + 1): sc.append((pantalla(i, q, dots=d, hk=hk), "@think", .45, 0))
+    def teclear(i, q, txt, hk=None):
+        for k in range(2, len(txt) + 2, 2): sc.append((pantalla(i, q, txt[:k], hk=hk), "@key", .07, 0))
+    HK = "3 rondas. *La 3ª no la saco…*"
+    q = Q[0]
+    sc.append((pantalla(1, q, hk=HK), R.choice(["Venga, tres rondas. ", "A ver, tres rondas. ", "Vamos con tres. "]) + q["voz"], None, .05))
+    sc.append((pantalla(1, q, hk=HK).replace('Escribe un jugador…', '¿Tú la sabes?'), "@think", 1.2, 0))
+    teclear(1, q, q["sol"], HK)
+    sc.append((pantalla(1, q, q["sol"], ok=True, hk=HK), R.choice([f"¡{corto(q['sol'])}! Fácil.", f"{corto(q['sol'])}, de cajón.", f"¡{corto(q['sol'])}! Esta la sabía."]), None, .03))
+    q = Q[1]
+    sc.append((pantalla(2, q), "Segunda. " + q["voz"], None, .05))
+    pensar(2, q)
+    teclear(2, q, q["sol"])
+    sc.append((pantalla(2, q, q["sol"], ok=True), R.choice([f"¡{corto(q['sol'])}! Dos de dos.", f"¡{corto(q['sol'])}! Voy bien, ¿eh?", f"¡Eso es, {corto(q['sol'])}!"]), None, .03))
     q = Q[2]
-    sc.append((pantalla(3, q), q["voz"], None, .05))
-    sc.append((pantalla(3, q, "Mmm…"), "Uf... Esta no la sé.", None, 0))
-    fin = pantalla(3, q).replace(LOGO, '<div class="hk">¿La sabes? <em>Ponla en comentarios 👇</em></div>', 1)
-    sc.append((fin, "¿Me ayudáis? Ponedla en los comentarios.", None, .06))
+    sc.append((pantalla(3, q), "Última... " + q["voz"], None, .05))
+    pensar(3, q, 4)
+    s0 = q["sol"][:2]
+    sc.append((pantalla(3, q, s0[:1]), "@key", .25, 0)); sc.append((pantalla(3, q, s0), "@key", .5, 0))
+    sc.append((pantalla(3, q, s0[:1]), "@key", .12, 0)); sc.append((pantalla(3, q), "@key", .3, 0))
+    sc.append((pantalla(3, q), R.choice(["Uf... la tengo en la punta de la lengua...", "Espera, espera... no me sale.", "Mmm... esta no la sé, de verdad."]), None, 0))
+    fin = pantalla(3, q, hk="¿La sabes? *Ponla en comentarios 👇*")
+    sc.append((fin, R.choice(["¿Me ayudáis? Ponedla en los comentarios, que me va a dar algo.", "Va, ayudadme. ¿Quién es? A los comentarios.", "Si la sabes, déjala en comentarios. Yo me rindo."]), None, .06))
     M.CSS = CSS
     work = tempfile.mkdtemp(); pngs = asyncio.run(M.render([h for h, *_ in sc], work))
-    M.tone(f"{work}/tick.wav", 1800, .05, .25)
+    M.sh("ffmpeg", "-y", "-f", "lavfi", "-i", "anoisesrc=d=0.05:c=pink:a=0.25", "-af", "highpass=f=1500,afade=t=out:st=0.01:d=0.04,aformat=channel_layouts=stereo:sample_rates=44100", f"{work}/key.wav")
+    M.tone(f"{work}/think.wav", 900, .04, .12)
     segs = []
     for n, ((h, a, secs, pop), png) in enumerate(zip(sc, pngs)):
         if a.startswith("@"): audio = f"{work}/{a[1:]}.wav"
         else:
             audio = f"{work}/a{n}.mp3"
             if not M.tts(a, audio): audio = audio[:-4] + ".wav"; M.silence(audio, max(1.0, len(a) * .06))
-            secs = M.dur(audio) + (1.2 if n == len(sc) - 1 else .2)
+            secs = M.dur(audio) + (1.4 if n == len(sc) - 1 else .25)
         seg = f"{work}/v{n:02d}.mp4"; M.segment(png, audio, secs, seg, pop); segs.append(seg)
     with open(f"{work}/l.txt", "w") as fh: fh.writelines(f"file '{s}'\n" for s in segs)
     M.sh("ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", f"{work}/l.txt", "-c", "copy", "-movflags", "+faststart", salida)
