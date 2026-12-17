@@ -5,7 +5,7 @@ Necesita: playwright (chromium), ffmpeg y, para la voz, edge-tts (en GitHub Acti
 import json, os, re, sys, math, random, datetime, subprocess, shutil, asyncio, tempfile, base64, urllib.parse
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 W, H, FPS = 1080, 1920, 30
-VOCES = ["es-ES-AlvaroNeural", "es-ES-XimenaNeural", "es-MX-DaliaNeural", "en-US-BrianMultilingualNeural", "en-US-AvaMultilingualNeural", "en-US-EmmaMultilingualNeural"]  # rotan entre vídeos
+VOCES = ["es-ES-AlvaroNeural", "es-ES-XimenaNeural", "es-MX-DaliaNeural", "en-US-BrianMultilingualNeural", "en-US-AvaMultilingualNeural"]  # rotan entre vídeos
 VOZ = os.environ.get("VOZ", "")
 URL = os.environ.get("WEB_URL", "formidable-fut.github.io")  # en pantalla; en voz se dice «Formidable punto fut»
 def elegir_voz(fecha, k=0):
