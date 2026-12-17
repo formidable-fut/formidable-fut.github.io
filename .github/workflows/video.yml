@@ -1,0 +1,38 @@
+name: Vídeo diario
+# Genera el vídeo «3 preguntas» del día (voz con edge-tts) y lo deja en Releases para descargarlo desde el móvil.
+on:
+  schedule:
+    - cron: "17 5 * * *"   # 06:17 en Madrid (invierno)
+  workflow_dispatch:
+    inputs:
+      fecha:
+        description: "Fecha AAAA-MM-DD (vacío = hoy)"
+        required: false
+permissions:
+  contents: write
+concurrency: { group: video, cancel-in-progress: false }
+jobs:
+  video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Dependencias
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-color-emoji >/dev/null
+          pip install -q playwright edge-tts
+          python -m playwright install --with-deps chromium >/dev/null
+      - name: Vídeo
+        run: |
+          F="${{ github.event.inputs.fecha }}"; [ -z "$F" ] && F=$(TZ=Europe/Madrid date +%F)
+          echo "F=$F" >> $GITHUB_ENV
+          python3 tools/video/make.py "$F" "formidable-$F.mp4"
+      - name: Subir a Releases
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          T="video-$F"
+          gh release delete "$T" -y --cleanup-tag 2>/dev/null || true
+          N=$(python3 -c "import json;d=json.load(open('formidable-$F.json'));print(' · '.join(q['titulo']+': '+q['sol'][0] for q in d['preguntas']))")
+          gh release create "$T" "formidable-$F.mp4" "formidable-$F-portada.png" --title "Vídeo $F" --notes "Soluciones: $N" --prerelease
