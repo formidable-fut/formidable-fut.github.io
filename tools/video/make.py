@@ -47,12 +47,17 @@ GANCHOS = [  # (texto en pantalla con *oro*, voz)
 ]
 
 def carrera(p, maxn=7):
-    """Carrera completa; si no cabe, quita primero las etapas más cortas (cesiones), nunca recorta el principio."""
+    """Carrera completa; si no cabe, quita primero las etapas más cortas y deja una marca («+N») donde iban."""
     tr = [t for k, t in enumerate(p["tr"]) if k == 0 or t[0] != p["tr"][k-1][0]]
-    while len(tr) > maxn:
-        d = [((t[2] or 2026) - (t[1] or 0), k) for k, t in enumerate(tr)]
-        tr.pop(min(d)[1])
-    return tr
+    keep = list(range(len(tr)))
+    while len(keep) > maxn:
+        keep.remove(min(keep, key=lambda k: ((tr[k][2] or 2026) - (tr[k][1] or 0), k)))
+    out, prev = [], -1
+    for k in keep:
+        if k - prev > 1: out.append(["+", k - prev - 1, None])
+        out.append(tr[k]); prev = k
+    if prev < len(tr) - 1: out.append(["+", len(tr) - 1 - prev, None])
+    return out
 
 def preguntas(fecha):
     R = random.Random("video-" + fecha)
@@ -109,7 +114,7 @@ body{background:radial-gradient(120% 60% at 50% 38%,color-mix(in srgb,var(--g,#e
 .chip{width:100%;border-radius:36px;padding:48px 34% 48px 40px;font:800 64px/1.05 I;text-align:center;box-sizing:border-box;box-shadow:inset 0 0 0 2px rgba(0,0,0,.1),0 14px 30px -18px rgba(0,0,0,.7)}
 .x{font:400 54px A;color:rgba(255,255,255,.7)}
 .mote{font:400 150px/1.02 A;color:#fff;text-align:center;padding:10px 0 20px}
-.tr{width:100%;display:flex;flex-direction:column;gap:14px}.tr div{display:flex;justify-content:center;align-items:center;border-radius:30px;padding:26px 34% 26px 28px;font:800 46px I;box-shadow:inset 0 0 0 2px rgba(0,0,0,.1)}
+.tr{width:100%;display:flex;flex-direction:column;gap:14px}.tr .gap{padding:8px!important;font:800 30px I!important;color:rgba(255,255,255,.85);background:transparent;box-shadow:none!important;border:3px dashed rgba(255,255,255,.45);border-radius:22px}.tr div{display:flex;justify-content:center;align-items:center;border-radius:30px;padding:26px 34% 26px 28px;font:800 46px I;box-shadow:inset 0 0 0 2px rgba(0,0,0,.1)}
 .cd{margin-top:70px;width:250px;height:250px;position:relative;display:grid;place-items:center}
 .cd:before{content:"";position:absolute;inset:0;background:url("BALL") center/contain no-repeat}
 .cd b{position:relative;font:400 130px/1 A;color:#111214;text-shadow:0 0 18px rgba(255,214,10,.95),0 0 6px rgba(255,214,10,.95)}
@@ -127,7 +132,7 @@ def chip(k, cls="chip"):
 def card(q):
     if q["t"] == "conexion": return f'<div class="q">¿Quién ha jugado en…?</div>{chip(q["a"])}<div class="x">y</div>{chip(q["b"])}'
     if q["t"] == "mote": return f'<div class="q">¿A quién llamaban…?</div><div class="mote">{esc(q["mote"])}</div>'
-    return '<div class="q">¿De quién es esta carrera?</div><div class="tr">' + "".join(chip(k, "") for k, a, b in q["tr"]) + "</div>"
+    return '<div class="q">¿De quién es esta carrera?</div><div class="tr">' + "".join((f'<div class="gap">+{a} club{"es" if a > 1 else ""}</div>' if k == "+" else chip(k, "")) for k, a, b in q["tr"]) + "</div>"
 def scene_q(i, q, cd=None, sol=False):
     s = f'<div class="f" style="--g:{GCOL[q["t"]]}">{LOGO}<div class="mid"><div class="k">{i}/3 · {esc(q["titulo"])}</div><div class="card">{card(q)}</div>'
     if sol: s += f'<div class="sol"><small>{"Podía ser" if q.get("varios") else ("Es" if q["voz_sol"].startswith("¡Es") else "Era")}</small><b>{esc(q["sol"])}</b></div>'
