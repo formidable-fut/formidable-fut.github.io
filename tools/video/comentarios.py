@@ -34,7 +34,7 @@ def partida(fecha):
 
 def pantalla(i, q, texto="", caret=True, ok=False, dots=0, hk=None):
     inp = f'<div class="inp" style="--b:{"#4fd27a" if ok else "#28292d"}">' + (esc(texto) if texto else ('<span class="ph">' + ("pensando" + "." * dots if dots else "Escribe un jugador…") + "</span>")) + ('<i></i>' if caret and not ok else "") + ('<b>✓</b>' if ok else "") + "</div>"
-    top = f'<div class="hk">{gold(hk)}</div>' if hk else LOGO
+    top = LOGO + (f'<div class="hk">{gold(hk)}</div>' if hk else "")
     return f'<style>body{{--g:{GCOL[q["t"]]}}}</style><div class="f">{top}<div class="mid"><div class="k">Ronda {i}/3 · {esc(q["titulo"])}</div><div class="card">{card(q)}</div>{inp}</div></div>'
 
 def corto(n): return M.corto(n).split()[-1] if len(n.split()) > 1 and n.split()[0] in ("Luka", "Sergio", "Ousmane", "Sadio", "Gerd", "Hristo", "Paolo") else M.corto(n)
@@ -42,16 +42,16 @@ def corto(n): return M.corto(n).split()[-1] if len(n.split()) > 1 and n.split()[
 def main():
     fecha = sys.argv[1] if len(sys.argv) > 1 else datetime.date.today().isoformat()
     salida = sys.argv[2] if len(sys.argv) > 2 else f"comentarios-{fecha}.mp4"
-    os.environ.setdefault("RATE", "+4%"); M.elegir_voz(fecha, 5); Q = partida(fecha)
+    os.environ.setdefault("RATE", "+4%"); M.SERIE = "¿Me ayudas?"; M.elegir_voz(fecha, 5); Q = partida(fecha)
     R = random.Random("coment-voz-" + fecha)
     sc = []  # (html, voz | @sonido, segundos, pop)
     def pensar(i, q, n=3, hk=None):  # pausa para que el que mira piense su respuesta
         for d in range(1, n + 1): sc.append((pantalla(i, q, dots=d, hk=hk), "@think", .45, 0))
     def teclear(i, q, txt, hk=None):
         for k in range(2, len(txt) + 2, 2): sc.append((pantalla(i, q, txt[:k], hk=hk), "@key", .07, 0))
-    HK = "3 rondas. *La 3ª no la saco…*"
+    HK = R.choice(["Si sacas las 3, *eres mejor que yo*", "La 3ª *no la saco…*", "¿Me ganas? *3 rondas*"])
     q = Q[0]
-    sc.append((pantalla(1, q, hk=HK), R.choice(["Venga, tres rondas. ", "A ver, tres rondas. ", "Vamos con tres. "]) + q["voz"], None, .05))
+    sc.append((pantalla(1, q, hk=HK), {"Si sacas las 3, *eres mejor que yo*": "Si sacas las tres, eres mejor que yo. Primera: ", "La 3ª *no la saco…*": "La tercera no la saco, ¿eh? Atento. Primera: ", "¿Me ganas? *3 rondas*": "¿Me ganas? Tres rondas. Primera: "}[HK] + q["voz"], None, .05))
     sc.append((pantalla(1, q, hk=HK).replace('Escribe un jugador…', '¿Tú la sabes?'), "@think", 1.2, 0))
     teclear(1, q, q["sol"], HK)
     sc.append((pantalla(1, q, q["sol"], ok=True, hk=HK), R.choice([f"¡{corto(q['sol'])}! Fácil.", f"{corto(q['sol'])}, de cajón.", f"¡{corto(q['sol'])}! Esta la sabía."]), None, .03))
@@ -79,6 +79,7 @@ def main():
         else:
             audio = f"{work}/a{n}.mp3"
             if not M.tts(a, audio): audio = audio[:-4] + ".wav"; M.silence(audio, max(1.0, len(a) * .06))
+            if n == 0: audio = M.intro(audio, work)
             secs = M.dur(audio) + (1.4 if n == len(sc) - 1 else .25)
         seg = f"{work}/v{n:02d}.mp4"; M.segment(png, audio, secs, seg, pop); segs.append(seg)
     with open(f"{work}/l.txt", "w") as fh: fh.writelines(f"file '{s}'\n" for s in segs)

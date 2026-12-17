@@ -86,13 +86,13 @@ def comentario(R, ro):
 def main():
     fecha = sys.argv[1] if len(sys.argv) > 1 else datetime.date.today().isoformat()
     salida = sys.argv[2] if len(sys.argv) > 2 else f"multi-{fecha}.mp4"
-    M.elegir_voz(fecha, 3); R, rondas = jugar(fecha)
+    M.SERIE = "Partida con amigos"; M.elegir_voz(fecha, 3); R, rondas = jugar(fecha)
     code = "".join(R.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(6))
     sc = []  # (html, voz | sonido, segundos fijos, pop)
     # Gancho: el fallo más gracioso de Paco, sin logo
     fallo = next((x for ro in rondas[::-1] for x in ro["res"] if x["i"] == 3 and not x["ok"]), None)
     if fallo:
-        sc.append((f'<div class="f"><div class="mid"><div class="k" style="font-size:44px">Lo que respondió Paco…</div><div class="an" style="transform:scale(1.5);width:66%;margin:60px 0">'
+        sc.append((f'<div class="f">{LOGO}<div class="mid"><div class="k" style="font-size:44px">Lo que respondió Paco…</div><div class="an" style="transform:scale(1.5);width:66%;margin:60px 0">'
                    f'<div style="--b:#ff6b5b">{av(3)}<span class="r">{esc(fallo["r"])}</span><b>✗</b></div></div><div class="big" style="font-size:120px">¿A qué <em>pregunta?</em></div></div></div>',
                    "Mira lo que ha respondido Paco...", None, .08))
     prev = [0] * 4
@@ -121,6 +121,7 @@ def main():
         else:
             audio = f"{work}/a{n:02d}.mp3"
             if not M.tts(a, audio): audio = audio[:-4] + ".wav"; M.silence(audio, max(1.4, len(a) * .06))
+            if n == 0: audio = M.intro(audio, work)
             secs = M.dur(audio) + (1.2 if n == len(sc) - 1 else .1 if n == 0 else .15)
         seg = f"{work}/v{n:03d}.mp4"; M.segment(png, audio, secs, seg, pop); segs.append(seg)
     with open(f"{work}/l.txt", "w") as fh: fh.writelines(f"file '{s}'\n" for s in segs)

@@ -5,8 +5,7 @@ Necesita: playwright (chromium), ffmpeg y, para la voz, edge-tts (en GitHub Acti
 import json, os, re, sys, math, random, datetime, subprocess, shutil, asyncio, tempfile, base64, urllib.parse
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 W, H, FPS = 1080, 1920, 30
-VOCES = ["es-ES-AlvaroNeural", "es-ES-XimenaNeural", "es-MX-DaliaNeural", "en-US-AndrewMultilingualNeural",
-         "en-US-BrianMultilingualNeural", "en-US-AvaMultilingualNeural", "en-US-EmmaMultilingualNeural"]  # rotan entre vídeos
+VOCES = ["es-ES-AlvaroNeural", "es-ES-XimenaNeural", "es-MX-DaliaNeural", "en-US-BrianMultilingualNeural", "en-US-AvaMultilingualNeural", "en-US-EmmaMultilingualNeural"]  # rotan entre vídeos
 VOZ = os.environ.get("VOZ", "")
 URL = os.environ.get("WEB_URL", "formidable-fut.github.io")  # en pantalla; en voz se dice «Formidable punto fut»
 def elegir_voz(fecha, k=0):
@@ -120,9 +119,11 @@ body{background:radial-gradient(120% 60% at 50% 38%,color-mix(in srgb,var(--g,#e
 .sol small{display:block;font:800 34px I;letter-spacing:.14em;text-transform:uppercase;color:#4fd27a;margin-bottom:12px}.sol b{display:block;font:400 100px/1.05 A}
 .big{font:400 168px/.98 A;text-align:center;text-transform:uppercase}.big em{font-style:normal;color:#e2a704}
 .sub{font:800 52px/1.3 I;text-align:center;margin-top:50px;color:#f3f1eb}.mute{color:#9c998f;font-weight:600;font-size:40px}
-.gold{color:#e2a704}.hk{font:400 86px/1.02 A;text-transform:uppercase;text-align:center;padding:0 20px;min-height:140px}.hk em{font-style:normal;color:#e2a704}
+.gold{color:#e2a704}.brand{display:flex;align-items:center;gap:22px;margin-bottom:26px}.brand .logo{font-size:72px}.brand .tag{font:400 38px/1 A;letter-spacing:.04em;text-transform:uppercase;background:#e2a704;color:#111214;padding:12px 22px 10px;border-radius:999px}.hk{font:400 86px/1.02 A;text-transform:uppercase;text-align:center;padding:0 20px;min-height:140px}.hk em{font-style:normal;color:#e2a704}
 """.replace("BALL", "data:image/svg+xml," + urllib.parse.quote(BALL))
 LOGO = '<div class="logo">FORMIDABLE<i></i><small>FUT</small></div>'
+SERIE = "3 preguntas"  # etiqueta de la serie junto al logo: se reconoce el formato desde el primer fotograma
+def BRAND(): return f'<div class="brand"><div class="logo">FORMIDABLE<i></i><small>FUT</small></div><span class="tag">{esc(SERIE)}</span></div>'
 
 def esc(s): return str(s).replace("&", "&amp;").replace("<", "&lt;")
 def chip(k, cls="chip"):
@@ -139,7 +140,7 @@ def scene_q(i, q, cd=None, sol=False):
 def gold(t): return re.sub(r"\*(.+?)\*", r"<em>\1</em>", esc(t))
 def scene_hook(g, q1):
     """Gancho: se empieza ya con la pregunta 1 en pantalla y el reto encima. Sin logo."""
-    return scene_q(1, q1).replace(LOGO, f'<div class="hk">{gold(g[0])}</div>', 1)
+    return scene_q(1, q1).replace(LOGO, LOGO + f'<div class="hk">{gold(g[0])}</div>', 1)
 def scene_out(): return f'<div class="f">{LOGO}<div class="mid"><div class="big">¿Cuántas<br><em>has sacado?</em></div><div class="sub">Dímelo en comentarios 👇</div><div class="sub mute" style="margin-top:90px">Más retos cada día en<br><span class="gold" style="font-weight:800;font-size:56px">{URL}</span></div></div></div>'
 
 async def render(htmls, out_dir):
@@ -148,6 +149,7 @@ async def render(htmls, out_dir):
         b = await p.chromium.launch(); pg = await b.new_page(viewport={"width": W, "height": H})
         files = []
         for n, h in enumerate(htmls):
+            h = h.replace(LOGO, BRAND())
             await pg.set_content(f"<html><head><meta charset=utf-8><style>{CSS}</style></head><body>{h}</body></html>")
             await pg.evaluate("document.fonts.ready"); await pg.wait_for_timeout(80)
             f = f"{out_dir}/s{n:02d}.png"; await pg.screenshot(path=f); files.append(f)
@@ -159,7 +161,10 @@ def tts(text, f):
     try:
         import edge_tts
         asyncio.run(edge_tts.Communicate(pron(text), VOZ, rate=os.environ.get("RATE", "+14%"), pitch=os.environ.get("PITCH", "+0Hz")).save(f))
-        if os.path.getsize(f) > 1000: return True
+        if os.path.getsize(f) > 1000:
+            t = f[:-4] + ".trim.mp3"
+            sh("ffmpeg", "-y", "-i", f, "-af", "silenceremove=start_periods=1:start_threshold=-45dB", t); os.replace(t, f)
+            return True
     except Exception as e: print("sin voz:", e)
     return False
 def dur(f):
@@ -167,6 +172,13 @@ def dur(f):
     return float(r.stdout.strip() or 0)
 def silence(f, s): sh("ffmpeg", "-y", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo", "-t", f"{s:.3f}", f)
 def tone(f, freq, s, vol=0.35): sh("ffmpeg", "-y", "-f", "lavfi", "-i", f"sine=frequency={freq}:duration={s}", "-af", f"volume={vol},afade=t=out:st={s*0.4:.3f}:d={s*0.6:.3f},aformat=channel_layouts=stereo:sample_rates=44100", f)
+def intro(audio, work):
+    """Sello sonoro de la marca al segundo 0 (dos notas) y la voz encima, sin silencio inicial."""
+    st = f"{work}/sting.wav"
+    if not os.path.exists(st):
+        tone(f"{work}/n1.wav", 1318, .16, .35); tone(f"{work}/n2.wav", 1976, .32, .35)
+        sh("ffmpeg", "-y", "-i", f"{work}/n1.wav", "-i", f"{work}/n2.wav", "-filter_complex", "[0:a][1:a]concat=n=2:v=0:a=1", st)
+    out = f"{work}/intro.wav"; mix(st, audio, out, 220); return out
 def mix(a, b, out, delay=0):
     sh("ffmpeg", "-y", "-i", a, "-i", b, "-filter_complex", f"[1:a]adelay={delay}|{delay}[v];[0:a][v]amix=inputs=2:duration=longest:normalize=0,aformat=channel_layouts=stereo:sample_rates=44100", out)
 
@@ -198,6 +210,7 @@ def main():
         else:
             a = f"{work}/a{n:02d}.mp3"
             if not tts(text, a): a = a[:-4] + ".wav"; silence(a, max(1.4, len(text) * 0.06))
+            if n == 0: a = intro(a, work)
             if kind == "sol": m = f"{work}/m{n:02d}.wav"; mix(f"{work}/ding.wav", a, m, 250); a = m
             elif kind == "q": m = f"{work}/m{n:02d}.wav"; mix(f"{work}/whoosh.wav", a, m, 120); a = m
             secs = dur(a) + {"hook": 0.1, "q": 0.25, "sol": 0.5, "out": 1.5}[kind]
