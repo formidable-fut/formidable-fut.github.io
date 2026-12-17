@@ -95,9 +95,6 @@ def main():
         sc.append((f'<div class="f"><div class="mid"><div class="k" style="font-size:44px">Lo que respondió Paco…</div><div class="an" style="transform:scale(1.5);width:66%;margin:60px 0">'
                    f'<div style="--b:#ff6b5b">{av(3)}<span class="r">{esc(fallo["r"])}</span><b>✗</b></div></div><div class="big" style="font-size:120px">¿A qué <em>pregunta?</em></div></div></div>',
                    "Mira lo que ha respondido Paco...", None, .08))
-    for k in range(1, 5):
-        sc.append((f(f'<div class="k">Sala</div>' + '<div class="rk">' + "".join(f'<div>{av(i)}<span class="n">{esc(PJ[i][0])}</span></div>' for i in range(k)) + "</div>"),
-                   "@pop", .3 if k < 4 else .6, .02))
     prev = [0] * 4
     for r, ro in enumerate(rondas):
         q = ro["q"]; g = GCOL[q["t"]]

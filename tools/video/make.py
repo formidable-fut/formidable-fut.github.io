@@ -36,12 +36,12 @@ def cname(k): return C[k]["n"] if k in C else k
 def corto(n):  # nombre que se dice en voz alta
     return {"Cristiano Ronaldo": "Cristiano", "Ferenc Puskás": "Puskás"}.get(n, n)
 
-GANCHOS = [  # (texto en pantalla con *oro*, voz) · se ven sobre la pregunta 3 desenfocada
-    ("¿Llegarás *hasta esta?*", "La tercera casi nadie la acierta."),
-    ("Casi nadie *acierta esta*", "Esta carrera solo la saca un futbolero de verdad."),
-    ("Si sabes esta, *eres de los buenos*", "Si llegas a esta, eres de los buenos."),
-    ("¿De quién es *esta carrera?*", "¿Sabrías de quién es esta carrera? Primero, dos más fáciles."),
-    ("La tercera *no perdona*", "La tercera no perdona. Vamos."),
+GANCHOS = [  # (rótulo sobre la pregunta 1 con *oro*, voz) · se empieza ya jugando
+    ("3 preguntas · *la 3ª casi nadie la acierta*", "La tercera casi nadie la acierta. Primera:"),
+    ("Si fallas esta, *deja el fútbol*", "Si fallas esta, deja el fútbol."),
+    ("Aciertas las 3 = *futbolero de verdad*", "Si aciertas las tres, eres futbolero de verdad. Primera:"),
+    ("La 1ª es fácil. *La 3ª…*", "La primera es fácil. La tercera, ya veremos."),
+    ("3 segundos por pregunta. *¿Puedes?*", "Tres segundos por pregunta. Vamos."),
 ]
 
 def carrera(p, maxn=7):
@@ -120,7 +120,7 @@ body{background:radial-gradient(120% 60% at 50% 38%,color-mix(in srgb,var(--g,#e
 .sol small{display:block;font:800 34px I;letter-spacing:.14em;text-transform:uppercase;color:#4fd27a;margin-bottom:12px}.sol b{display:block;font:400 100px/1.05 A}
 .big{font:400 168px/.98 A;text-align:center;text-transform:uppercase}.big em{font-style:normal;color:#e2a704}
 .sub{font:800 52px/1.3 I;text-align:center;margin-top:50px;color:#f3f1eb}.mute{color:#9c998f;font-weight:600;font-size:40px}
-.gold{color:#e2a704}
+.gold{color:#e2a704}.hk{font:400 86px/1.02 A;text-transform:uppercase;text-align:center;padding:0 20px;min-height:140px}.hk em{font-style:normal;color:#e2a704}
 """.replace("BALL", "data:image/svg+xml," + urllib.parse.quote(BALL))
 LOGO = '<div class="logo">FORMIDABLE<i></i><small>FUT</small></div>'
 
@@ -137,10 +137,9 @@ def scene_q(i, q, cd=None, sol=False):
     else: s += f'<div class="cd" style="{"" if cd else "visibility:hidden"}"><b>{cd or 3}</b></div>'
     return f'<style>body{{--g:{GCOL[q["t"]]}}}</style>' + s + "</div></div>"
 def gold(t): return re.sub(r"\*(.+?)\*", r"<em>\1</em>", esc(t))
-def scene_hook(g, q3):
-    """Gancho: la pregunta difícil ya en pantalla, desenfocada, con el reto encima. Sin logo."""
-    return (f'<style>body{{--g:{GCOL[q3["t"]]}}}</style><div class="f" style="padding-top:220px"><div class="mid"><div style="filter:blur(28px);opacity:.8;width:100%">'
-            f'<div class="card">{card(q3)}</div></div><div class="big" style="position:absolute;left:60px;right:60px;top:50%;transform:translateY(-50%);text-shadow:0 8px 40px rgba(0,0,0,.8)">{gold(g[0])}</div></div></div>')
+def scene_hook(g, q1):
+    """Gancho: se empieza ya con la pregunta 1 en pantalla y el reto encima. Sin logo."""
+    return scene_q(1, q1).replace(LOGO, f'<div class="hk">{gold(g[0])}</div>', 1)
 def scene_out(): return f'<div class="f">{LOGO}<div class="mid"><div class="big">¿Cuántas<br><em>has sacado?</em></div><div class="sub">Dímelo en comentarios 👇</div><div class="sub mute" style="margin-top:90px">Más retos cada día en<br><span class="gold" style="font-weight:800;font-size:56px">{URL}</span></div></div></div>'
 
 async def render(htmls, out_dir):
@@ -185,9 +184,9 @@ def main():
     salida = sys.argv[2] if len(sys.argv) > 2 else f"video-{fecha}.mp4"
     elegir_voz(fecha); G, Q = preguntas(fecha)
     work = tempfile.mkdtemp()
-    sc = [("hook", scene_hook(G, Q[2]), G[1], 0.08)]
+    sc = [("hook", scene_hook(G, Q[0]), G[1] + " " + Q[0]["voz"], 0.06)]
     for i, q in enumerate(Q, 1):
-        sc.append(("q", scene_q(i, q), q["voz"], 0.05))
+        if i > 1: sc.append(("q", scene_q(i, q), q["voz"], 0.05))
         for n in (3, 2, 1): sc.append(("cd", scene_q(i, q, cd=n), None, 0.012))
         sc.append(("sol", scene_q(i, q, sol=True), q["voz_sol"], 0.05))
     sc.append(("out", scene_out(), "¿Cuántas has sacado? Dímelo en comentarios. Y tienes más retos cada día en Formidable.fut.", 0.06))
