@@ -44,7 +44,7 @@ def jugar(fecha):
     R = random.Random("multi-" + fecha)
     _, Q = M.preguntas("multi-" + fecha)
     for q in Q:
-        if q["t"] == "trayectoria": q["tr"] = q["tr"][-5:]
+        if q["t"] == "trayectoria": q["tr"] = M.carrera(BYN[q["sol"]], 6)
     pts = [0] * 4; rondas = []
     fallos_paco = R.sample(range(3), 2)  # Paco falla al menos 2
     for r, q in enumerate(Q):

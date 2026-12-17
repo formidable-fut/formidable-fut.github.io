@@ -46,6 +46,14 @@ GANCHOS = [  # (texto en pantalla con *oro*, voz)
     ("Si fallas la primera, *cierra TikTok*", "Si fallas la primera, cierra TikTok."),
 ]
 
+def carrera(p, maxn=7):
+    """Carrera completa; si no cabe, quita primero las etapas más cortas (cesiones), nunca recorta el principio."""
+    tr = [t for k, t in enumerate(p["tr"]) if k == 0 or t[0] != p["tr"][k-1][0]]
+    while len(tr) > maxn:
+        d = [((t[2] or 2026) - (t[1] or 0), k) for k, t in enumerate(tr)]
+        tr.pop(min(d)[1])
+    return tr
+
 def preguntas(fecha):
     R = random.Random("video-" + fecha)
     big = sorted(C, key=lambda k: -sum(1 for p in P if k in p["c"]))[:30]
@@ -63,7 +71,7 @@ def preguntas(fecha):
     q2 = {"t": "mote", "titulo": "El mote", "mote": m[0], "sol": n, "voz": f"¿A quién llamaban «{m[0]}»?", "voz_sol": f"¡Era {corto(n)}!"}
     # 3) Trayectoria (difícil, pero de alguien conocido)
     p = R.choice([p for p in P if 4 <= len(p.get("tr", [])) and 90 <= pv(p)])
-    q3 = {"t": "trayectoria", "titulo": "Trayectoria", "tr": p["tr"][-6:], "sol": p["n"], "voz": "La última. ¿De quién es esta carrera?",
+    q3 = {"t": "trayectoria", "titulo": "Trayectoria", "tr": carrera(p), "sol": p["n"], "voz": "La última. ¿De quién es esta carrera?",
           "voz_sol": ("¡Es " if activo(p) else "¡Era ") + corto(p["n"]) + "!"}
     return R.choice(GANCHOS), [q1, q2, q3]
 
