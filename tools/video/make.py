@@ -36,14 +36,12 @@ def cname(k): return C[k]["n"] if k in C else k
 def corto(n):  # nombre que se dice en voz alta
     return {"Cristiano Ronaldo": "Cristiano", "Ferenc Puskás": "Puskás"}.get(n, n)
 
-GANCHOS = [  # (texto en pantalla con *oro*, voz)
-    ("La tercera *casi nadie* la acierta", "La tercera no la acierta casi nadie. ¿Tú sí?"),
-    ("Si fallas una, *deja el fútbol*", "Tres preguntas. Si fallas una, deja el fútbol."),
-    ("¿Sabes tanto *como dices*?", "A ver si sabes tanto como dices."),
-    ("Esto solo lo saca *un futbolero de verdad*", "Esto solo lo saca un futbolero de verdad."),
-    ("La primera es fácil. *La tercera…*", "La primera es fácil. La tercera... ya veremos."),
-    ("Tu padre acierta las tres. *¿Y tú?*", "Tu padre acierta las tres. ¿Y tú?"),
-    ("Si fallas la primera, *cierra TikTok*", "Si fallas la primera, cierra TikTok."),
+GANCHOS = [  # (texto en pantalla con *oro*, voz) · se ven sobre la pregunta 3 desenfocada
+    ("¿Llegarás *hasta esta?*", "La tercera casi nadie la acierta."),
+    ("Casi nadie *acierta esta*", "Esta carrera solo la saca un futbolero de verdad."),
+    ("Si sabes esta, *eres de los buenos*", "Si llegas a esta, eres de los buenos."),
+    ("¿De quién es *esta carrera?*", "¿Sabrías de quién es esta carrera? Primero, dos más fáciles."),
+    ("La tercera *no perdona*", "La tercera no perdona. Vamos."),
 ]
 
 def carrera(p, maxn=7):
@@ -139,7 +137,10 @@ def scene_q(i, q, cd=None, sol=False):
     else: s += f'<div class="cd" style="{"" if cd else "visibility:hidden"}"><b>{cd or 3}</b></div>'
     return f'<style>body{{--g:{GCOL[q["t"]]}}}</style>' + s + "</div></div>"
 def gold(t): return re.sub(r"\*(.+?)\*", r"<em>\1</em>", esc(t))
-def scene_hook(g): return f'<div class="f">{LOGO}<div class="mid"><div class="big">{gold(g[0])}</div><div class="sub mute">3 preguntas · 3 segundos</div></div></div>'
+def scene_hook(g, q3):
+    """Gancho: la pregunta difícil ya en pantalla, desenfocada, con el reto encima. Sin logo."""
+    return (f'<style>body{{--g:{GCOL[q3["t"]]}}}</style><div class="f" style="padding-top:220px"><div class="mid"><div style="filter:blur(28px);opacity:.8;width:100%">'
+            f'<div class="card">{card(q3)}</div></div><div class="big" style="position:absolute;left:60px;right:60px;top:50%;transform:translateY(-50%);text-shadow:0 8px 40px rgba(0,0,0,.8)">{gold(g[0])}</div></div></div>')
 def scene_out(): return f'<div class="f">{LOGO}<div class="mid"><div class="big">¿Cuántas<br><em>has sacado?</em></div><div class="sub">Dímelo en comentarios 👇</div><div class="sub mute" style="margin-top:90px">Más retos cada día en<br><span class="gold" style="font-weight:800;font-size:56px">{URL}</span></div></div></div>'
 
 async def render(htmls, out_dir):
@@ -184,7 +185,7 @@ def main():
     salida = sys.argv[2] if len(sys.argv) > 2 else f"video-{fecha}.mp4"
     elegir_voz(fecha); G, Q = preguntas(fecha)
     work = tempfile.mkdtemp()
-    sc = [("hook", scene_hook(G), G[1], 0.08)]
+    sc = [("hook", scene_hook(G, Q[2]), G[1], 0.08)]
     for i, q in enumerate(Q, 1):
         sc.append(("q", scene_q(i, q), q["voz"], 0.05))
         for n in (3, 2, 1): sc.append(("cd", scene_q(i, q, cd=n), None, 0.012))
@@ -200,7 +201,7 @@ def main():
             if not tts(text, a): a = a[:-4] + ".wav"; silence(a, max(1.4, len(text) * 0.06))
             if kind == "sol": m = f"{work}/m{n:02d}.wav"; mix(f"{work}/ding.wav", a, m, 250); a = m
             elif kind == "q": m = f"{work}/m{n:02d}.wav"; mix(f"{work}/whoosh.wav", a, m, 120); a = m
-            secs = dur(a) + {"hook": 0.25, "q": 0.25, "sol": 0.5, "out": 1.5}[kind]
+            secs = dur(a) + {"hook": 0.1, "q": 0.25, "sol": 0.5, "out": 1.5}[kind]
         seg = f"{work}/v{n:02d}.mp4"; segment(png, a, secs, seg, pop); segs.append(seg)
     with open(f"{work}/list.txt", "w") as fh: fh.writelines(f"file '{s}'\n" for s in segs)
     sh("ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", f"{work}/list.txt", "-c", "copy", "-movflags", "+faststart", salida)

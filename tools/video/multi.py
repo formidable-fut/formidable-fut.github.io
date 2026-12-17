@@ -26,6 +26,12 @@ CSS = M.CSS + """
 def av(i, q=False):
     n, c = PJ[i][0], PJ[i][1]; return f'<span class="av" style="background:{c}">{"?" if q else n[0]}</span>'
 
+TOP = sorted(P, key=lambda p: -pv(p))[:40]
+def absurdo(q, R):
+    """Paco: una estrella que no pega ni con cola (otra época u otra liga)."""
+    ks = {q["a"], q["b"]} if q["t"] == "conexion" else {t[0] for t in q.get("tr", []) if t[0] != "+"}
+    c = [p["n"] for p in TOP if p["n"] != q["sol"] and not (ks & set(p["c"]))]
+    return R.choice(c)
 def wrong(q, R):
     """Fallo creíble y de alguien conocido."""
     if q["t"] == "conexion":
@@ -52,7 +58,7 @@ def jugar(fecha):
         for i, (n, _, acc, vel, _) in enumerate(PJ):
             ok = (r not in fallos_paco and R.random() < .5) if i == 3 else R.random() < acc + (0.15 if r == 0 else -0.1 * r)
             t = round(R.uniform(*vel), 1)
-            res.append({"i": i, "ok": ok, "t": t, "r": right(q, R) if ok else wrong(q, R), "p": (100 + int((10 - t) * 10)) if ok else 0})
+            res.append({"i": i, "ok": ok, "t": t, "r": right(q, R) if ok else (absurdo(q, R) if i == 3 else wrong(q, R)), "p": (100 + int((10 - t) * 10)) if ok else 0})
         for x in res: pts[x["i"]] += x["p"]
         rondas.append({"q": q, "res": sorted(res, key=lambda x: x["t"]), "pts": pts[:]})
     if pts[3] != min(pts):  # Paco siempre acaba último
@@ -83,9 +89,12 @@ def main():
     M.elegir_voz(fecha, 3); R, rondas = jugar(fecha)
     code = "".join(R.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(6))
     sc = []  # (html, voz | sonido, segundos fijos, pop)
-    avs = "".join(av(i, i == 3) for i in range(4))
-    sc.append((f(f'<div style="display:flex;gap:22px;margin-bottom:60px;transform:scale(2)">{avs}</div><div class="big" style="margin-top:60px">4 amigos.<br>3 rondas.<br><em>Uno queda retratado.</em></div>'),
-               "Cuatro amigos. Uno va a quedar retratado.", None, .08))
+    # Gancho: el fallo más gracioso de Paco, sin logo
+    fallo = next((x for ro in rondas[::-1] for x in ro["res"] if x["i"] == 3 and not x["ok"]), None)
+    if fallo:
+        sc.append((f'<div class="f"><div class="mid"><div class="k" style="font-size:44px">Lo que respondió Paco…</div><div class="an" style="transform:scale(1.5);width:66%;margin:60px 0">'
+                   f'<div style="--b:#ff6b5b">{av(3)}<span class="r">{esc(fallo["r"])}</span><b>✗</b></div></div><div class="big" style="font-size:120px">¿A qué <em>pregunta?</em></div></div></div>',
+                   "Mira lo que ha respondido Paco...", None, .08))
     for k in range(1, 5):
         sc.append((f(f'<div class="k">Sala</div>' + '<div class="rk">' + "".join(f'<div>{av(i)}<span class="n">{esc(PJ[i][0])}</span></div>' for i in range(k)) + "</div>"),
                    "@pop", .3 if k < 4 else .6, .02))
@@ -115,7 +124,7 @@ def main():
         else:
             audio = f"{work}/a{n:02d}.mp3"
             if not M.tts(a, audio): audio = audio[:-4] + ".wav"; M.silence(audio, max(1.4, len(a) * .06))
-            secs = M.dur(audio) + (1.2 if n == len(sc) - 1 else .15)
+            secs = M.dur(audio) + (1.2 if n == len(sc) - 1 else .1 if n == 0 else .15)
         seg = f"{work}/v{n:03d}.mp4"; M.segment(png, audio, secs, seg, pop); segs.append(seg)
     with open(f"{work}/l.txt", "w") as fh: fh.writelines(f"file '{s}'\n" for s in segs)
     M.sh("ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", f"{work}/l.txt", "-c", "copy", "-movflags", "+faststart", salida)
