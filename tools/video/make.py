@@ -165,7 +165,7 @@ def tts(text, f):
         asyncio.run(edge_tts.Communicate(pron(text), VOZ, rate=os.environ.get("RATE", "+14%"), pitch=os.environ.get("PITCH", "+0Hz")).save(f))
         if os.path.getsize(f) > 1000:
             t = f[:-4] + ".trim.mp3"
-            sh("ffmpeg", "-y", "-i", f, "-af", "silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,apad=pad_dur=0.2", t); os.replace(t, f)
+            sh("ffmpeg", "-y", "-i", f, "-af", "silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,apad=pad_dur=0.12", t); os.replace(t, f)
             return True
     except Exception as e: print("sin voz:", e)
     return False
