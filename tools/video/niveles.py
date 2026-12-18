@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import make as M
 from make import esc, GCOL, pv, P, C, BYN, MOTES, cname, card, gold, LOGO
 
-NIV = [("Fácil", "#4fd27a", 3), ("Normal", "#3b82f6", 3), ("Difícil", "#e2a704", 2), ("Experto", "#f28c1b", 2), ("Leyenda", "#ff4d4d", 1)]
+NIV = [("Fácil", "#4fd27a", 4), ("Normal", "#3b82f6", 4), ("Difícil", "#e2a704", 4), ("Experto", "#f28c1b", 5), ("Leyenda", "#ff4d4d", 5)]  # sube la dificultad, no la prisa
 NUM = ["uno", "dos", "tres", "cuatro", "cinco"]
 CSS = M.CSS + """
 .steps{display:flex;gap:12px;width:100%;margin-bottom:34px}
@@ -44,35 +44,38 @@ def esc_q(k, q, rest=None, total=None, sol=False, blur=False):
     return f'<style>body{{--g:{c}}}</style><div class="f" style="--c:{c}">{LOGO}<div class="mid">{body}</div></div>'
 def esc_nivel(k):
     n, c, s = NIV[k]
-    return f'<style>body{{--g:{c}}}</style><div class="f" style="--c:{c}">{LOGO}<div class="mid">{steps(k)}<div class="lv">Nivel {k+1}<small>{esc(n)}</small></div><div class="sec"><b>{s}</b> segundo{"s" if s > 1 else ""}</div></div></div>'
+    return f'<style>body{{--g:{c}}}</style><div class="f" style="--c:{c}">{LOGO}<div class="mid">{steps(k)}<div class="lv">Nivel {k+1}<small>{esc(n)}</small></div><div class="sec"><b>{s}</b> segundos</div></div></div>'
 
 def main():
     fecha = sys.argv[1] if len(sys.argv) > 1 else datetime.date.today().isoformat()
     salida = sys.argv[2] if len(sys.argv) > 2 else f"niveles-{fecha}.mp4"
     M.SERIE = "¿Hasta qué nivel llegas?"; M.elegir_voz(fecha, 2); Q = preguntas(fecha)
-    os.environ.setdefault("RATE", "+18%")
+    os.environ.setdefault("RATE", "+4%")
     R = random.Random("niveles-voz-" + fecha)
     sc = []  # (html, voz | @sonido, segundos, pop)
     # 0) Gancho: el nivel 5 primero (pregunta tapada) → curiosidad por llegar hasta ahí
-    sc.append((esc_q(4, Q[4], blur=True).replace('<div class="mid">', '<div class="mid"><div class="lv" style="font-size:120px;margin-bottom:30px">Nivel 5 =<br> <span style="color:#f3f1eb">1 segundo</span></div>', 1),
-               R.choice(["Nivel cinco: un segundo. ¿Llegas?", "Un segundo en el nivel cinco. ¿Llegas?"]), None, .06))
-    reacc = [["Fácil.", "Calentando."], ["¡Bien!", "Seguimos."], ["¡Uf!", "Ojo."], ["¡Madre mía!", "Durísima."], ["Si la sacaste, eres una leyenda.", "Leyenda total si la sacaste."]]
+    sc.append((esc_q(4, Q[4], blur=True).replace('<div class="mid">', '<div class="mid"><div class="lv" style="font-size:120px;margin-bottom:30px">El nivel 5<br><span style="color:#f3f1eb">es para leyendas</span></div>', 1),
+               R.choice(["Cinco niveles. El último, solo para leyendas. ¿Hasta dónde llegas?", "Cinco niveles. Cada uno más difícil. ¿Hasta dónde llegas tú?"]), None, .06))
+    reacc = [["¿La tenías?", "Fácil, ¿no?"], ["¿Bien?", "Vamos, que seguimos."], ["¿Cuántos la habéis sacado?", "Esta ya cuesta."], ["Esta era durilla.", "Si la sacaste, chapó."], ["Si la sacaste, eres una leyenda.", "Leyenda total si la tenías."]]
     for k, q in enumerate(Q):
         n, c, s = NIV[k]
-        intro = f"Nivel {NUM[k]}." + (f" {['Tres', 'Tres', 'Dos', 'Dos', 'Un'][k]} segundo{'s' if s > 1 else ''}." if k in (2, 4) else "")
+        intro = R.choice([["Nivel uno, para calentar.", "Empezamos suave. Nivel uno."], ["Nivel dos. Esta la sabe todo el mundo... ¿o no?", "Nivel dos."],
+                           ["Nivel tres. Aquí empieza lo bueno.", "Nivel tres. Ojo con esta."], ["Nivel cuatro. Solo para expertos.", "Nivel cuatro. Ya no es tan fácil, ¿eh?"],
+                           ["Nivel cinco. El de las leyendas.", "Último nivel. Si sacas esta, eres una leyenda."]][k])
         sc.append((esc_nivel(k), intro, None, .1))
-        sc.append((esc_q(k, q, s, s), q["voz"] if k < 2 else "¡Ya!", None, .04))
+        sc.append((esc_q(k, q, s, s), q["voz"] if q["t"] != "conexion" else f"¿Quién ha jugado en el {q['voz'][:-1].replace(' y ', ' y en el ', 1)}?", None, .04))
         tot = s * 4
         for f in range(tot, 0, -1):
             sc.append((esc_q(k, q, f / 4, s), f"@t{k}" if f % 4 == 0 else "@sil", .25, 0))
-        sc.append((esc_q(k, q, sol=True), f"¡{M.corto(q['sol'])}!" + (" " + R.choice(reacc[k]) if k == 4 else ""), None, .06))
+        sc.append((esc_q(k, q, 0, s), "@sil4", .45, 0))  # un instante de suspense antes de la respuesta
+        sc.append((esc_q(k, q, sol=True), f"¡{M.corto(q['sol'])}! " + R.choice(reacc[k]), None, .06))
     fin = (f'<div class="f">{LOGO}<div class="mid">{steps(5, 5)}<div class="big">¿En qué nivel<br><em>caíste?</em></div><div class="sub">Comenta tu nivel 👇</div>'
            f'<div class="sub mute" style="margin-top:80px">Más de 20 juegos y un reto cada día<br><span class="gold" style="font-weight:800;font-size:56px">{M.URL}</span><br>Juega solo o reta a tus amigos</div></div></div>')
-    sc.append((fin, "¿En qué nivel caíste? Comenta. Y reta a tus amigos en Formidable.fut.", None, .06))
+    sc.append((fin, "¿Hasta qué nivel has llegado? Dímelo en comentarios. Y si quieres picar a tus amigos, retadles en Formidable.fut.", None, .06))
     M.CSS = CSS
     work = tempfile.mkdtemp(); pngs = asyncio.run(M.render([h for h, *_ in sc], work))
     for k in range(5): M.tone(f"{work}/t{k}.wav", 900 + 180 * k, .09, .45)  # el tic sube de tono con cada nivel
-    M.silence(f"{work}/sil.wav", .1); M.tone(f"{work}/ding.wav", 1046, .5, .35); M.tone(f"{work}/wh.wav", 300, .3, .3)
+    M.silence(f"{work}/sil.wav", .1); M.silence(f"{work}/sil4.wav", .45); M.tone(f"{work}/ding.wav", 1046, .5, .35); M.tone(f"{work}/wh.wav", 300, .3, .3)
     items = []
     for n, ((h, a, secs, pop), png) in enumerate(zip(sc, pngs)):
         if a.startswith("@"): audio = f"{work}/{a[1:]}.wav"
@@ -80,9 +83,9 @@ def main():
             audio = f"{work}/a{n:03d}.mp3"
             if not M.tts(a, audio): audio = audio[:-4] + ".wav"; M.silence(audio, max(.8, len(a) * .055))
             if n == 0: audio = M.intro(audio, work)
-            elif "Nivel" in a: m = f"{work}/m{n:03d}.wav"; M.mix(f"{work}/wh.wav", audio, m, 80); audio = m
+            elif "ivel" in a and not a.startswith("¡"): m = f"{work}/m{n:03d}.wav"; M.mix(f"{work}/wh.wav", audio, m, 80); audio = m
             elif a.startswith("¡") and "Ya" not in a: m = f"{work}/m{n:03d}.wav"; M.mix(f"{work}/ding.wav", audio, m, 150); audio = m
-            secs = M.dur(audio) + (1.2 if n == len(sc) - 1 else .05)
+            secs = M.dur(audio) + (1.8 if n == len(sc) - 1 else 1.0 if "¡" in a and "Nivel" not in a else .45)
         items.append((png, audio, secs, pop))
     M.build(items, salida, work)
     json.dump(Q, open(salida[:-4] + ".json", "w"), ensure_ascii=False, indent=1)
