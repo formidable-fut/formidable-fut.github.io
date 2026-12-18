@@ -2248,7 +2248,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.25-j";
+const APP_V="05.25-k";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
@@ -3361,7 +3361,7 @@ const BALL_SKIN = () => `<div class="bl-mv"><i class="bl-tex"></i>
 const packHtml = (cls="") => `<div class="pk bl ${cls}" tabindex="0" role="button" aria-label="${L("Abrir balón","Open ball")}"><div class="pk-in"><i class="bl-core"></i><div class="bl-h bl-top"><div class="bl-sk">${BALL_SKIN()}</div></div><div class="bl-h bl-bot"><div class="bl-sk">${BALL_SKIN()}</div></div><i class="bl-seam"></i></div><i class="bl-shadow"></i></div>`;
 
 function albSparks(host, r){
-  if(RM()) return; const n=Math.round(({god:26,leyenda:20,oro:18,ultra:16,ent:14}[r]||10)*(LITE()?.5:1)), f=document.createDocumentFragment();
+  if(RM()||LITE()) return; const n={god:26,leyenda:20,oro:18,ultra:16,ent:14}[r]||10, f=document.createDocumentFragment();
   for(let k=0;k<n;k++){ const s=document.createElement("i"), a=Math.random()*Math.PI*2, d=120+Math.random()*190;
     s.className="sp sp-"+r; s.style.setProperty("--dx",(Math.cos(a)*d).toFixed(0)+"px"); s.style.setProperty("--dy",(Math.sin(a)*d).toFixed(0)+"px");
     s.style.setProperty("--s",(.5+Math.random()*1.1).toFixed(2)); s.style.animationDelay=(Math.random()*120)+"ms"; f.appendChild(s); }

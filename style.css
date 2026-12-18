@@ -2091,4 +2091,5 @@ html.lite .ac.sm .ac-in{transform-style:flat!important}
 html.lite .ac.sm :is(.ac-holo,.ac-fo,.ac-fo2,.ac-gl,.ac-sd){display:none!important}
 html.lite .pko-rays{width:110vmax!important;height:110vmax!important;margin:-55vmax 0 0 -55vmax!important}
 html.lite :is(.sh-bg,.sumz){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-html.lite .pko-bloom i:nth-child(n+9){display:none}
+html.lite .pko-bloom{display:none!important}
+html.lite .pko-burst{will-change:auto}
