@@ -1,0 +1,65 @@
+# Genera la versión web pública (GitHub Pages) con CSP estricta: sin scripts en línea.
+# Uso: python3 src/build.py [SALIDA]   (por defecto, la raíz del repo, que es lo que sirve GitHub Pages)
+# data.json NO sale de aquí: lo mantiene el workflow semanal de datos en la carpeta de salida.
+import re, shutil, os, sys, json, hashlib
+SRC = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(SRC, '..'))
+os.chdir(SRC)
+sh=open('shell.html').read(); js=open('app.js').read()
+os.makedirs(OUT, exist_ok=True)
+theme=re.search(r'<script>(\(function\(\)\{var t=null.*?)</script>', sh).group(1)
+css=sh[sh.index('<style>')+7:sh.index('</style>')]
+body=sh[sh.index('<body>'):sh.index('<script>', sh.index('<body>'))]
+open(OUT+'/theme.js','w').write(theme+"\n")
+open(OUT+'/style.css','w').write(open('fonts/fonts.css').read()+'\n'+css)
+shutil.rmtree(OUT+'/fonts',ignore_errors=True); shutil.copytree('fonts',OUT+'/fonts',ignore=shutil.ignore_patterns('*.css'))
+assert '/*ALBUM*/' in js
+open(OUT+'/app.js','w').write(js.replace('/*ALBUM*/',open('album.js').read(),1))
+if not os.path.exists(OUT+'/data.json'): sys.exit('falta data.json en '+OUT)
+# ---- álbum: album.txt -> <salida>/album.json (+ dibujos de album/) ----
+def album_build():
+    teams=[]; cur=None; IMG=('.webp','.png','.jpg','.jpeg','.svg')
+    def img(base):
+        for e in IMG:
+            if os.path.exists(base+e): return base+e
+        return None
+    for ln,raw in enumerate(open('album.txt',encoding='utf8'),1):
+        l=raw.strip()
+        if not l or l.startswith('#'): continue
+        f=[x.strip() for x in l.lstrip('@').split('|')]
+        if l.startswith('@'):
+            if len(f)<4: raise SystemExit(f'album.txt línea {ln}: equipo incompleto')
+            tid=f[0]
+            if not re.fullmatch(r'[a-z0-9-]+',tid): raise SystemExit(f'album.txt línea {ln}: id "{tid}" solo minúsculas, números y guiones')
+            cur={'id':tid,'n':f[1],'c1':f[2],'c2':f[3],'crest':img(f'album/{tid}/escudo'),'nocrest':len(f)>4 and 'sin' in f[4].lower(),'cards':[]}; teams.append(cur); continue
+        if cur is None or len(f)<4: raise SystemExit(f'album.txt línea {ln}: carta sin equipo o incompleta')
+        no=int(f[0]); r=f[3].lower()
+        if r not in ('base','rara','ent','ultra','oro','leyenda'): raise SystemExit(f'album.txt línea {ln}: rareza "{f[3]}" (usa base, rara, ent, ultra, oro o leyenda)')
+        if any(c['no']==no for c in cur['cards']): raise SystemExit(f'album.txt línea {ln}: número {no} repetido en {cur["id"]}')
+        cur['cards'].append({'no':no,'n':f[1],'pos':f[2].upper(),'r':r,'img':img(f'album/{cur["id"]}/{no:02d}')})
+    for t in teams: t['cards'].sort(key=lambda c:c['no'])
+    json.dump({'teams':teams},open(OUT+'/album.json','w',encoding='utf8'),ensure_ascii=False,separators=(',',':'))
+    if os.path.exists(OUT+'/album'): shutil.rmtree(OUT+'/album')
+    shutil.copytree('album',OUT+'/album',ignore=shutil.ignore_patterns('.keep'))
+    return sum(len(t['cards'])+(0 if t['nocrest'] else 1) for t in teams)
+print('álbum:', album_build(), 'cartas de equipos')
+shutil.copy('vendor/mqtt.min.js',OUT+'/mqtt.min.js')
+if os.path.exists(OUT+'/peerjs.min.js'): os.remove(OUT+'/peerjs.min.js')
+csp=("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+     "font-src 'self'; img-src 'self' data:; "
+     "connect-src 'self' wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 wss://test.mosquitto.org:8081; "
+     "base-uri 'none'; form-action 'none'; object-src 'none'")
+head=sh[:sh.index('<script>')]
+head=head.replace('<meta charset="utf-8">','<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="'+csp+'">\n<meta name="referrer" content="no-referrer">',1)
+html=head+'<script src="theme.js"></script>\n<link rel="stylesheet" href="style.css">\n</head>\n'+body+'<script src="mqtt.min.js"></script>\n<script src="app.js"></script>\n</body>\n</html>\n'
+html=html.replace('</head>\n</head>','</head>')
+h=lambda f: hashlib.sha1(open(OUT+'/'+f,'rb').read()).hexdigest()[:8]
+for f in ['app.js','style.css','theme.js','mqtt.min.js']:
+    html=html.replace('"'+f+'"','"'+f+'?v='+h(f)+'"')
+open(OUT+'/index.html','w').write(html)
+open(OUT+'/.nojekyll','w').write('')
+for f in os.listdir('pwa'):
+    if f!='sw.js': shutil.copy('pwa/'+f,OUT+'/'+f)
+import re as _re; open(OUT+'/version.json','w').write('{"v":"%s"}' % _re.search(r'const APP_V="([^"]+)"', open('app.js',encoding='utf8').read()).group(1))
+open(OUT+'/sw.js','w').write(open('pwa/sw.js').read().replace('__V__',hashlib.sha1((h('app.js')+h('style.css')+h('data.json')+h('album.json')).encode()).hexdigest()[:8]))
+print('ok →', OUT)
