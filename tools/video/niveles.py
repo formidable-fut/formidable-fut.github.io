@@ -27,11 +27,11 @@ def preguntas(fecha):
             if lo <= len(com) <= hi and pv(com[0]) >= mp:
                 return {"t": "conexion", "titulo": "Conexión", "a": a, "b": b, "sol": com[0]["n"], "voz": f"{cname(a)} y {cname(b)}."}
     def tra(lo, hi):
-        p = R.choice([p for p in P if len(p.get("tr", [])) >= 4 and lo <= pv(p) <= hi])
+        p = R.choice([p for p in P if len(p.get("tr", [])) >= 5 and lo <= pv(p) <= hi])
         return {"t": "trayectoria", "titulo": "Trayectoria", "tr": M.carrera(p, 6), "sol": p["n"], "voz": "¿De quién es esta carrera?"}
     m = R.choice([m for m in MOTES if m[0] in M.MOTES_VIDEO and any(n in BYN for n in m[2])]); n = next(n for n in m[2] if n in BYN)
     return [con(big[:20], 3, 99, 97), {"t": "mote", "titulo": "El mote", "mote": m[0], "sol": n, "voz": f"¿Quién era «{m[0]}»?"},
-            con(big[:45], 1, 3, 82), tra(80, 90)]
+            con(big[:45], 1, 3, 90), tra(90, 96)]  # difíciles, pero de gente conocida
 
 def steps(k, done=None):
     done = k if done is None else done
@@ -68,9 +68,9 @@ def main():
             sc.append((esc_q(k, q, f / 4, s), f"@t{k}" if f % 4 == 0 else "@sil", .25, 0))
         sc.append((esc_q(k, q, 0, s), "@sil4", .25, 0))  # un instante de suspense antes de la respuesta
         sc.append((esc_q(k, q, sol=True), f"¡{M.corto(q['sol'])}! " + R.choice(reacc[k]), None, .06))
-    fin = (f'<div class="f">{LOGO}<div class="mid">{steps(4, 4)}<div class="big">¿En qué nivel<br><em>caíste?</em></div><div class="sub">Comenta tu nivel 👇</div>'
+    fin = (f'<div class="f">{LOGO}<div class="mid">{steps(4, 4)}<div class="big">¿Hasta qué nivel<br><em>llegaste?</em></div><div class="sub">Comenta tu nivel 👇</div>'
            f'<div class="sub mute" style="margin-top:80px">Más de 20 juegos y un reto cada día<br><span class="gold" style="font-weight:800;font-size:56px">{M.URL}</span><br>Juega solo o reta a tus amigos</div></div></div>')
-    sc.append((fin, "¿Hasta qué nivel has llegado? Dímelo en comentarios. Y si quieres picar a tus amigos, retadles en Formidable.fut.", None, .06))
+    sc.append((fin, "¿Hasta qué nivel llegaste? Comenta. Y reta a tus amigos en Formidable.fut.", None, .06))
     M.CSS = CSS
     work = tempfile.mkdtemp(); pngs = asyncio.run(M.render([h for h, *_ in sc], work))
     for k in range(4): M.tone(f"{work}/t{k}.wav", 900 + 180 * k, .09, .45)  # el tic sube de tono con cada nivel
@@ -83,7 +83,7 @@ def main():
             if not M.tts(a, audio): audio = audio[:-4] + ".wav"; M.silence(audio, max(.8, len(a) * .055))
             if n == 0: audio = M.intro(audio, work)
             elif a.startswith("¡") and "Ya" not in a: m = f"{work}/m{n:03d}.wav"; M.mix(f"{work}/ding.wav", audio, m, 150); audio = m
-            secs = M.dur(audio) + (1.6 if n == len(sc) - 1 else .5 if a.startswith("¡") else .1)
+            secs = M.dur(audio) + (.6 if n == len(sc) - 1 else .5 if a.startswith("¡") else .1)
         items.append((png, audio, secs, pop))
     M.build(items, salida, work)
     json.dump(Q, open(salida[:-4] + ".json", "w"), ensure_ascii=False, indent=1)

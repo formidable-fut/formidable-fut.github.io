@@ -28,9 +28,11 @@ def mote(R, conocido):
 def partida(fecha):
     R = random.Random("coment-" + fecha); modo = datetime.date.fromisoformat(fecha).toordinal() % 3
     big = sorted(C, key=lambda k: -sum(1 for p in P if k in p["c"]))[:40]
-    if modo == 0: return [conexion(R, big[:25], 3, 99, 95), conexion(R, big[:25], 3, 99, 95), conexion(R, big, 1, 3, 75)]
-    if modo == 1: return [trayectoria(R, 97, 999), trayectoria(R, 93, 999), trayectoria(R, 76, 86)]
-    return [mote(R, True), mote(R, True), mote(R, False)]
+    if modo == 0: return [conexion(R, big[:25], 3, 99, 95), conexion(R, big[:25], 3, 99, 95), conexion(R, big, 1, 3, 90)]
+    if modo == 1: return [trayectoria(R, 97, 999), trayectoria(R, 93, 999), trayectoria(R, 90, 96)]
+    ms = []
+    while len({m["mote"] for m in ms}) < 3: ms = [mote(R, True) for _ in range(3)]
+    return ms
 
 def pantalla(i, q, texto="", caret=True, ok=False, dots=0, hk=None):
     inp = f'<div class="inp" style="--b:{"#4fd27a" if ok else "#28292d"}">' + (esc(texto) if texto else ('<span class="ph">' + ("pensando" + "." * dots if dots else "Escribe un jugador…") + "</span>")) + ('<i></i>' if caret and not ok else "") + ('<b>✓</b>' if ok else "") + "</div>"
@@ -82,7 +84,7 @@ def main():
             audio = f"{work}/a{n}.mp3"
             if not M.tts(a, audio): audio = audio[:-4] + ".wav"; M.silence(audio, max(1.0, len(a) * .06))
             if n == 0: audio = M.intro(audio, work)
-            secs = M.dur(audio) + (1.4 if n == len(sc) - 1 else .25)
+            secs = M.dur(audio) + (.6 if n == len(sc) - 1 else .25)
         segs.append((png, audio, secs, pop))
     M.build(segs, salida, work)
     json.dump({"preguntas": Q, "todas": Q[2]["todas"]}, open(salida[:-4] + ".json", "w"), ensure_ascii=False, indent=1)
