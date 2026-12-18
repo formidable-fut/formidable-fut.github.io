@@ -1,4 +1,5 @@
 {
+{ const ua=navigator.userAgent; if(/Android/i.test(ua) || (/Linux/i.test(ua) && navigator.maxTouchPoints>0) || (navigator.deviceMemory && navigator.deviceMemory<=4)) document.documentElement.classList.add("lite"); }
 /* ===== Configuración de fotos / API =====
    Cada jugador tiene el campo "foto" (null por ahora).
    - FOTOS_LOCALES: archivos subidos junto a la web, p.ej. { "Lionel Messi": "fotos/messi.png" }
@@ -2247,7 +2248,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.25-i";
+const APP_V="05.25-j";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */

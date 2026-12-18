@@ -2085,3 +2085,10 @@ a.btn{display:inline-grid;place-items:center;text-decoration:none}
 .alslots i:nth-child(odd){transform:translateY(3px)}
 :root[data-theme=dark] .alhome{box-shadow:0 0 0 1px rgba(255,255,255,.1) inset}
 @media(prefers-reduced-motion:reduce){.pko-arw{animation:none}}
+/* Modo ligero (Android y equipos con poca memoria): menos capas de GPU para que no desaparezcan cartas al desplazar ni se atasque la apertura de balones */
+html.lite .ac.sm,html.lite .ac.sm *{will-change:auto!important}
+html.lite .ac.sm .ac-in{transform-style:flat!important}
+html.lite .ac.sm :is(.ac-holo,.ac-fo,.ac-fo2,.ac-gl,.ac-sd){display:none!important}
+html.lite .pko-rays{width:110vmax!important;height:110vmax!important;margin:-55vmax 0 0 -55vmax!important}
+html.lite :is(.sh-bg,.sumz){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.lite .pko-bloom i:nth-child(n+9){display:none}
