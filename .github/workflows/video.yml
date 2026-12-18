@@ -40,6 +40,7 @@ jobs:
           [ -n "${{ github.event.inputs.voz }}" ] && export VOZ="${{ github.event.inputs.voz }}"; python3 tools/video/make.py "$F" "formidable-$F.mp4"
           python3 tools/video/multi.py "$F" "amigos-$F.mp4"
           python3 tools/video/comentarios.py "$F" "comentarios-$F.mp4"
+          python3 tools/video/niveles.py "$F" "niveles-$F.mp4"
       - name: Subir a Releases
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
@@ -52,5 +53,5 @@ jobs:
           print("Soluciones 3 preguntas: " + " · ".join(q["titulo"] + ": " + q["sol"] for q in d["preguntas"]))
           print("Comentario fijado (formato 2): " + " / ".join(c["todas"]))
           PY
-          gh release create "$T" "formidable-$F.mp4" "amigos-$F.mp4" "comentarios-$F.mp4" "formidable-$F-portada.png" --title "Vídeo $F" --notes-file notas.txt --prerelease
+          gh release create "$T" "formidable-$F.mp4" "amigos-$F.mp4" "comentarios-$F.mp4" "niveles-$F.mp4" "formidable-$F-portada.png" --title "Vídeo $F" --notes-file notas.txt --prerelease
           [ -f voces.mp3 ] && gh release upload "$T" voces.mp3 voces.txt --clobber || true
