@@ -2255,7 +2255,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.25-q";
+const APP_V="05.25-r";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
@@ -2996,7 +2996,7 @@ const rxTxt = k => RX[k][LANG==="en"?1:0];
 const cleanMsg = (t, max=CHAT_MAX) => String(t||"").replace(/[\u0000-\u001f\u007f-\u009f\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g," ").replace(/\s+/g," ").trim().slice(0,max);
 const CHAT_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h14a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-7.5L7 20.5V17H5a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 9h8M8 12.5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const MUTE_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-let CHB=null, CHT=null, chLast=0, rxT={};
+let CHB=null, CHT=null, chVH=0, chLast=0, rxT={};
 const chatOpen = () => !!(CHT&&CHT.isConnected);
 /* anfitrión: valida y reenvía a todos */
 function onlChatIn(i, m){
@@ -3033,7 +3033,7 @@ function rxShow(i, k){
 /* mensajes recién llegados: burbujas translúcidas arriba a la derecha (abajo las taparía el teclado); no recogen toques, máximo 3 a la vez */
 function chatPop(i, html, ms){
   let b=document.getElementById("chpop"); if(!b){ b=document.createElement("div"); b.id="chpop"; b.dataset.noi18n=""; document.body.appendChild(b); }
-  const d=document.createElement("div"); d.innerHTML=`<b>${i===ONL.me?L("Tú","You"):esc(ONL.players[i].n)}</b><span>${html}</span>`; b.appendChild(d); while(b.children.length>3) b.firstChild.remove();
+  const d=document.createElement("div"); d.innerHTML=`<b>${i===ONL.me?L("Tú","You"):esc(ONL.players[i].n)}</b><span>${html}</span>`; b.appendChild(d); while(b.children.length>(chatOpen()?1:3)) b.firstChild.remove();
   chatVV(); setTimeout(()=>{ d.classList.add("out"); setTimeout(()=>{ d.remove(); if(!b.children.length) b.remove(); }, 250); }, ms);
 }
 const popOff = () => { const b=document.getElementById("chpop"); if(b) b.remove(); };
@@ -3082,7 +3082,7 @@ function chatShow(){
 function chatClose(){ if(CHT){ CHT.remove(); CHT=null; } chatSync(); }
 function chatMuted(){ if(!chatOpen()) return; const m=!!ONL.imMuted, i=CHT.querySelector("input"); CHT.classList.toggle("muted",m); i.disabled=m; i.placeholder=m?L("El anfitrión te ha silenciado","The host has muted you"):L("Escribe un mensaje…","Type a message…"); }
 /* con el teclado abierto, el panel se apoya justo encima */
-function chatVV(){ const v=window.visualViewport; if(!v) return; const pb=document.getElementById("chpop"); if(pb) pb.style.setProperty("--vt", Math.max(0,v.offsetTop)+"px"); if(!chatOpen()) return; const kb=Math.max(0, innerHeight-v.height-v.offsetTop); CHT.style.setProperty("--kb", kb+"px"); CHT.style.setProperty("--ch", Math.round(Math.min(innerHeight*.45, v.height*.85))+"px"); }
+function chatVV(){ const v=window.visualViewport; if(!v) return; const pb=document.getElementById("chpop"); if(pb) pb.style.setProperty("--vt", Math.max(0,v.offsetTop)+"px"); if(!chatOpen()) return; const kb=Math.max(0, innerHeight-v.height-v.offsetTop); CHT.style.setProperty("--kb", kb+"px"); CHT.style.setProperty("--ch", Math.round(Math.min(innerHeight*.45, Math.max(220, v.height-132)))+"px"); const ol=CHT.querySelector(".cht-l"); if(ol&&chVH!==v.height){ chVH=v.height; ol.scrollTop=ol.scrollHeight; } }
 if(window.visualViewport) ["resize","scroll"].forEach(k=>visualViewport.addEventListener(k, chatVV));
 /* repinta la pantalla sin tocar el buscador en uso, para que no se cierre el teclado cuando juega otro */
 function softRender(html, key){
