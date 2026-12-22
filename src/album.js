@@ -170,12 +170,14 @@ function albRoll(){
 /* reacción para el chat: premio extra (no ocupa carta). 1 de cada 7 sobres plata y 1 de cada 20 oro, solo entre las que faltan; con ILIM, 1 de cada 2 */
 const RX_DRY = 10;
 const RX_P = () => albIlim() ? {1:.4, 2:.1} : {1:1/7, 2:1/20};
-function albRollRx(s){
+function albRollRx(s, god){
   if(typeof RX==="undefined") return null; s.rx=s.rx||{}; const p=RX_P(), miss=g=>RX.map((x,k)=>k).filter(k=>RX[k].g===g&&!s.rx[RX[k].id]);
   if(!miss(1).length&&!miss(2).length) return null;
   const x=Math.random(); let g=x<p[2]?2:x<p[2]+p[1]?1:0;
   /* tope de mala suerte: tras RX_DRY sobres seguidos sin reacción, el siguiente trae una (misma proporción plata/oro) */
   if((s.rxd||0)>=RX_DRY&&!(g&&miss(g).length)){ g=Math.random()<p[2]/(p[1]+p[2])?2:1; if(!miss(g).length) g=3-g; }
+  /* balón dorado: siempre una de oro; si ya están todas, una de plata */
+  if(god) g=miss(2).length?2:1;
   const l=g?miss(g):[]; if(!l.length){ s.rxd=(s.rxd||0)+1; return null; } s.rxd=0;
   const k=l[Math.floor(Math.random()*l.length)]; s.rx[RX[k].id]=1; if(Array.isArray(s.rxs)&&s.rxs.length<RX_MAX) s.rxs.push(RX[k].id); return k;
 }
@@ -375,7 +377,7 @@ function albOpen(){
   const finish=()=>{ if(done) return; done=true; setT(1); tilt.stop(); pk.classList.remove("slicing","press"); hap([24,30,50]);
     const ids=albRoll(), s=albS(); if(!albIlim()) s.packs=Math.max(0,s.packs-1);
     const isNew=ids.map(id=>{ const n=!s.own[id]; s.own[id]=(s.own[id]||0)+1; if(n) s.neu[id]=1; return n; });
-    ids.rx=albRollRx(s); albSave(s);
+    ids.rx=albRollRx(s, ids.god); albSave(s);
     stk.innerHTML=ids.map((id,i)=>albCard(id,{back:true, cls:"flip"+(isNew[i]?" nw":"")})).join("");
     [...stk.children].forEach((el,k)=>{ el.style.setProperty("--k",k); el.style.zIndex=10-k; });
     ["--rx","--ry"].forEach(k=>pk.style.setProperty(k,"0deg")); ["--nx","--ny"].forEach(k=>pk.style.setProperty(k,"0"));
