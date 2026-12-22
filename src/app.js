@@ -2255,7 +2255,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.26-b";
+const APP_V="05.26-c";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
@@ -3016,7 +3016,8 @@ const RX = [
   {id:"vamos",    es:"🙌 ¡Vamos!", en:"🙌 Let's go!", g:0},
   {id:"robado",   es:"🥷 Robado", en:"🥷 Stolen", g:1},
   {id:"derretido",es:"🫠", en:"🫠", g:1},
-  {id:"bueno",    es:"Soy muy bueno...", en:"I'm too good...", g:1}];
+  {id:"bueno",    es:"Soy muy bueno...", en:"I'm too good...", g:1},
+  {id:"honor",    es:"Honor", en:"Honour", g:2}];
 const RXG = ["","silver","gold"];
 const rxOwn = k => !RX[k].g || !!((typeof albS==="function"&&albS().rx||{})[RX[k].id]);
 const rxTxt = k => RX[k][LANG==="en"?"en":"es"];
