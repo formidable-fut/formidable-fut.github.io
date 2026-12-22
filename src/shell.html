@@ -336,7 +336,9 @@ button.xcell:hover{box-shadow:inset 0 0 0 1.5px var(--ink)}
 .tries li.ok::before{background:var(--ok);color:#fff}
 .res{border-radius:20px}
 .res h3{font-size:clamp(28px,7.6vw,34px)}
-.btn{background:var(--cb,#111);color:var(--cf,#fff);border-radius:32px;box-shadow:0 8px 18px -12px rgba(0,0,0,.6)}
+/* sin color de juego: negro en Día y Oro, claro en Noche (si no, negro sobre negro) */
+:root[data-theme=dark]{--btn:#f3f1eb;--btnf:#111214}
+.btn{background:var(--cb,var(--btn,#111));color:var(--cf,var(--btnf,#fff));border-radius:32px;box-shadow:0 8px 18px -12px rgba(0,0,0,.6)}
 .btn.ghost{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
 .seg{background:var(--card);border-radius:32px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .seg button{font:400 19px var(--hf);color:var(--mute)}
