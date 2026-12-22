@@ -172,12 +172,13 @@ const RX_P = () => albIlim() ? {1:.4, 2:.1} : {1:1/7, 2:1/40};
 function albRollRx(s){
   if(typeof RX==="undefined") return null; s.rx=s.rx||{}; const p=RX_P(), miss=g=>RX.map((x,k)=>k).filter(k=>RX[k].g===g&&!s.rx[RX[k].id]);
   const x=Math.random(), g=x<p[2]?2:x<p[2]+p[1]?1:0, l=g?miss(g):[]; if(!l.length) return null;
-  const k=l[Math.floor(Math.random()*l.length)]; s.rx[RX[k].id]=1; return k;
+  const k=l[Math.floor(Math.random()*l.length)]; s.rx[RX[k].id]=1; if(Array.isArray(s.rxs)&&s.rxs.length<RX_MAX) s.rxs.push(RX[k].id); return k;
 }
-const rxChip = (k, own=true) => `<span class="rxc ${RXG[RX[k].g]}${own?"":" lock"}">${own?rxHtml(k):rxTxt(k)}</span>`;
+const rxChip = k => `<span class="rxc ${RXG[RX[k].g]}">${rxHtml(k)}</span>`;
+document.addEventListener("click", e=>{ const b=e.target.closest&&e.target.closest(".rxset [data-rxt]"); if(b&&rxToggle(+b.dataset.rxt)) b.closest(".rxset").outerHTML=albRxBox(albS()); });
 function albRxBox(s){
   const ks=RX.map((x,k)=>k).filter(k=>RX[k].g).sort((a,b)=>RX[a].g-RX[b].g), n=ks.filter(k=>(s.rx||{})[RX[k].id]).length;
-  return `<section class="rxset"><div class="h"><b>${L("Reacciones del chat","Chat reactions")}</b><span>${n}/${ks.length}</span></div><small>${L("Salen a veces en los sobres. Úsalas en las partidas online.","Sometimes found in packs. Use them in online matches.")}</small><div class="l">${ks.map(k=>rxChip(k,!!(s.rx||{})[RX[k].id])).join("")}</div></section>`;
+  return `<section class="rxset"><div class="h"><b>${L("Reacciones del chat","Chat reactions")}</b><span>${n}/${ks.length}</span></div><small>${n>RX_MAX?L(`Toca para elegir las 3 que llevas al chat · ${rxSel().length}/3`,`Tap to choose the 3 you take to the chat · ${rxSel().length}/3`):L("Salen a veces en los sobres. Úsalas en las partidas online.","Sometimes found in packs. Use them in online matches.")}</small><div class="l">${rxPickHtml()}${ks.filter(k=>!(s.rx||{})[RX[k].id]).map(k=>`<span class="rxc lock">${rxTxt(k)}</span>`).join("")}</div></section>`;
 }
 /* ---------- dibujo de cartas ---------- */
 const PH_BUST = '<svg class="ac-ph" viewBox="0 0 100 125" aria-hidden="true"><path d="M50.5 24.5c-11.8-.4-19.6 8.6-19.2 20.4.4 12.3 8.3 22.6 19 22.4 10.9-.2 18.4-10.6 18.1-22.9-.3-11.3-7.4-19.5-17.9-19.9z"/><path d="M36 41c5-1.6 9.6-5.4 12.2-10.4 3.4 5.6 10.4 9.4 19.4 9.2"/><path d="M42.6 66.4 41.7 76c-12.6 2.6-22.9 9.8-26.8 24.5M57.9 66l1.2 9.8c12.4 2.4 22.2 9.4 26.3 24.7"/><path d="M41.7 76c2.9 5.2 13.6 5.6 17.4-.2"/></svg>';

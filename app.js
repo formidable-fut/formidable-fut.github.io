@@ -2255,7 +2255,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.25-y";
+const APP_V="05.25-z";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
@@ -3009,15 +3009,28 @@ const RX = [
   {id:"calma",    es:"✋ Calma, calma", en:"✋ Calma, calma", g:1},
   {id:"miedo",    es:"🐔 ¿Tienes miedo?", en:"🐔 Scared?", g:1},
   {id:"goat",     es:"🐐 GOAT", en:"🐐 GOAT", g:2},
-  {id:"rey",      es:"👑 El rey ha llegado", en:"👑 The king is here", g:2}];
+  {id:"rey",      es:"👑 El rey ha llegado", en:"👑 The king is here", g:2},
+  {id:"bof",      es:"BOF!", en:"BOF!", g:1}];
 const RXG = ["","silver","gold"];
 const rxOwn = k => !RX[k].g || !!((typeof albS==="function"&&albS().rx||{})[RX[k].id]);
 const rxTxt = k => RX[k][LANG==="en"?"en":"es"];
 const rxHtml = k => RX[k].g===2 ? `<em class="fmd">${rxTxt(k)}${RX[k].id==="fmd"?`<i>${BALL_SVG}</i>`:""}</em>` : rxTxt(k);
-/* las que tienes: primero las de los sobres; en dos filas de ancho parecido */
-function rxRows(){ const ks=RX.map((x,k)=>k).filter(rxOwn).sort((a,b)=>RX[b].g-RX[a].g||a-b), R=[[],[]], w=[0,0];
+/* de las conseguidas en sobres solo van al chat 3, a elegir (store album.rxs); sin elegir, las primeras, oro delante */
+const RX_MAX = 3;
+const rxPrem = () => RX.map((x,k)=>k).filter(k=>RX[k].g&&rxOwn(k)).sort((a,b)=>RX[b].g-RX[a].g||a-b);
+const rxSel = () => { const o=rxPrem(), l=typeof albS==="function"?albS().rxs:null; return Array.isArray(l)?o.filter(k=>l.includes(RX[k].id)).slice(0,RX_MAX):o.slice(0,RX_MAX); };
+function rxToggle(k){ const l=rxSel(), i=l.indexOf(k); if(i>=0) l.splice(i,1); else if(!rxOwn(k)) return false;
+  else if(l.length>=RX_MAX){ onlToast(L("Ya llevas 3: quita una primero","You already have 3: remove one first")); return false; } else l.push(k);
+  const s=albS(); s.rxs=l.map(x=>RX[x].id); albSave(s); hap(8); return true; }
+const rxPickHtml = () => { const sel=rxSel(); return rxPrem().map(k=>`<button type="button" class="rxc ${RXG[RX[k].g]}${sel.includes(k)?" on":""}" data-rxt="${k}" aria-pressed="${sel.includes(k)}">${rxHtml(k)}</button>`).join(""); };
+/* en dos filas de ancho parecido; el lápiz sale si tienes más de las que llevas */
+function rxRows(){ const ks=[...rxSel(), ...RX.map((x,k)=>k).filter(k=>!RX[k].g)], R=[[],[]], w=[0,0];
   ks.forEach(k=>{ const r=w[0]<=w[1]?0:1; R[r].push(k); w[r]+=[...rxTxt(k)].length+4; });
-  return R.map(r=>`<div>${r.map(k=>`<button type="button" class="${RXG[RX[k].g]}" data-rk="${k}">${rxTxt(k)}</button>`).join("")}</div>`).join(""); }
+  const ed=rxPrem().length>rxSel().length?`<button type="button" class="edt" data-rxe="1" aria-label="${L("Elegir reacciones","Choose reactions")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4a2 2 0 0 1 2.8 0l.7.7a2 2 0 0 1 0 2.8L8.5 19z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg></button>`:"";
+  return R.map((r,n)=>`<div>${r.map(k=>`<button type="button" class="${RXG[RX[k].g]}" data-rk="${k}">${rxTxt(k)}</button>`).join("")}${n===(w[0]<=w[1]?0:1)?ed:""}</div>`).join(""); }
+/* zona de reacciones del panel: normal o eligiendo */
+function chatRx(pick){ if(!chatOpen()) return; const b=CHT.querySelector(".cht-r"); b.classList.toggle("pick",!!pick);
+  b.innerHTML = pick ? `<p><b>${L("Elige hasta 3","Pick up to 3")} · ${rxSel().length}/${RX_MAX}</b><button type="button" data-rxe="0">${L("Listo","Done")}</button></p><div>${rxPickHtml()}</div>` : rxRows(); }
 const cleanMsg = (t, max=CHAT_MAX) => String(t||"").replace(/[\u0000-\u001f\u007f-\u009f\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g," ").replace(/\s+/g," ").trim().slice(0,max);
 const CHAT_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h14a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-7.5L7 20.5V17H5a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 9h8M8 12.5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const MUTE_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -3093,8 +3106,9 @@ function chatShow(){
   CHT.querySelector(".cht-bg").onclick=chatClose; CHT.querySelector(".cht-x").onclick=chatClose;
   CHT.querySelector("form").onsubmit=e=>{ e.preventDefault(); const x=cleanMsg(inp.value); if(x&&chatSend({x})){ inp.value=""; ONL.draft=""; } };
   /* sin quitar el foco del campo: el teclado no se cierra al reaccionar o enviar */
-  CHT.querySelectorAll(".cht-r button,form button").forEach(b=>b.addEventListener("pointerdown",e=>{ if(document.activeElement===inp) e.preventDefault(); }));
-  CHT.querySelectorAll("[data-rk]").forEach(b=>b.onclick=()=>chatSend({k:+b.dataset.rk}));
+  CHT.querySelectorAll(".cht-r,form button").forEach(b=>b.addEventListener("pointerdown",e=>{ if(document.activeElement===inp&&e.target.closest("button")) e.preventDefault(); }));
+  CHT.querySelector(".cht-r").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; const d=b.dataset;
+    if(d.rk!=null) chatSend({k:+d.rk}); else if(d.rxe!=null) chatRx(d.rxe==="1"); else if(d.rxt!=null&&rxToggle(+d.rxt)) chatRx(true); };
   /* tocar la zona de mensajes equivale a tocar el campo de texto */
   CHT.querySelector(".cht-l").onmousedown=e=>{ if(document.activeElement===inp) e.preventDefault(); };
   CHT.querySelector(".cht-l").onclick=e=>{ const b=e.target.closest("[data-mu]"); if(!b) return inp.focus({preventScroll:true}); if(!ONL||ONL.role!=="host") return; const i=+b.dataset.mu, mu=ONL.muted=ONL.muted||new Set(), p=ONL.players[i]; if(!p) return;
@@ -3388,12 +3402,13 @@ const RX_P = () => albIlim() ? {1:.4, 2:.1} : {1:1/7, 2:1/40};
 function albRollRx(s){
   if(typeof RX==="undefined") return null; s.rx=s.rx||{}; const p=RX_P(), miss=g=>RX.map((x,k)=>k).filter(k=>RX[k].g===g&&!s.rx[RX[k].id]);
   const x=Math.random(), g=x<p[2]?2:x<p[2]+p[1]?1:0, l=g?miss(g):[]; if(!l.length) return null;
-  const k=l[Math.floor(Math.random()*l.length)]; s.rx[RX[k].id]=1; return k;
+  const k=l[Math.floor(Math.random()*l.length)]; s.rx[RX[k].id]=1; if(Array.isArray(s.rxs)&&s.rxs.length<RX_MAX) s.rxs.push(RX[k].id); return k;
 }
-const rxChip = (k, own=true) => `<span class="rxc ${RXG[RX[k].g]}${own?"":" lock"}">${own?rxHtml(k):rxTxt(k)}</span>`;
+const rxChip = k => `<span class="rxc ${RXG[RX[k].g]}">${rxHtml(k)}</span>`;
+document.addEventListener("click", e=>{ const b=e.target.closest&&e.target.closest(".rxset [data-rxt]"); if(b&&rxToggle(+b.dataset.rxt)) b.closest(".rxset").outerHTML=albRxBox(albS()); });
 function albRxBox(s){
   const ks=RX.map((x,k)=>k).filter(k=>RX[k].g).sort((a,b)=>RX[a].g-RX[b].g), n=ks.filter(k=>(s.rx||{})[RX[k].id]).length;
-  return `<section class="rxset"><div class="h"><b>${L("Reacciones del chat","Chat reactions")}</b><span>${n}/${ks.length}</span></div><small>${L("Salen a veces en los sobres. Úsalas en las partidas online.","Sometimes found in packs. Use them in online matches.")}</small><div class="l">${ks.map(k=>rxChip(k,!!(s.rx||{})[RX[k].id])).join("")}</div></section>`;
+  return `<section class="rxset"><div class="h"><b>${L("Reacciones del chat","Chat reactions")}</b><span>${n}/${ks.length}</span></div><small>${n>RX_MAX?L(`Toca para elegir las 3 que llevas al chat · ${rxSel().length}/3`,`Tap to choose the 3 you take to the chat · ${rxSel().length}/3`):L("Salen a veces en los sobres. Úsalas en las partidas online.","Sometimes found in packs. Use them in online matches.")}</small><div class="l">${rxPickHtml()}${ks.filter(k=>!(s.rx||{})[RX[k].id]).map(k=>`<span class="rxc lock">${rxTxt(k)}</span>`).join("")}</div></section>`;
 }
 /* ---------- dibujo de cartas ---------- */
 const PH_BUST = '<svg class="ac-ph" viewBox="0 0 100 125" aria-hidden="true"><path d="M50.5 24.5c-11.8-.4-19.6 8.6-19.2 20.4.4 12.3 8.3 22.6 19 22.4 10.9-.2 18.4-10.6 18.1-22.9-.3-11.3-7.4-19.5-17.9-19.9z"/><path d="M36 41c5-1.6 9.6-5.4 12.2-10.4 3.4 5.6 10.4 9.4 19.4 9.2"/><path d="M42.6 66.4 41.7 76c-12.6 2.6-22.9 9.8-26.8 24.5M57.9 66l1.2 9.8c12.4 2.4 22.2 9.4 26.3 24.7"/><path d="M41.7 76c2.9 5.2 13.6 5.6 17.4-.2"/></svg>';
