@@ -2255,7 +2255,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.26-p";
+const APP_V="05.26-q";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
@@ -3032,8 +3032,8 @@ const rxPrem = () => RX.map((x,k)=>k).filter(k=>RX[k].g&&rxOwn(k)).sort((a,b)=>R
 const rxFavs = () => { const o=rxPrem(), l=typeof albS==="function"?albS().rxs:null, f=Array.isArray(l)?l.slice(0,RX_MAX).map(id=>{ const k=RX.findIndex(x=>x.id===id); return o.includes(k)?k:null; }):o.slice(0,RX_MAX); while(f.length<RX_MAX) f.push(null); return f; };
 const rxFavSave = f => { const s=albS(); s.rxs=f.map(k=>k==null?null:RX[k].id); albSave(s); };
 const rxSel = () => rxFavs().filter(k=>k!=null);
-/* en dos filas de ancho parecido; detrás, «•••» si tienes más de las que llevas */
-function rxRows(){ const more=rxPrem().length>rxSel().length, ks=[...rxSel(), ...(more?[-1]:[]), ...RX_BAS], R=[[],[]];
+/* en dos filas de ancho parecido; delante del todo, «•••» si tienes más de las que llevas */
+function rxRows(){ const more=rxPrem().length>rxSel().length, ks=[...(more?[-1]:[]), ...rxSel(), ...RX_BAS], R=[[],[]];
   /* se leen seguidas: se llena la fila de arriba y luego la de abajo, con anchos parecidos */
   const w=k=>k<0?39:23+[...rxTxt(k)].reduce((a,c)=>a+(c.codePointAt(0)>0x2000?17:7.4),0), half=ks.reduce((a,k)=>a+w(k),0)/2; let x=0;
   ks.forEach(k=>{ R[x+w(k)/2<=half+10?0:1].push(k); x+=w(k); });
