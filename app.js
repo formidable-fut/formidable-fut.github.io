@@ -2255,7 +2255,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.26-f";
+const APP_V="05.26-g";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
@@ -3408,10 +3408,15 @@ function albRoll(){
 }
 
 /* reacción para el chat: premio extra (no ocupa carta). 1 de cada 7 sobres plata y 1 de cada 20 oro, solo entre las que faltan; con ILIM, 1 de cada 2 */
+const RX_DRY = 10;
 const RX_P = () => albIlim() ? {1:.4, 2:.1} : {1:1/7, 2:1/20};
 function albRollRx(s){
   if(typeof RX==="undefined") return null; s.rx=s.rx||{}; const p=RX_P(), miss=g=>RX.map((x,k)=>k).filter(k=>RX[k].g===g&&!s.rx[RX[k].id]);
-  const x=Math.random(), g=x<p[2]?2:x<p[2]+p[1]?1:0, l=g?miss(g):[]; if(!l.length) return null;
+  if(!miss(1).length&&!miss(2).length) return null;
+  const x=Math.random(); let g=x<p[2]?2:x<p[2]+p[1]?1:0;
+  /* tope de mala suerte: tras RX_DRY sobres seguidos sin reacción, el siguiente trae una (misma proporción plata/oro) */
+  if((s.rxd||0)>=RX_DRY&&!(g&&miss(g).length)){ g=Math.random()<p[2]/(p[1]+p[2])?2:1; if(!miss(g).length) g=3-g; }
+  const l=g?miss(g):[]; if(!l.length){ s.rxd=(s.rxd||0)+1; return null; } s.rxd=0;
   const k=l[Math.floor(Math.random()*l.length)]; s.rx[RX[k].id]=1; if(Array.isArray(s.rxs)&&s.rxs.length<RX_MAX) s.rxs.push(RX[k].id); return k;
 }
 const rxChip = k => `<span class="rxc ${RXG[RX[k].g]}">${rxHtml(k)}</span>`;
