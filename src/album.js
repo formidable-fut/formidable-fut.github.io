@@ -179,13 +179,48 @@ function albRollRx(s, god){
   /* balón dorado: siempre una de oro; si ya están todas, una de plata */
   if(god) g=miss(2).length?2:1;
   const l=g?miss(g):[]; if(!l.length){ s.rxd=(s.rxd||0)+1; return null; } s.rxd=0;
-  const k=l[Math.floor(Math.random()*l.length)]; s.rx[RX[k].id]=1; if(Array.isArray(s.rxs)&&s.rxs.length<RX_MAX) s.rxs.push(RX[k].id); return k;
+  const k=l[Math.floor(Math.random()*l.length)];
+  /* si queda un hueco en el escaparate, entra sola */
+  const f=(Array.isArray(s.rxs)?s.rxs.slice(0,3):rxFavs().map(x=>x==null?null:RX[x].id)); while(f.length<3) f.push(null); const h=f.indexOf(null); if(h>=0){ f[h]=RX[k].id; s.rxs=f; }
+  s.rx[RX[k].id]=1; return k;
 }
 const rxChip = k => `<span class="rxc ${RXG[RX[k].g]}">${rxHtml(k)}</span>`;
-document.addEventListener("click", e=>{ const b=e.target.closest&&e.target.closest(".rxset [data-rxt]"); if(b&&rxToggle(+b.dataset.rxt)) b.closest(".rxset").outerHTML=albRxBox(albS()); });
-function albRxBox(s){
-  const ks=RX.map((x,k)=>k).filter(k=>RX[k].g).sort((a,b)=>RX[a].g-RX[b].g), n=ks.filter(k=>(s.rx||{})[RX[k].id]).length;
-  return `<section class="rxset"><div class="h"><b>${L("Reacciones del chat","Chat reactions")}</b><span>${n}/${ks.length}</span></div><small>${n>RX_MAX?L(`Toca para elegir las 3 más a mano en el chat · ${rxSel().length}/3`,`Tap to choose the 3 closest to hand in the chat · ${rxSel().length}/3`):L("Salen a veces en los sobres. Úsalas en las partidas online.","Sometimes found in packs. Use them in online matches.")}</small><div class="l">${rxPickHtml()}${ks.filter(k=>!(s.rx||{})[RX[k].id]).map(k=>`<span class="rxc lock">${rxTxt(k)}</span>`).join("")}</div></section>`;
+const rxHas = (s,k) => !!((s.rx||{})[RX[k].id]);
+const rxAll = () => RX.map((x,k)=>k).filter(k=>RX[k].g).sort((a,b)=>RX[b].g-RX[a].g||a-b);
+/* apartado «Chat» del álbum: las que faltan salen desenfocadas, con su marco */
+function albRxSec(s){
+  const ks=rxAll(), n=ks.filter(k=>rxHas(s,k)).length, cl=albCol().includes("chat"), f=rxFavs();
+  return `<section class="alsec${cl?" cl":""}" id="al-chat"><button type="button" class="alsh" data-col="chat" aria-expanded="${!cl}"><span class="dot" style="--c1:#c3cad4;--c2:#e2a704"></span><h3>Chat</h3><span class="ct">${n}/${ks.length}</span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div class="rxset"><small>${L("Reacciones para el chat de las partidas online. Salen en los sobres.","Reactions for the online match chat. Found in packs.")}</small><div class="l">${ks.map(k=>rxHas(s,k)?`<button type="button" class="rxc ${RXG[RX[k].g]}" data-rxv="${k}">${rxHtml(k)}${f.includes(k)?`<em class="st" aria-label="${L("Favorita","Favourite")}">★</em>`:""}</button>`:`<span class="rxc ${RXG[RX[k].g]} lock" role="img" aria-label="${L("Sin conseguir","Not collected")}"><span>${rxTxt(k)}</span></span>`).join("")}</div></div></section>`;
+}
+/* visor en grande, como el de las cartas */
+function albRxView(k0){
+  const list=rxAll().filter(k=>rxHas(albS(),k)); let i=list.indexOf(k0); if(i<0) return;
+  const o=document.createElement("div"); o.className="pko alv rxv"; document.body.appendChild(o); document.body.classList.add("pkon");
+  const close=()=>{ o.classList.add("out"); document.body.classList.remove("pkon"); setTimeout(()=>{ o.remove(); if(location.hash.slice(1)==="album") albumPage(); },220); };
+  const draw=()=>{ const k=list[i], g=RXG[RX[k].g], on=rxFavs().includes(k); o.dataset.r=g==="gold"?"oro":"escudo";
+    o.innerHTML=`<i class="pko-tint"></i><button class="pko-x" aria-label="${L("Cerrar","Close")}">✕</button><div class="pko-st"><div class="rxbig open ${g}" style="--fs:${rxFs(k)}px"><span class="tx">${rxHtml(k)}</span></div></div>
+      <div class="alv-tx"><b>Chat</b><span><em class="rx-${g}">${g==="gold"?L("Oro","Gold"):L("Plata","Silver")}</em></span><small>${on?L("La tienes a mano en el chat","It's to hand in the chat"):L("★ para tenerla a mano en el chat","★ to have it to hand in the chat")}</small></div>
+      <div class="alv-nav"><button class="btn ghost" data-a="p" aria-label="${L("Anterior","Previous")}" ${i?"":"disabled"}>←</button><span>${i+1}/${list.length}</span><button class="btn ghost avf${on?" on":""}" data-a="f" aria-label="${L("Favorita","Favourite")}">★</button><button class="btn ghost" data-a="n" aria-label="${L("Siguiente","Next")}" ${i<list.length-1?"":"disabled"}>→</button></div>`;
+    o.querySelector(".pko-x").onclick=close;
+    o.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{ const a=b.dataset.a; if(a==="p") i--; else if(a==="n") i++; else if(!rxFavSet(k,!on)) return; else hap(10); draw(); }); };
+  draw();
+}
+function rxFavSet(k, on){ const f=rxFavs();
+  if(on){ if(f.includes(k)) return true; const h=f.indexOf(null); if(h<0){ onlToast(L("Ya tienes 3 reacciones favoritas: quita una primero","You already have 3 favourite reactions: remove one first")); return false; } f[h]=k; }
+  else { const h=f.indexOf(k); if(h>=0) f[h]=null; }
+  rxFavSave(f); return true; }
+/* fila de reacciones del escaparate y selector de hueco */
+const rxFavRow = () => `<div class="alfav-h rx"><b>${L("Mis reacciones","My reactions")}</b><small>${L("A mano en el chat","To hand in chat")}</small></div><div class="rxfav">${rxFavs().map((k,h)=>k==null?`<button type="button" class="alfav-e" data-rxp="${h}"><span>+</span><small>${L("Elegir","Choose")}</small></button>`:`<button type="button" class="rxc ${RXG[RX[k].g]}" data-rxp="${h}">${rxHtml(k)}</button>`).join("")}</div>`;
+function albRxPick(slot){
+  const f=rxFavs(), cur=f[slot], list=rxPrem().filter(k=>!f.includes(k));
+  if(cur==null&&!list.length){ onlToast(rxPrem().length?L("Ya tienes todas las tuyas puestas","All of yours are already in"):L("Aún no tienes reacciones: salen en los sobres","No reactions yet: they come in packs")); return; }
+  const o=document.createElement("div"); o.className="alpick"; document.body.classList.add("pkon");
+  o.innerHTML=`<div class="alpick-bg"></div><div class="alpick-s"><div class="alpick-h"><b>${cur==null?L("Elige una reacción","Pick a reaction"):L("Cambiar reacción","Change reaction")}</b><button class="pko-x" aria-label="${L("Cerrar","Close")}">✕</button></div>${list.length?`<div class="rxpk">${list.map(k=>`<button type="button" class="rxc ${RXG[RX[k].g]}" data-pk="${k}">${rxHtml(k)}</button>`).join("")}</div>`:""}${cur!=null?`<div class="row"><button type="button" class="btn ghost" data-pk="">${L("Quitar","Remove")} ${rxTxt(cur)}</button></div>`:""}</div>`;
+  document.body.appendChild(o);
+  const close=()=>{ o.remove(); document.body.classList.remove("pkon"); };
+  o.querySelector(".alpick-bg").onclick=close; o.querySelector(".pko-x").onclick=close;
+  o.querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>{ const g=rxFavs(); g[slot]=b.dataset.pk===""?null:+b.dataset.pk; rxFavSave(g); hap(10); close(); albumPage(); });
 }
 /* ---------- dibujo de cartas ---------- */
 const PH_BUST = '<svg class="ac-ph" viewBox="0 0 100 125" aria-hidden="true"><path d="M50.5 24.5c-11.8-.4-19.6 8.6-19.2 20.4.4 12.3 8.3 22.6 19 22.4 10.9-.2 18.4-10.6 18.1-22.9-.3-11.3-7.4-19.5-17.9-19.9z"/><path d="M36 41c5-1.6 9.6-5.4 12.2-10.4 3.4 5.6 10.4 9.4 19.4 9.2"/><path d="M42.6 66.4 41.7 76c-12.6 2.6-22.9 9.8-26.8 24.5M57.9 66l1.2 9.8c12.4 2.4 22.2 9.4 26.3 24.7"/><path d="M41.7 76c2.9 5.2 13.6 5.6 17.4-.2"/></svg>';
@@ -451,13 +486,14 @@ function albReveal(o, ids, isNew, close){
 }
 
 /* la reacción en grande, tras la última carta: globo «escribiendo…» que se descubre al tocar (o solo) */
+const rxFs = k => { const t=rxTxt(k), len=[...t].length; return /[a-zà-ÿ0-9]/i.test(t)?Math.max(30,Math.min(56,Math.round(430/len))):len>1?64:104; };
 function albRxStage(o, k, done){
-  const g=RXG[RX[k].g], st=o.querySelector(".pko-st"), cap=o.querySelector(".pko-cap"), fx=o.querySelector(".pko-fx"), t=rxTxt(k), len=[...t].length;
+  const g=RXG[RX[k].g], st=o.querySelector(".pko-st"), cap=o.querySelector(".pko-cap"), fx=o.querySelector(".pko-fx");
   const el=document.createElement("div"); el.className="rxbig "+g; el.innerHTML='<span class="dots"><i></i><i></i><i></i></span>'; st.insertBefore(el, fx);
   o.querySelector(".pko-ct").innerHTML=`<span class="rxd ${g}">+1 ${CHAT_IC}</span>`; o.dataset.r="";
   cap.innerHTML=`<span class="dim">${L("Alguien está escribiendo…","Someone is typing…")}</span>`; hap([6,120,6,120,6]);
   let open=false, end=false, t0=0;
-  const show=()=>{ if(open||!o.isConnected) return; open=true; t0=Date.now(); el.style.setProperty("--fs", (/[a-zà-ÿ0-9]/i.test(t)?Math.max(30,Math.min(56,Math.round(430/len))):len>1?64:104)+"px");
+  const show=()=>{ if(open||!o.isConnected) return; open=true; t0=Date.now(); el.style.setProperty("--fs", rxFs(k)+"px");
     el.classList.add("open"); el.innerHTML=`<span class="tx">${rxHtml(k)}</span>`; o.dataset.r=g==="gold"?"oro":"escudo"; albSparks(fx, g==="gold"?"oro":"escudo"); hap(g==="gold"?[26,44,30,44]:[18,34,18]);
     cap.innerHTML=`<b>${L("¡Reacción nueva!","New reaction!")}</b><span class="rx-${g}">${g==="gold"?L("Oro","Gold"):L("Plata","Silver")} · ${L("para el chat online","for the online chat")}</span>`; };
   const auto=setTimeout(show, 1500);
@@ -530,7 +566,7 @@ function albFavRow(s){
   const f=albFavs(s);
   return `<section class="alfav"><div class="alfav-h"><b>${L("Mis favoritas","My favourites")}</b><small>${L("Tu escaparate","Your showcase")}</small></div><div class="alfav-g">${f.map((id,k)=>id
     ?`<button class="alfav-c" data-favv="${esc(id)}" aria-label="${esc(ALB.cards[id].n)}">${albCard(id,{cls:"sm"})}</button>`
-    :`<button class="alfav-e" data-favp="${k}"><span>+</span><small>${L("Elegir","Choose")}</small></button>`).join("")}</div></section>`;
+    :`<button class="alfav-e" data-favp="${k}"><span>+</span><small>${L("Elegir","Choose")}</small></button>`).join("")}</div>${rxFavRow()}</section>`;
 }
 function albFavSet(id, on){
   const s=albS(), f=albFavs(s);
@@ -556,13 +592,13 @@ const albColSet = (id,on) => { const v=albCol().filter(x=>x!==id); if(on) v.push
 function albTabAlbum(s){
   const own=albOwned(s), tot=ALB.ids.length, pct=tot?Math.round(own*100/tot):0, dup=albDupes(s).reduce((a,id)=>a+s.own[id]-1,0);
   return `${albFavRow(s)}<div class="alpro"><div><b>${own}<span>/${tot}</span></b><small>${pct}% ${L("completado","complete")}${dup?` · ${dup} ${L(dup>1?"repetidas":"repetida",dup>1?"duplicates":"duplicate")}`:""}</small></div><div class="bar"><i style="width:${pct}%"></i></div><p class="algold"><i class="fball" aria-hidden="true"></i>${(store.get("oroOK",false)||own>=tot)?L("Modo dorado desbloqueado: cámbialo con el botón de Día/Noche","Gold mode unlocked: switch it with the Day/Night button"):L("Complétalo y desbloquea el modo dorado","Complete it to unlock gold mode")}</p></div>
-  <nav class="alchips" aria-label="${L("Secciones","Sections")}">${ALB.secs.map(sec=>{ const o=sec.cards.filter(id=>s.own[id]>0).length; return `<a href="#album" data-sec="${esc(sec.id)}" class="alchip${o===sec.cards.length?" full":""}"><span class="dot" style="--c1:${esc(sec.c1)};--c2:${esc(sec.c2)}"></span>${esc(sec.n)}<em>${o}/${sec.cards.length}</em></a>`; }).join("")}</nav>
+  <nav class="alchips" aria-label="${L("Secciones","Sections")}">${ALB.secs.map(sec=>{ const o=sec.cards.filter(id=>s.own[id]>0).length; return `<a href="#album" data-sec="${esc(sec.id)}" class="alchip${o===sec.cards.length?" full":""}"><span class="dot" style="--c1:${esc(sec.c1)};--c2:${esc(sec.c2)}"></span>${esc(sec.n)}<em>${o}/${sec.cards.length}</em></a>${sec.id==="formidable"?`<a href="#album" data-sec="chat" class="alchip"><span class="dot" style="--c1:#c3cad4;--c2:#e2a704"></span>Chat<em>${rxPrem().length}/${rxAll().length}</em></a>`:""}`; }).join("")}</nav>
   ${ALB.secs.map(sec=>{ const o=sec.cards.filter(id=>s.own[id]>0).length;
     const cl=albCol().includes(sec.id);
-    return `<section class="alsec${cl?" cl":""}" id="al-${esc(sec.id)}"><button type="button" class="alsh" data-col="${esc(sec.id)}" aria-expanded="${!cl}"><span class="dot" style="--c1:${esc(sec.c1)};--c2:${esc(sec.c2)}"></span><h3>${esc(sec.n)}</h3><span class="ct">${o}/${sec.cards.length}${sec.id==="formidable"?`<span class="ctx" role="img" aria-label="${L("y reacciones del chat","plus chat reactions")}">+${CHAT_IC}</span>`:""}</span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>${sec.id==="formidable"?albRxBox(s):""}
+    return `<section class="alsec${cl?" cl":""}" id="al-${esc(sec.id)}"><button type="button" class="alsh" data-col="${esc(sec.id)}" aria-expanded="${!cl}"><span class="dot" style="--c1:${esc(sec.c1)};--c2:${esc(sec.c2)}"></span><h3>${esc(sec.n)}</h3><span class="ct">${o}/${sec.cards.length}</span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
       <div class="algrid">${sec.cards.map(id=>{ const c=ALB.cards[id], n=s.own[id]||0;
         return n ? `<button class="alown" data-view="${esc(id)}" aria-label="${esc(c.n)}">${albCard(id,{cls:"sm"})}${n>1?`<em class="tg">×${n}</em>`:""}${s.neu[id]?`<em class="tg nw">${L("Nueva","New")}</em>`:""}</button>`
-                 : `<div class="alslot r-${c.r}"><span class="no">${String(c.no).padStart(2,"0")}</span><small>${esc(c.n)}</small></div>`; }).join("")}</div></section>`; }).join("")}`;
+                 : `<div class="alslot r-${c.r}"><span class="no">${String(c.no).padStart(2,"0")}</span><small>${esc(c.n)}</small></div>`; }).join("")}</div></section>${sec.id==="formidable"?albRxSec(s):""}`; }).join("")}`;
 }
 /* anuncio con recompensa (vista previa hasta activar AdSense): 1 sobre por anuncio, máximo 2 al día */
 const RW_MAX = 2;
@@ -671,6 +707,8 @@ function albumPage(){
   app.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{ ATAB=b.dataset.tab; if(ATAB!=="cambio") ALB_TR={}; albumPage(); window.scrollTo(0,0); });
   app.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>albView(b.dataset.view));
   app.querySelectorAll("[data-favv]").forEach(b=>b.onclick=()=>albView(b.dataset.favv, albFavs(albS()).filter(x=>x&&albS().own[x]>0)));
+  app.querySelectorAll("[data-rxv]").forEach(b=>b.onclick=()=>albRxView(+b.dataset.rxv));
+  app.querySelectorAll("[data-rxp]").forEach(b=>b.onclick=()=>albRxPick(+b.dataset.rxp));
   app.querySelectorAll("[data-favp]").forEach(b=>b.onclick=()=>albPick(+b.dataset.favp));
   app.querySelectorAll("[data-sec]").forEach(a=>a.onclick=e=>{ e.preventDefault(); const t=document.getElementById("al-"+a.dataset.sec); if(!t) return;
     if(t.classList.contains("cl")){ t.classList.remove("cl"); t.querySelector(".alsh").setAttribute("aria-expanded","true"); albColSet(a.dataset.sec,false); }

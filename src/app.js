@@ -2255,7 +2255,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.26-n";
+const APP_V="05.26-o";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
@@ -3025,15 +3025,13 @@ const RXG = ["","silver","gold"];
 const rxOwn = k => !RX[k].g || !!((typeof albS==="function"&&albS().rx||{})[RX[k].id]);
 const rxTxt = k => RX[k][LANG==="en"?"en":"es"];
 const rxHtml = k => RX[k].g===2 ? `<em class="fmd">${rxTxt(k)}${RX[k].id==="fmd"?`<i>${BALL_SVG}</i>`:""}</em>` : rxTxt(k);
-/* de las conseguidas en sobres solo van al chat 3, a elegir (store album.rxs); sin elegir, las primeras, oro delante */
+/* de las conseguidas en sobres, 3 favoritas van a mano en el chat: huecos del escaparate del álbum (store album.rxs = [id|null ×3]); sin elegir, las primeras, oro delante */
 const RX_MAX = 3;
 const RX_BAS = ["hola","buena","vamos","risa","fuego","susto","aplauso","empate","rindete"].map(id=>RX.findIndex(x=>x.id===id));  // orden de las básicas en el chat
 const rxPrem = () => RX.map((x,k)=>k).filter(k=>RX[k].g&&rxOwn(k)).sort((a,b)=>RX[b].g-RX[a].g||a-b);
-const rxSel = () => { const o=rxPrem(), l=typeof albS==="function"?albS().rxs:null; return Array.isArray(l)?o.filter(k=>l.includes(RX[k].id)).slice(0,RX_MAX):o.slice(0,RX_MAX); };
-function rxToggle(k){ const l=rxSel(), i=l.indexOf(k); if(i>=0) l.splice(i,1); else if(!rxOwn(k)) return false;
-  else if(l.length>=RX_MAX){ onlToast(L("Ya llevas 3: quita una primero","You already have 3: remove one first")); return false; } else l.push(k);
-  const s=albS(); s.rxs=l.map(x=>RX[x].id); albSave(s); hap(8); return true; }
-const rxPickHtml = () => { const sel=rxSel(); return rxPrem().map(k=>`<button type="button" class="rxc ${RXG[RX[k].g]}${sel.includes(k)?" on":""}" data-rxt="${k}" aria-pressed="${sel.includes(k)}">${rxHtml(k)}</button>`).join(""); };
+const rxFavs = () => { const o=rxPrem(), l=typeof albS==="function"?albS().rxs:null, f=Array.isArray(l)?l.slice(0,RX_MAX).map(id=>{ const k=RX.findIndex(x=>x.id===id); return o.includes(k)?k:null; }):o.slice(0,RX_MAX); while(f.length<RX_MAX) f.push(null); return f; };
+const rxFavSave = f => { const s=albS(); s.rxs=f.map(k=>k==null?null:RX[k].id); albSave(s); };
+const rxSel = () => rxFavs().filter(k=>k!=null);
 /* en dos filas de ancho parecido; detrás, «•••» si tienes más de las que llevas */
 function rxRows(){ const more=rxPrem().length>rxSel().length, ks=[...rxSel(), ...(more?[-1]:[]), ...RX_BAS], R=[[],[]];
   /* se leen seguidas: se llena la fila de arriba y luego la de abajo, con anchos parecidos */
