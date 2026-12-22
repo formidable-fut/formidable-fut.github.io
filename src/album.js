@@ -664,7 +664,7 @@ function albumPage(){
   const tabs=[["album",L("Álbum","Album")],["sobres",L("Sobres","Packs")+(albN(s)?` <em class="tn">${albN(s)}</em>`:"")],["cambio",L("Intercambio","Swap")]];
   app.innerHTML = top(L("Álbum","Album"), `<em>${own}</em>/${ALB.ids.length}`) + `
     <div class="seg altabs">${tabs.map(([k,t])=>`<button data-tab="${k}" class="${ATAB===k?"on":""}">${t}</button>`).join("")}</div>
-    <div class="alw">${ATAB==="sobres"?albTabPacks(s):ATAB==="cambio"?albTabTrade(s):albTabAlbum(s)}</div>`;
+    <div class="alw">${ATAB==="sobres"?albTabPacks(s):ATAB==="cambio"?albTabTrade(s):albTabAlbum(s)}</div>${albIlim()?`<div class="surrow row"><button class="btn surr" id="albreset">${L("Reiniciar álbum (pruebas)","Reset album (testing)")}</button></div>`:""}`;
   bindBack();
   app.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{ ATAB=b.dataset.tab; if(ATAB!=="cambio") ALB_TR={}; albumPage(); window.scrollTo(0,0); });
   app.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>albView(b.dataset.view));
@@ -677,6 +677,8 @@ function albumPage(){
     sec.classList.toggle("cl",on); b.setAttribute("aria-expanded",String(!on)); albColSet(b.dataset.col,on); hap(6); });
   const pk=app.querySelector(".alpk .pk"); if(pk){ albTilt(pk,{max:10, idle:true, onTap:()=>{ if(albN(albS())) albOpen(); }}); }
   on("alopen", albOpen, true);
+  /* solo con ILIM: borra cartas, reacciones, favoritas y sobres de este dispositivo y empieza de cero */
+  on("albreset",()=>askSheet(L("¿Borrar todas tus cartas, reacciones y sobres de este dispositivo? No se puede deshacer.","Delete all your cards, reactions and packs on this device? This can't be undone."), L("Borrar todo","Delete all"), ()=>{ store.set("album",null); ALB_TR={}; albS(); albumPage(); window.scrollTo(0,0); onlToast(L("Álbum a cero","Album reset")); }, "liar"),true);
   if(ATAB==="cambio") albBindTrade();
 }
 

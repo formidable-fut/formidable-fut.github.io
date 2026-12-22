@@ -2255,7 +2255,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.26-k";
+const APP_V="05.26-l";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
@@ -3027,7 +3027,7 @@ const rxTxt = k => RX[k][LANG==="en"?"en":"es"];
 const rxHtml = k => RX[k].g===2 ? `<em class="fmd">${rxTxt(k)}${RX[k].id==="fmd"?`<i>${BALL_SVG}</i>`:""}</em>` : rxTxt(k);
 /* de las conseguidas en sobres solo van al chat 3, a elegir (store album.rxs); sin elegir, las primeras, oro delante */
 const RX_MAX = 3;
-const RX_BAS = ["hola","buena","risa","fuego","susto","aplauso","empate","rindete","vamos"].map(id=>RX.findIndex(x=>x.id===id));  // orden de las básicas en el chat
+const RX_BAS = ["hola","buena","vamos","risa","fuego","susto","aplauso","empate","rindete"].map(id=>RX.findIndex(x=>x.id===id));  // orden de las básicas en el chat
 const rxPrem = () => RX.map((x,k)=>k).filter(k=>RX[k].g&&rxOwn(k)).sort((a,b)=>RX[b].g-RX[a].g||a-b);
 const rxSel = () => { const o=rxPrem(), l=typeof albS==="function"?albS().rxs:null; return Array.isArray(l)?o.filter(k=>l.includes(RX[k].id)).slice(0,RX_MAX):o.slice(0,RX_MAX); };
 function rxToggle(k){ const l=rxSel(), i=l.indexOf(k); if(i>=0) l.splice(i,1); else if(!rxOwn(k)) return false;
@@ -3035,8 +3035,10 @@ function rxToggle(k){ const l=rxSel(), i=l.indexOf(k); if(i>=0) l.splice(i,1); e
   const s=albS(); s.rxs=l.map(x=>RX[x].id); albSave(s); hap(8); return true; }
 const rxPickHtml = () => { const sel=rxSel(); return rxPrem().map(k=>`<button type="button" class="rxc ${RXG[RX[k].g]}${sel.includes(k)?" on":""}" data-rxt="${k}" aria-pressed="${sel.includes(k)}">${rxHtml(k)}</button>`).join(""); };
 /* en dos filas de ancho parecido; detrás, «•••» si tienes más de las que llevas */
-function rxRows(){ const more=rxPrem().length>rxSel().length, ks=[...rxSel(), ...(more?[-1]:[]), ...RX_BAS], R=[[],[]], w=[0,0];
-  ks.forEach(k=>{ const r=w[0]<=w[1]?0:1; R[r].push(k); w[r]+=k<0?4:[...rxTxt(k)].length+4; });
+function rxRows(){ const more=rxPrem().length>rxSel().length, ks=[...rxSel(), ...(more?[-1]:[]), ...RX_BAS], R=[[],[]];
+  /* se leen seguidas: se llena la fila de arriba y luego la de abajo, con anchos parecidos */
+  const w=k=>k<0?39:23+[...rxTxt(k)].reduce((a,c)=>a+(c.codePointAt(0)>0x2000?17:7.4),0), half=ks.reduce((a,k)=>a+w(k),0)/2; let x=0;
+  ks.forEach(k=>{ R[x+w(k)/2<=half+10?0:1].push(k); x+=w(k); });
   const ed=`<button type="button" class="edt" data-rxe="1" aria-label="${L("Todas tus reacciones","All your reactions")}">•••</button>`;
   return R.map(r=>`<div>${r.map(k=>k<0?ed:`<button type="button" class="${RXG[RX[k].g]}" data-rk="${k}">${rxTxt(k)}</button>`).join("")}</div>`).join(""); }
 /* zona de reacciones del panel: la fila normal o, con «•••», todas las conseguidas para enviar una (el top 3 solo se cambia en el álbum) */
@@ -3905,7 +3907,7 @@ function albumPage(){
   const tabs=[["album",L("Álbum","Album")],["sobres",L("Sobres","Packs")+(albN(s)?` <em class="tn">${albN(s)}</em>`:"")],["cambio",L("Intercambio","Swap")]];
   app.innerHTML = top(L("Álbum","Album"), `<em>${own}</em>/${ALB.ids.length}`) + `
     <div class="seg altabs">${tabs.map(([k,t])=>`<button data-tab="${k}" class="${ATAB===k?"on":""}">${t}</button>`).join("")}</div>
-    <div class="alw">${ATAB==="sobres"?albTabPacks(s):ATAB==="cambio"?albTabTrade(s):albTabAlbum(s)}</div>`;
+    <div class="alw">${ATAB==="sobres"?albTabPacks(s):ATAB==="cambio"?albTabTrade(s):albTabAlbum(s)}</div>${albIlim()?`<div class="surrow row"><button class="btn surr" id="albreset">${L("Reiniciar álbum (pruebas)","Reset album (testing)")}</button></div>`:""}`;
   bindBack();
   app.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{ ATAB=b.dataset.tab; if(ATAB!=="cambio") ALB_TR={}; albumPage(); window.scrollTo(0,0); });
   app.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>albView(b.dataset.view));
@@ -3918,6 +3920,8 @@ function albumPage(){
     sec.classList.toggle("cl",on); b.setAttribute("aria-expanded",String(!on)); albColSet(b.dataset.col,on); hap(6); });
   const pk=app.querySelector(".alpk .pk"); if(pk){ albTilt(pk,{max:10, idle:true, onTap:()=>{ if(albN(albS())) albOpen(); }}); }
   on("alopen", albOpen, true);
+  /* solo con ILIM: borra cartas, reacciones, favoritas y sobres de este dispositivo y empieza de cero */
+  on("albreset",()=>askSheet(L("¿Borrar todas tus cartas, reacciones y sobres de este dispositivo? No se puede deshacer.","Delete all your cards, reactions and packs on this device? This can't be undone."), L("Borrar todo","Delete all"), ()=>{ store.set("album",null); ALB_TR={}; albS(); albumPage(); window.scrollTo(0,0); onlToast(L("Álbum a cero","Album reset")); }, "liar"),true);
   if(ATAB==="cambio") albBindTrade();
 }
 
