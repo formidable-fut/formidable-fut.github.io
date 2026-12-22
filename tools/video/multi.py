@@ -108,7 +108,7 @@ def main():
     sc.append((f(f'<div class="podium"><small>Gana</small><b>{esc(PJ[w][0])}</b></div>' + rank_html(pts)),
                f"¡Gana {PJ[w][0]}! ¿Y tú? ¿En qué puesto habrías quedado?", None, .08))
     sc.append((f(f'<div class="big">¿Quién de tus amigos<br><em>sería Paco?</em></div><div class="sub">Etiquétalo 👇</div><div class="sub mute" style="margin-top:90px">Juega con tus amigos en<br><span class="gold" style="font-weight:800;font-size:56px">{M.URL}</span></div>'),
-               "Etiqueta a tu Paco. Y juega con tus amigos en Formidable.fut.", None, .06))
+               "Etiqueta a tu Paco. Y retadle en Formidable.fut.", None, .06))
     work = tempfile.mkdtemp()
     M.CSS = CSS
     pngs = asyncio.run(M.render([h for h, *_ in sc], work))
@@ -122,7 +122,7 @@ def main():
             audio = f"{work}/a{n:02d}.mp3"
             if not M.tts(a, audio): audio = audio[:-4] + ".wav"; M.silence(audio, max(1.4, len(a) * .06))
             if n == 0: audio = M.intro(audio, work)
-            secs = M.dur(audio) + (1.2 if n == len(sc) - 1 else .1 if n == 0 else .15)
+            secs = M.dur(audio) + (.6 if n == len(sc) - 1 else .1 if n == 0 else .15)
         segs.append((png, audio, secs, pop))
     M.build(segs, salida, work)
     json.dump(rondas, open(salida[:-4] + ".json", "w"), ensure_ascii=False, indent=1)

@@ -1,0 +1,50 @@
+# Palabras que el chat cambia por «formidable». Se escriben sin tildes (la ñ sí cuenta) y en minúsculas.
+# raiz:oa  -> raizo raiza raizos raizas   |   raiz:x,y,  -> raizx raizy y raiz sola   |   palabra suelta tal cual
+# No hace falta poner variantes como put4, puuuta, p.u.t.a, p*ta o PUTA: las detecta el código.
+
+[palabras]
+# español: insultos
+tont:oa,ito,ita,itos,itas,aco,aca,ete,olaba idiota:,s imbecil:,es inbecil:,es estupid:oa,ez gilipollas gilipolla gilipoyas jilipollas jilipoyas gilipuertas gili:,s
+subnormal:,es anormal:,es retrasad:oa mongol:oa,ito,ita cretin:oa lerd:oa memez zoquete:,s palurd:oa catet:oa payas:oa,ada pringad:oa mamarrach:oa pardill:oa
+inutil:,es patetic:oa asqueros:oa desgraciad:oa bastard:oa malnacid:oa malparid:oa sinverguenza:,s escoria basura:,s guarr:oa cerd:oa
+capull:oa cabron:,es,a,as,azo,azos,cete kabron:,es,a,as mamon:,es,a,as,azo huevon:,es,a,as weon:,es,a,as pendej:oa culer:oa pelotud:oa bolud:oa
+zorra:,s zorron perra:,s puta:,s,zo,da,das puto:,s,n,nes pvta pvto putilla:,s putero:,s puterio putisim:oa furcia:,s ramera:,s fulana:,s golfa:,s prostituta:,s
+hijoputa:,s hijodeputa hijaputa hijosdeputa hijueputa:,s joputa:,s ijoputa hdp hdlgp putamadre tuputamadre conchatumadre conchetumadre conchudo ctm ptm lpm
+marica:,s maricon:,es,a,as,azo,azos marikon:,es mariposon bollera:,s travelo:,s sudaca:,s negrata:,s nazi:,s pederasta:,s pedofil:oa violador:,es
+# español: palabras malsonantes
+mierda:,s,ca mierder:oa mierdos:oa mrda joder jode jodete jodeos jodid:oa jodeis jodan jodas hostia:,s ostia:,s coño:,s coñazo cojon:,es,azo,azos cojonud:oa cojones carajo:,s
+polla:,s,zo,zos pollon:,es poya:,s picha:,s cipote:,s verga:,s chocho:,s pene:,s culo:,s culito culazo teta:,s tetazas semen
+foll:ar,a,o,as,an,ada,adas,amos,arte,arme,arse,aros,arla,arlo,ate,ador,adora,eteo,en,e,es,ado,ando pajer:oa pajiller:oa chupapollas chupapolla comepollas soplapollas tocapelotas tocapollas lameculos caraculo carapolla
+chingar chinga chingada chingado chingate chingas pinche:,s mamada:,s mamahuevo:,s mamaguevo:,s puñeter:oa puñeta:,s matate suicidate
+# inglés
+fuck:,s,ed,er,ers,in,ing,ings,face,head,wit,boy,off,you,u fuk:,s,er,ing,in fck:,s,ed,ing,in fkn fking phuck motherfuck:,er,ers,ing,in mofo:,s stfu gtfo kys
+shit:,s,ty,head,heads,hole,hole,holes,face,ting,bag,show shite bullshit horseshit crap:,py bitch:,es,ing,y biatch bastard:,s asshole:,s arsehole:,s ass asses dumbass:,es jackass:,es
+dick:,s,head,heads,face cock:,s,sucker,suckers,head prick:,s cunt:,s,y pussy pussies twat:,s wank:,er,ers,ing tosser:,s bollocks bellend:,s slut:,s,ty whore:,s skank:,s,y hoe:,s hoes
+idiot:,s,ic moron:,s,ic stupid:,ity dumb:,er,est,o dumbo:,s imbecile:,s retard:,s,ed douche:,s,bag,bags jerk:,s,off scum:,bag,bags clown:,s pissed piss pisses pissing
+nigg:er,ers,a,as,ah,az,uh nig:,s niggaz negroid faggot:,s fag:,s dyke:,s tranny trannies spic:,s chink:,s gook:,s kike:,s paki:,s coon:,s wetback:,s beaner:,s
+rapist:,s cum cumming jizz tits titties boobs blowjob:,s pedo:,s paedo:,s nonce:,s dildo:,s
+
+[contiene]
+# si una palabra pegada a otras contiene esto, se cambia entera (eresungilipollas, hijodelagranputa…)
+gilipoll gilipoya hijodeput hijoput hijodelagranput subnormal malparid maricon motherfuck fuck nigger nigga faggot asshole soplapoll comepoll chupapoll conchetumadre conchatumadre putamadre bullshit
+
+[salvo]
+# palabras buenas que no hay que tocar (nombres de varias palabras, con _ en vez de espacio)
+snigger sniggers sniggered sniggering dick_advocaat
+
+[frases]
+# expresiones enteras (van antes que las palabras sueltas); el espacio admite también puntos, comas o guiones
+de puta madre
+h?ij[oa]s? (de )?(la |tu |una )?(gran |grandisima |mil |reputa |re)*(puta|puto|fruta|perra|zorra)s?
+me cago en (la|el|lo|tu|tus|su|sus|todo|todos|dios|ros|satanas)( (puta|puto|gran))*( (madre|padre|muertos|leche|mar|hostia|ostia|puta|vida|dios|raza|vuestros|que|mas|barrado))*
+me cago en
+(la )?(concha|coño) (de )?(tu|su) (puta )?(madre|hermana)
+(chupa|come|mama|comes|chupas)(me|mela|la|nos|sela)?( (la|los|el|un|mi|una))? (polla|pollas|huevos|verga|pija|rabo|nabo|culo|cojones|penes?|cola)
+(putos?|putas?) (negr|mor|gitan|chin|judi|ruman|panchit|gabach|indi|polac)[oa]s?
+(negr|mor|gitan|chin|judi|ruman|panchit|gabach|indi|polac)[oa]s? (de mierda|asqueros[oa]s?)
+sons? of (a )?bitch(es)?
+suck (my|a) (dick|cock|balls)
+kill (yourself|urself|your self)
+go to hell
+fuck(ing)? (off|you|u|hell)
+piece of shit

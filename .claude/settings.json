@@ -17,7 +17,8 @@
       "Edit(/.claude/hooks/**)",
       "Edit(/.claude/settings*.json)",
       "Edit(/scripts/check.sh)",
-      "Edit(/tests/**)"
+      "Edit(/scripts/smoke.py)",
+      "Edit(/scripts/contraste.py)"
     ]
   },
   "hooks": {
@@ -26,7 +27,7 @@
         "type": "command",
         "command": "bash",
         "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/on-stop.sh"],
-        "timeout": 180
+        "timeout": 200
       }]
     }]
   }

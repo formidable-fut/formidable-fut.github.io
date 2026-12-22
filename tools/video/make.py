@@ -25,7 +25,10 @@ BALL = re.search(r"const BALL_SVG = '([^']+)'", APP).group(1)
 GCOL = {"conexion": "#2f5fc4", "mote": "#8c2f8c", "trayectoria": "#8a5a2b"}  # colores de las tarjetas de la web
 C, P = D["clubs"], D["players"]
 BYN = {p["n"]: p for p in P}
-pv = lambda p: p.get("pv") or 0
+# Famosos sobre todo como entrenadores: sus visitas en Wikipedia no reflejan que se les conozca como jugadores
+ENTRENADORES = {"Roberto Martínez", "Enzo Maresca", "Julen Lopetegui", "Unai Emery", "Thomas Tuchel", "Jürgen Klopp", "Igor Tudor", "Slaven Bilić",
+                "Niko Kovač", "Scott Parker", "Nuno Espírito Santo", "Massimiliano Allegri", "Andoni Iraola"}
+pv = lambda p: 0 if p["n"] in ENTRENADORES else (p.get("pv") or 0)
 def activo(p): return any(t[2] is None for t in p.get("tr", []))
 def kit(k):
     cs = (C.get(k, {}).get("col") or ["blanco"]); c = [COL.get(x, "#888") for x in cs]
@@ -165,7 +168,7 @@ def tts(text, f):
         asyncio.run(edge_tts.Communicate(pron(text), VOZ, rate=os.environ.get("RATE", "+14%"), pitch=os.environ.get("PITCH", "+0Hz")).save(f))
         if os.path.getsize(f) > 1000:
             t = f[:-4] + ".trim.mp3"
-            sh("ffmpeg", "-y", "-i", f, "-af", "silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,apad=pad_dur=0.2", t); os.replace(t, f)
+            sh("ffmpeg", "-y", "-i", f, "-af", "silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,apad=pad_dur=0.12", t); os.replace(t, f)
             return True
     except Exception as e: print("sin voz:", e)
     return False
@@ -222,7 +225,7 @@ def main():
         if i > 1: sc.append(("q", scene_q(i, q), q["voz"], 0.05))
         for n in (3, 2, 1): sc.append(("cd", scene_q(i, q, cd=n), None, 0.012))
         sc.append(("sol", scene_q(i, q, sol=True), q["voz_sol"], 0.05))
-    sc.append(("out", scene_out(), "¿Cuántas has sacado? Dímelo en comentarios. Y tienes más retos cada día en Formidable.fut.", 0.06))
+    sc.append(("out", scene_out(), "¿Cuántas has sacado? Comenta. Y mañana, más en Formidable.fut.", 0.06))
     pngs = asyncio.run(render([h for _, h, _, _ in sc], work))
     tone(f"{work}/tick.wav", 1400, 0.12, 0.5); tone(f"{work}/ding.wav", 1046, 0.6, 0.35); tone(f"{work}/whoosh.wav", 220, 0.25, 0.25)
     segs = []
@@ -234,7 +237,7 @@ def main():
             if n == 0: a = intro(a, work)
             if kind == "sol": m = f"{work}/m{n:02d}.wav"; mix(f"{work}/ding.wav", a, m, 250); a = m
             elif kind == "q": m = f"{work}/m{n:02d}.wav"; mix(f"{work}/whoosh.wav", a, m, 120); a = m
-            secs = dur(a) + {"hook": 0.1, "q": 0.25, "sol": 0.5, "out": 1.5}[kind]
+            secs = dur(a) + {"hook": 0.1, "q": 0.25, "sol": 0.5, "out": .6}[kind]
         segs.append((png, a, secs, pop))
     build(segs, salida, work)
     json.dump({"fecha": fecha, "gancho": G, "preguntas": Q}, open(salida[:-4] + ".json", "w"), ensure_ascii=False, indent=1)

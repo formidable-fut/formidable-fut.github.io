@@ -1,4 +1,5 @@
 {
+{ const ua=navigator.userAgent; if(/Android/i.test(ua) || (/Linux/i.test(ua) && navigator.maxTouchPoints>0) || (navigator.deviceMemory && navigator.deviceMemory<=4)) document.documentElement.classList.add("lite"); }
 /* ===== Configuración de fotos / API =====
    Cada jugador tiene el campo "foto" (null por ahora).
    - FOTOS_LOCALES: archivos subidos junto a la web, p.ej. { "Lionel Messi": "fotos/messi.png" }
@@ -262,9 +263,11 @@ function makeSearch(el, items, onPick, placeholder, minLen=2, unique=false){
       : `<li class="none">No está en la base (aún).</li>`;
   });
   ul.addEventListener("click", e => { const b=e.target.closest("button"); if(!b) return; const it=items.find(x=>String(x.v)===b.dataset.v); LAST_PICK=it?it.label:""; q.value=""; ul.innerHTML=""; onPick(b.dataset.v); });
+  q._items=x=>{ items=x; if(q.value) q.dispatchEvent(new Event("input")); };
   return q;
 }
-const playerSearch = (el, onPick, used, noFlag) => makeSearch(el, P.map((p,i)=>({v:String(i),k:p._k,label:p.n,side:noFlag?"":flagOf(p)})).filter(x=>!(used&&used.has(+x.v))), v=>onPick(+v), "Escribe un jugador…");
+const plItems = (used, noFlag) => P.map((p,i)=>({v:String(i),k:p._k,label:p.n,side:noFlag?"":flagOf(p)})).filter(x=>!(used&&used.has(+x.v)));
+const playerSearch = (el, onPick, used, noFlag) => makeSearch(el, plItems(used,noFlag), v=>onPick(+v), "Escribe un jugador…");
 const clubSearch = (el, onPick, used) => makeSearch(el, CK.filter(k=>!(used&&used.has(k))).map(k=>({v:k,k:[norm(clubN(k)),...(CLUB_AL[k]||[]).map(norm)],label:clubN(k),side:esc(ligaN(D.clubs[k].l))})), onPick, "Escribe un equipo…");
 
 const streakPill = id => `Racha <em>${store.get("streak:"+id,0)}</em> · Mejor ${store.get("best:"+id,0)}`;
@@ -275,6 +278,11 @@ const triesList = (tries, why, max, done) => `<ul class="tries">${tries.map(t=>t
 
 /* ---------- portada ---------- */
 const PITCH = '<svg class="pitch" viewBox="0 0 400 260" aria-hidden="true" preserveAspectRatio="xMaxYMid slice"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="10" y="10" width="380" height="240"/><path d="M200 10v240"/><circle cx="200" cy="130" r="44"/><circle cx="200" cy="130" r="2.5" fill="currentColor"/><rect x="10" y="62" width="62" height="136"/><rect x="10" y="98" width="22" height="64"/><rect x="328" y="62" width="62" height="136"/><rect x="368" y="98" width="22" height="64"/><path d="M72 104a32 32 0 0 1 0 52M328 104a32 32 0 0 0 0 52"/></g></svg>';
+/* Rondas de la clasificación final: cuadrados con el icono de cada minijuego, como en el reto diario */
+const roundSq = (h, order) => `<span class="hsq">${(h||[]).map((x,k)=>{ const id=order&&order[k], kit=(typeof OG!=="undefined"&&OG[id]&&OG[id].kit)||id||"",
+  g=GAMES.find(z=>z.id===kit)||GAMES.find(z=>kit&&kit.startsWith(z.id)); return `<i class="${x?"ok":"ko"}">${g&&ICONS[g.ic]?`<svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[g.ic]}</svg>`:""}</i>`; }).join("")}</span>`;
+/* Tras un cambio de pantalla provocado por otro jugador, los toques se ignoran un momento para no pulsar algo sin querer */
+let tapT=0; const tapGuard = (ms=700) => { document.body.classList.add("tapg"); clearTimeout(tapT); tapT=setTimeout(()=>document.body.classList.remove("tapg"), ms); };
 const gIcon = g => `<span class="gi" style="--gc:${g.c};--gci:${g.ci}"><svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[g.ic]}</svg></span>`;
 /* camisetas: cada juego es una equipación vista por la espalda */
 const KITS = {
@@ -2226,7 +2234,7 @@ function partyEnd(){
   app.innerHTML = top("Clasificación", "") + `
     <div class="podium"><p class="t-k">${rk.filter(p=>p.pl===0).length>1?"Empate en cabeza":"Gana"}</p>
       <h2 class="fit"><span class="fit-in">${rk.filter(p=>p.pl===0).map(p=>esc(p.n)).join(" y ")}</span></h2><p class="t-k">${rk[0].s} punto${rk[0].s===1?"":"s"}</p></div>
-    <ol class="rank">${rk.map(p=>`<li><span class="m">${p.pl<3?`<span class="flag">${medal[p.pl]}</span>`:p.pl+1}</span><span class="n">${esc(p.n)}</span><span class="hs">${p.h.map(x=>`<i class="${x?"y":""}"></i>`).join("")}</span><b>${p.s}</b></li>`).join("")}</ol>
+    <ol class="rank">${rk.map(p=>`<li><span class="m">${p.pl<3?`<span class="flag">${medal[p.pl]}</span>`:p.pl+1}</span><span class="n">${esc(p.n)}</span>${roundSq(p.h, PARTY.order)}<b>${p.s}</b></li>`).join("")}</ol>
     <div class="row" style="margin-top:16px"><button class="btn" id="again">Revancha</button><button class="btn ghost" id="out">Salir</button></div>${adSlot("end")}`;
   bindBack();
   on("again",()=>{ PARTY.players.forEach(p=>{p.s=0;p.h=[];}); PARTY.order=mkOrder([...new Set(PARTY.order)], PARTY.order.length); PARTY.r=0; PARTY.active=true; PARTY.playing=false; saveParty(); location.hash="fiesta-turno"; });
@@ -2247,7 +2255,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.25-i";
+const APP_V="05.26-r";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
@@ -2308,7 +2316,7 @@ const onlActive = i => { const p=ONL.players[i]; return p && p.on && !p.ret; };
 function onlLeave(msg){
   if(ONL){ try{ if(ONL.role==="host") ONL.pub("/all",{t:"closed"}); else if(ONL.conn) ONL.conn.send({t:"bye"}); }catch(e){}
     const c=ONL.client, tm=ONL.timer; clearInterval(tm); setTimeout(()=>{ try{ c&&c.end(true); }catch(e){} }, 300); }
-  ONL=null; document.body.classList.remove("inparty"); sheetOff(); const gb=document.getElementById("ogave"); if(gb) gb.remove();
+  ONL=null; chatSync(); document.body.classList.remove("inparty"); sheetOff(); const gb=document.getElementById("ogave"); if(gb) gb.remove();
   if(msg) store.set("onl-msg", msg);
   if(location.hash==="#online") route(); else location.hash="online";
 }
@@ -2359,6 +2367,7 @@ function onlHostRecv(conn, m){
     return;
   }
   const i=conn._pidx; if(i==null) return;
+  if(m.t==="chat") return onlChatIn(i, m);
   if(m.t==="win"||m.t==="out") return onlRaceEvent(i, m.t, m.r, cleanAns(m.a));
   if(m.t==="pick") return onlDuelPick(i, m.r, m.i);
   if(m.t==="qbid"||m.t==="qliar"||m.t==="qpk"||m.t==="qgive") return onlQdmEvent(i, m);
@@ -2640,7 +2649,7 @@ function onlineQdm(){
   if(q.phase==="prove"&&!over){
     if(ONL.qEndKey!==q.r+":"+q.bidder){ ONL.qEndKey=q.r+":"+q.bidder; ONL.qEnd=Date.now()+q.left; }
     qdmClock("qclk", ONL.qEnd, null);
-    if(q.bidder===me){ const s=qdmSearch(document.getElementById("srch"), T, v=>send({t:"qpk", v}), new Set(q.found)); if(keep){ s.value=keep.v; if(keep.v) s.dispatchEvent(new Event("input")); } s.focus({preventScroll:true}); }
+    if(q.bidder===me){ const s=qdmSearch(document.getElementById("srch"), T, v=>send({t:"qpk", v}), new Set(q.found)); if(keep){ s.value=keep.v; if(keep.v) s.dispatchEvent(new Event("input")); } if(!chatOpen()) s.focus({preventScroll:true}); }
   } else clearInterval(window.QDMT);
   if(over) onlBarOff(); else onlBarOn(false);
 }
@@ -2689,7 +2698,7 @@ function onlineChain(){
   const send=m=>{ m.r=c.r; if(ONL.role==="host") onlChEvent(0,m); else onlSend(ONL.conn,m); };
   if(!c.over){ const k=c.r+":"+c.turn+":"+c.used.length+":"+dk.length; if(ONL.chClk!==k){ ONL.chClk=k; ONL.chEnd=Date.now()+c.left; } qdmClock("qclk", ONL.chEnd, null, CH_SEC(c.sub)); } else clearInterval(window.QDMT);
   on("chgive",()=>{ document.getElementById("chgive").disabled=true; send({t:"chgive"}); });
-  if(mine){ const s=chSearch(document.getElementById("srch"), c.sub, v=>send({t:"chk", v}), new Set(c.used), c.desc, T.ty); if(keep&&keep.v){ s.value=keep.v; s.dispatchEvent(new Event("input")); } s.focus({preventScroll:true}); }
+  if(mine){ const s=chSearch(document.getElementById("srch"), c.sub, v=>send({t:"chk", v}), new Set(c.used), c.desc, T.ty); if(keep&&keep.v){ s.value=keep.v; s.dispatchEvent(new Event("input")); } if(!chatOpen()) s.focus({preventScroll:true}); }
   if(c.ev && c.ev.n!==ONL.chEv){ ONL.chEv=c.ev.n; const who=ONL.players[c.ev.by]?esc(ONL.players[c.ev.by].n):"", tp=c.ev.nt&&!c.over&&chAlive2(c)>1?T.t:null;
     if(c.ev.k==="boom"||c.ev.k==="time"||c.ev.k==="give") chFx({bad:true, head:c.ev.by===me?"Has sido <em>ELIMINADO</em>":outH(ONL.players[c.ev.by]?ONL.players[c.ev.by].n:""), topic:tp, newT:true});
     else if(c.ev.k==="new") chFx({head:"Tema agotado", topic:T.t, newT:true});
@@ -2777,6 +2786,7 @@ function onlHandle(m, local){
     case "round": {
       if(!Number.isInteger(m.r)||!OG[m.game]) return;
       if(okPlayers(m.players)) ONL.players=m.players.map(p=>({n:cleanName(p.n),s:p.s,on:!!p.on,ret:!!p.ret,h:p.h||[]}));
+      if(m.r===0||!ONL.hist) ONL.hist=[]; ONL.hist[m.r]=m.game; if(m.r>0) tapGuard();
       const M=OG[m.game]; ONL.gave=[]; onlGaveBadge(); clearInterval(ONL.nxT); ONL.r=m.r; ONL.rounds=m.rounds; ONL.og=m.game; ONL.kind=M.kind; ONL.game=M.route; ONL.retoLv=M.lv; ONL.myDone=false; ONL.prog={}; ONL.mySel=null; ONL.over=false; sheetOff();
       if(ONL.retired){ ONL.playing=false; if(location.hash==="#online-sala") onlineLobby(); break; }
       ONL.playing=true;
@@ -2792,7 +2802,7 @@ function onlHandle(m, local){
     case "qdm": if(m.q&&m.q.r===ONL.r&&Array.isArray(m.q.bids)){ ONL.qdmState=m.q; if(location.hash==="#online-qdm") onlineQdm(); } break;
     case "duel": if(m.d&&Array.isArray(m.d.left)){ ONL.duelState=m.d; if(location.hash==="#online-duelo") onlineDuel(); } break;
     case "end": {
-      if(m.r!==ONL.r) return; ONL.playing=false; ONL.over=true; onlBarOff();
+      if(m.r!==ONL.r) return; ONL.playing=false; ONL.over=true; onlBarOff(); tapGuard(); chatClose();
       if(GAME.reveal && location.hash.slice(1)===ONL.game) GAME.reveal();
       if(okPlayers(m.players)) ONL.players=m.players.map(p=>({n:cleanName(p.n),s:p.s,on:!!p.on,ret:!!p.ret,h:p.h||[]}));
       const w=(Array.isArray(m.win)?m.win:[]).filter(i=>ONL.players[i]), names=w.map(i=>esc(ONL.players[i].n)).join(" y ");
@@ -2808,6 +2818,8 @@ function onlHandle(m, local){
       }, m.duel?600:250);
       break; }
     case "final": clearInterval(ONL.nxT); ONL.retired=false; ONL.kind=null; onlBarOff(); if(okPlayers(m.players)) ONL.players=m.players.map(p=>({n:cleanName(p.n),s:p.s,on:!!p.on,ret:!!p.ret,h:p.h||[]})); ONL.playing=false; sheetOff(); location.hash="online-fin"; route(); break;
+    case "chat": onlChatGot(m); break;
+    case "muted": if(!local){ ONL.imMuted=!!m.on; chatMuted(); } break;
     case "prog": if(m.r===ONL.r&&m.p&&typeof m.p==="object"){ ONL.prog=m.p; onlRivals(); } break;
     case "coop": if(m.c&&Array.isArray(m.c.cells)&&m.c.r===ONL.r){ ONL.coopState=m.c; if(location.hash==="#online-coop") onlineCoop(); } break;
     case "gaveup": if(m.r===ONL.r && m.by!==ONL.me && ONL.players[m.by]){ ONL.gave=ONL.gave||[]; if(!ONL.gave.includes(m.by)) ONL.gave.push(m.by); onlGaveBadge(); } if(m.r===ONL.r && m.by!==ONL.me && ONL.players[m.by]) onlToast(`${FLAG_SVG}<span>${esc(ONL.players[m.by].n)} ${m.quit?"ha abandonado la partida":"se ha rendido"}</span>`, "flagt"); break;
@@ -2849,12 +2861,15 @@ function onlRivals(){
   let box=document.getElementById("rivals"); if(!box){ box=document.createElement("div"); box.id="rivals"; app.appendChild(box); }
   const others=Object.keys(ONL.prog||{}).map(Number).filter(i=>i!==ONL.me&&ONL.players[i]);
   const L=ONL.kind==="reto"?LEVELS_1000[ONL.retoLv]:null;
-  box.innerHTML = `<h3 class="ph">Rivales</h3>` + (others.length? others.map(i=>{ const p=ONL.prog[i], n=esc(ONL.players[i].n);
+  const ae=document.activeElement, keep=ae&&ae.tagName==="INPUT"?{el:ae, s:ae.selectionStart, e:ae.selectionEnd}:null;  // no cerrar el teclado propio cuando juega un rival
+  box.innerHTML = `<h3 class="ph">Rivales</h3>` + (others.length? others.map(i=>{ const p=ONL.prog[i], n=esc(ONL.players[i].n)+`<i class="rxs" data-rx="${i}" data-noi18n></i>`;
     if(ONL.kind==="mmr") return `<div class="rv"><div class="rvh"><b>${n}</b><span>Racha ${p.filled}${p.done?" · terminado":""}</span></div><div class="dbar"><i style="width:${p.filled/15*100}%"></i></div></div>`;
     if(ONL.kind==="t5") return `<div class="rv"><div class="rvh"><b>${n}</b><span>${p.filled}/5 · ${p.left} fallos restantes${p.done?" · terminado":""}</span></div><div class="dbar"><i style="width:${p.filled/5*100}%"></i></div></div>`;
     if(ONL.kind==="cvs") return `<div class="rv"><div class="rvh"><b>${n}</b><span>${p.filled}/9 · ${p.left} intentos${p.done?" · terminado":""}</span></div><div class="dbar"><i style="width:${p.filled/9*100}%"></i></div></div>`;
     return `<div class="rv"><div class="rvh"><b>${n}</b><span>${p.total}/${L.t}${p.done?" · terminado":""}</span></div><div class="dbar"><i style="width:${Math.min(100,p.total/L.t*100)}%"></i></div>
       <ol class="rvl">${(p.picks||[]).map(x=>{ const sl=SLOTS.find(z=>z.t===x[1]); return `<li class="${sl?"sl-"+sl.k:""}">${sl?slotSym(sl.k):""}<span class="rc">${esc(x[1])}</span><span>${esc(x[0])}</span><b>${+x[2]}</b></li>`; }).join("")}</ol></div>`; }).join("") : `<p class="wait">Aún no han jugado.</p>`);
+  rxPaint();
+  if(keep&&keep.el.isConnected&&document.activeElement!==keep.el){ try{ keep.el.focus({preventScroll:true}); keep.el.setSelectionRange(keep.s,keep.e); }catch(e){} }
 }
 /* ---- modo de cuadrícula online: cartel arriba y reborde propio ---- */
 const CMODE = {
@@ -2865,13 +2880,12 @@ const cmodeBanner = k => { const m=CMODE[k]; return m?`<div class="modeb ${m.cls
 /* ---- Cuadrícula cooperativa (Coop y Coop VS) ---- */
 function onlineCoop(){
   if(!ONL){ location.hash="online"; return; }
-  const q0=document.getElementById("q"), keep=q0&&q0.value&&ONL.mySel!=null?{v:q0.value, f:document.activeElement===q0, k:ONL.mySel}:null;
   const c=ONL.coopState, g=ONL.coopGrid; if(!c||!g){ app.innerHTML=top("Cuadrícula","")+`<p class="wait">Conectando…</p>`; return; }
   const vs=ONL.kind==="coopvs", over=c.over||!ONL.playing;
   if(ONL.mySel!=null && c.cells[ONL.mySel]) ONL.mySel=null;
   const selBy={}; Object.entries(c.sel||{}).forEach(([i,k])=>{ if(+i!==ONL.me) (selBy[k]=selBy[k]||[]).push(+i); });
   const cnt={}; c.cells.forEach(x=>{ if(x) cnt[x.by]=(cnt[x.by]||0)+1; });
-  app.innerHTML = top(vs?"Cuadrícula · Coop VS":"Cuadrícula · Coop", `Ronda <em>${ONL.r+1}</em>/${ONL.rounds}`) + `
+  const live=softRender(top(vs?"Cuadrícula · Coop VS":"Cuadrícula · Coop", `Ronda <em>${ONL.r+1}</em>/${ONL.rounds}`) + `
     ${cmodeBanner(ONL.kind)}
     <p class="rule">Ves en directo la casilla que ha elegido tu compañero (marco naranja con su nombre).</p>
     <div class="xg coop ${CMODE[ONL.kind].cls}">
@@ -2884,13 +2898,13 @@ function onlineCoop(){
     </div>
     <p class="hint">${esc(c.msg||"")}</p>
     <div class="coopsc">${ONL.players.map((p,i)=>p.on?`<span class="${i===ONL.me?"me":""}">${esc(p.n)} <b>${cnt[i]||0}</b></span>`:"").join("")}</div>
-    <div id="srch">${!over&&ONL.mySel==null?`<p class="cap">Toca una casilla para rellenarla.</p>`:""}</div>`;
+    <div id="srch">${!over&&ONL.mySel==null?`<p class="cap">Toca una casilla para rellenarla.</p>`:""}</div>`, !over&&ONL.mySel!=null?"coop:"+c.r+":"+ONL.mySel:null);
   document.getElementById("back").onclick=()=>askSheet("¿Salir de la sala?", "Salir", onlLeave, "liar");
   const send=m=>{ if(ONL.role==="host"){ if(m.t==="csel") onlCoopSel(0,m.r,m.k); else onlCoopPick(0,m.r,m.k,m.i); } else onlSend(ONL.conn,m); };
   app.querySelectorAll(".xcell[data-k]").forEach(b=>b.onclick=()=>{ const k=+b.dataset.k; ONL.mySel = ONL.mySel===k?null:k; send({t:"csel", r:c.r, k:ONL.mySel==null?-1:ONL.mySel}); onlineCoop(); });
   if(!over && ONL.mySel!=null){ const used=new Set(c.cells.filter(Boolean).map(x=>x.p)); const k=ONL.mySel;
-    const q=playerSearch(document.getElementById("srch"), i=>{ send({t:"cpick", r:c.r, k, i}); }, used);
-    if(keep&&keep.k===k){ q.value=keep.v; q.dispatchEvent(new Event("input")); if(keep.f) q.focus({preventScroll:true}); } else q.focus({preventScroll:true}); }
+    if(live) live._items(plItems(used)); else { const q=playerSearch(document.getElementById("srch"), i=>{ send({t:"cpick", r:c.r, k, i}); }, used);
+    if(!chatOpen()) q.focus({preventScroll:true}); } }
   if(over) onlBarOff(); else onlBarOn(false);
 }
 /* ---- barra de ronda online: tiempo por intento, rendirse, abandonar ---- */
@@ -2943,6 +2957,192 @@ function onlGaveBadge(){
   b.innerHTML=FLAG_SVG+`<span>${list.map(i=>esc(ONL.players[i].n)).join(", ")} ${list.length>1?"se han rendido":"se ha rendido"}</span>`;
 }
 function onlToast(html, cls){ let t=document.getElementById("otoast"); if(t) t.remove(); t=document.createElement("div"); t.id="otoast"; if(cls) t.className=cls; t.innerHTML=html; document.body.appendChild(t); setTimeout(()=>{ if(t.parentNode) t.remove(); }, 4500); }
+/* ---- Filtro del chat: insultos y palabrotas (es/en) -> «formidable». La lista vive en src/insultos.txt y el build la mete aquí codificada. ---- */
+const BADW = (()=>{ try{ const j=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob("eyJ3IjpbImFub3JtYWwiLCJhbm9ybWFsZXMiLCJhcnNlaG9sZSIsImFyc2Vob2xlcyIsImFzcXVlcm9zYSIsImFzcXVlcm9zYXMiLCJhc3F1ZXJvc28iLCJhc3F1ZXJvc29zIiwiYXNzIiwiYXNzZXMiLCJhc3Nob2xlIiwiYXNzaG9sZXMiLCJiYXN0YXJkIiwiYmFzdGFyZGEiLCJiYXN0YXJkYXMiLCJiYXN0YXJkbyIsImJhc3RhcmRvcyIsImJhc3RhcmRzIiwiYmFzdXJhIiwiYmFzdXJhcyIsImJlYW5lciIsImJlYW5lcnMiLCJiZWxsZW5kIiwiYmVsbGVuZHMiLCJiaWF0Y2giLCJiaXRjaCIsImJpdGNoZXMiLCJiaXRjaGluZyIsImJpdGNoeSIsImJsb3dqb2IiLCJibG93am9icyIsImJvbGxlcmEiLCJib2xsZXJhcyIsImJvbGxvY2tzIiwiYm9sdWRhIiwiYm9sdWRhcyIsImJvbHVkbyIsImJvbHVkb3MiLCJib29icyIsImJ1bGxzaGl0IiwiY2Ficm9uIiwiY2Ficm9uYSIsImNhYnJvbmFzIiwiY2Ficm9uYXpvIiwiY2Ficm9uYXpvcyIsImNhYnJvbmNldGUiLCJjYWJyb25lcyIsImNhcHVsbGEiLCJjYXB1bGxhcyIsImNhcHVsbG8iLCJjYXB1bGxvcyIsImNhcmFjdWxvIiwiY2FyYWpvIiwiY2FyYWpvcyIsImNhcmFwb2xsYSIsImNhdGV0YSIsImNhdGV0YXMiLCJjYXRldG8iLCJjYXRldG9zIiwiY2VyZGEiLCJjZXJkYXMiLCJjZXJkbyIsImNlcmRvcyIsImNoaW5nYSIsImNoaW5nYWRhIiwiY2hpbmdhZG8iLCJjaGluZ2FyIiwiY2hpbmdhcyIsImNoaW5nYXRlIiwiY2hpbmsiLCJjaGlua3MiLCJjaG9jaG8iLCJjaG9jaG9zIiwiY2h1cGFwb2xsYSIsImNodXBhcG9sbGFzIiwiY2lwb3RlIiwiY2lwb3RlcyIsImNsb3duIiwiY2xvd25zIiwiY29jayIsImNvY2toZWFkIiwiY29ja3MiLCJjb2Nrc3Vja2VyIiwiY29ja3N1Y2tlcnMiLCJjb2pvbiIsImNvam9uYXpvIiwiY29qb25hem9zIiwiY29qb25lcyIsImNvam9udWRhIiwiY29qb251ZGFzIiwiY29qb251ZG8iLCJjb2pvbnVkb3MiLCJjb21lcG9sbGFzIiwiY29uY2hhdHVtYWRyZSIsImNvbmNoZXR1bWFkcmUiLCJjb25jaHVkbyIsImNvb24iLCJjb29ucyIsImNvw7Fhem8iLCJjb8OxbyIsImNvw7FvcyIsImNyYXAiLCJjcmFwcHkiLCJjcmV0aW5hIiwiY3JldGluYXMiLCJjcmV0aW5vIiwiY3JldGlub3MiLCJjdG0iLCJjdWxhem8iLCJjdWxlcmEiLCJjdWxlcmFzIiwiY3VsZXJvIiwiY3VsZXJvcyIsImN1bGl0byIsImN1bG8iLCJjdWxvcyIsImN1bSIsImN1bW1pbmciLCJjdW50IiwiY3VudHMiLCJjdW50eSIsImRlc2dyYWNpYWRhIiwiZGVzZ3JhY2lhZGFzIiwiZGVzZ3JhY2lhZG8iLCJkZXNncmFjaWFkb3MiLCJkaWNrIiwiZGlja2ZhY2UiLCJkaWNraGVhZCIsImRpY2toZWFkcyIsImRpY2tzIiwiZGlsZG8iLCJkaWxkb3MiLCJkb3VjaGUiLCJkb3VjaGViYWciLCJkb3VjaGViYWdzIiwiZG91Y2hlcyIsImR1bWIiLCJkdW1iYXNzIiwiZHVtYmFzc2VzIiwiZHVtYmVyIiwiZHVtYmVzdCIsImR1bWJvIiwiZHVtYm9zIiwiZHlrZSIsImR5a2VzIiwiZXNjb3JpYSIsImVzdHVwaWRhIiwiZXN0dXBpZGFzIiwiZXN0dXBpZGV6IiwiZXN0dXBpZG8iLCJlc3R1cGlkb3MiLCJmYWciLCJmYWdnb3QiLCJmYWdnb3RzIiwiZmFncyIsImZjayIsImZja2VkIiwiZmNraW4iLCJmY2tpbmciLCJmY2tzIiwiZmtpbmciLCJma24iLCJmb2xsYSIsImZvbGxhZGEiLCJmb2xsYWRhcyIsImZvbGxhZG8iLCJmb2xsYWRvciIsImZvbGxhZG9yYSIsImZvbGxhbW9zIiwiZm9sbGFuIiwiZm9sbGFuZG8iLCJmb2xsYXIiLCJmb2xsYXJsYSIsImZvbGxhcmxvIiwiZm9sbGFybWUiLCJmb2xsYXJvcyIsImZvbGxhcnNlIiwiZm9sbGFydGUiLCJmb2xsYXMiLCJmb2xsYXRlIiwiZm9sbGUiLCJmb2xsZW4iLCJmb2xsZXMiLCJmb2xsZXRlbyIsImZvbGxvIiwiZnVjayIsImZ1Y2tib3kiLCJmdWNrZWQiLCJmdWNrZXIiLCJmdWNrZXJzIiwiZnVja2ZhY2UiLCJmdWNraGVhZCIsImZ1Y2tpbiIsImZ1Y2tpbmciLCJmdWNraW5ncyIsImZ1Y2tvZmYiLCJmdWNrcyIsImZ1Y2t1IiwiZnVja3dpdCIsImZ1Y2t5b3UiLCJmdWsiLCJmdWtlciIsImZ1a2luIiwiZnVraW5nIiwiZnVrcyIsImZ1bGFuYSIsImZ1bGFuYXMiLCJmdXJjaWEiLCJmdXJjaWFzIiwiZ2lsaSIsImdpbGlwb2xsYSIsImdpbGlwb2xsYXMiLCJnaWxpcG95YXMiLCJnaWxpcHVlcnRhcyIsImdpbGlzIiwiZ29sZmEiLCJnb2xmYXMiLCJnb29rIiwiZ29va3MiLCJndGZvIiwiZ3VhcnJhIiwiZ3VhcnJhcyIsImd1YXJybyIsImd1YXJyb3MiLCJoZGxncCIsImhkcCIsImhpamFwdXRhIiwiaGlqb2RlcHV0YSIsImhpam9wdXRhIiwiaGlqb3B1dGFzIiwiaGlqb3NkZXB1dGEiLCJoaWp1ZXB1dGEiLCJoaWp1ZXB1dGFzIiwiaG9lIiwiaG9lcyIsImhvcnNlc2hpdCIsImhvc3RpYSIsImhvc3RpYXMiLCJodWV2b24iLCJodWV2b25hIiwiaHVldm9uYXMiLCJodWV2b25lcyIsImlkaW90IiwiaWRpb3RhIiwiaWRpb3RhcyIsImlkaW90aWMiLCJpZGlvdHMiLCJpam9wdXRhIiwiaW1iZWNpbCIsImltYmVjaWxlIiwiaW1iZWNpbGVzIiwiaW5iZWNpbCIsImluYmVjaWxlcyIsImludXRpbCIsImludXRpbGVzIiwiamFja2FzcyIsImphY2thc3NlcyIsImplcmsiLCJqZXJrb2ZmIiwiamVya3MiLCJqaWxpcG9sbGFzIiwiamlsaXBveWFzIiwiaml6eiIsImpvZGFuIiwiam9kYXMiLCJqb2RlIiwiam9kZWlzIiwiam9kZW9zIiwiam9kZXIiLCJqb2RldGUiLCJqb2RpZGEiLCJqb2RpZGFzIiwiam9kaWRvIiwiam9kaWRvcyIsImpvcHV0YSIsImpvcHV0YXMiLCJrYWJyb24iLCJrYWJyb25hIiwia2Ficm9uYXMiLCJrYWJyb25lcyIsImtpa2UiLCJraWtlcyIsImt5cyIsImxhbWVjdWxvcyIsImxlcmRhIiwibGVyZGFzIiwibGVyZG8iLCJsZXJkb3MiLCJscG0iLCJtYWxuYWNpZGEiLCJtYWxuYWNpZGFzIiwibWFsbmFjaWRvIiwibWFsbmFjaWRvcyIsIm1hbHBhcmlkYSIsIm1hbHBhcmlkYXMiLCJtYWxwYXJpZG8iLCJtYWxwYXJpZG9zIiwibWFtYWRhIiwibWFtYWRhcyIsIm1hbWFndWV2byIsIm1hbWFndWV2b3MiLCJtYW1haHVldm8iLCJtYW1haHVldm9zIiwibWFtYXJyYWNoYSIsIm1hbWFycmFjaGFzIiwibWFtYXJyYWNobyIsIm1hbWFycmFjaG9zIiwibWFtb24iLCJtYW1vbmEiLCJtYW1vbmFzIiwibWFtb25hem8iLCJtYW1vbmVzIiwibWFyaWNhIiwibWFyaWNhcyIsIm1hcmljb24iLCJtYXJpY29uYSIsIm1hcmljb25hcyIsIm1hcmljb25hem8iLCJtYXJpY29uYXpvcyIsIm1hcmljb25lcyIsIm1hcmlrb24iLCJtYXJpa29uZXMiLCJtYXJpcG9zb24iLCJtYXRhdGUiLCJtZW1leiIsIm1pZXJkYSIsIm1pZXJkYWNhIiwibWllcmRhcyIsIm1pZXJkZXJhIiwibWllcmRlcmFzIiwibWllcmRlcm8iLCJtaWVyZGVyb3MiLCJtaWVyZG9zYSIsIm1pZXJkb3NhcyIsIm1pZXJkb3NvIiwibWllcmRvc29zIiwibW9mbyIsIm1vZm9zIiwibW9uZ29sYSIsIm1vbmdvbGFzIiwibW9uZ29saXRhIiwibW9uZ29saXRvIiwibW9uZ29sbyIsIm1vbmdvbG9zIiwibW9yb24iLCJtb3JvbmljIiwibW9yb25zIiwibW90aGVyZnVjayIsIm1vdGhlcmZ1Y2tlciIsIm1vdGhlcmZ1Y2tlcnMiLCJtb3RoZXJmdWNraW4iLCJtb3RoZXJmdWNraW5nIiwibXJkYSIsIm5hemkiLCJuYXppcyIsIm5lZ3JhdGEiLCJuZWdyYXRhcyIsIm5lZ3JvaWQiLCJuaWciLCJuaWdnYSIsIm5pZ2dhaCIsIm5pZ2dhcyIsIm5pZ2dheiIsIm5pZ2dlciIsIm5pZ2dlcnMiLCJuaWdndWgiLCJuaWdzIiwibm9uY2UiLCJub25jZXMiLCJvc3RpYSIsIm9zdGlhcyIsInBhZWRvIiwicGFlZG9zIiwicGFqZXJhIiwicGFqZXJhcyIsInBhamVybyIsInBhamVyb3MiLCJwYWppbGxlcmEiLCJwYWppbGxlcmFzIiwicGFqaWxsZXJvIiwicGFqaWxsZXJvcyIsInBha2kiLCJwYWtpcyIsInBhbHVyZGEiLCJwYWx1cmRhcyIsInBhbHVyZG8iLCJwYWx1cmRvcyIsInBhcmRpbGxhIiwicGFyZGlsbGFzIiwicGFyZGlsbG8iLCJwYXJkaWxsb3MiLCJwYXRldGljYSIsInBhdGV0aWNhcyIsInBhdGV0aWNvIiwicGF0ZXRpY29zIiwicGF5YXNhIiwicGF5YXNhZGEiLCJwYXlhc2FzIiwicGF5YXNvIiwicGF5YXNvcyIsInBlZGVyYXN0YSIsInBlZGVyYXN0YXMiLCJwZWRvIiwicGVkb2ZpbGEiLCJwZWRvZmlsYXMiLCJwZWRvZmlsbyIsInBlZG9maWxvcyIsInBlZG9zIiwicGVsb3R1ZGEiLCJwZWxvdHVkYXMiLCJwZWxvdHVkbyIsInBlbG90dWRvcyIsInBlbmRlamEiLCJwZW5kZWphcyIsInBlbmRlam8iLCJwZW5kZWpvcyIsInBlbmUiLCJwZW5lcyIsInBlcnJhIiwicGVycmFzIiwicGh1Y2siLCJwaWNoYSIsInBpY2hhcyIsInBpbmNoZSIsInBpbmNoZXMiLCJwaXNzIiwicGlzc2VkIiwicGlzc2VzIiwicGlzc2luZyIsInBvbGxhIiwicG9sbGFzIiwicG9sbGF6byIsInBvbGxhem9zIiwicG9sbG9uIiwicG9sbG9uZXMiLCJwb3lhIiwicG95YXMiLCJwcmljayIsInByaWNrcyIsInByaW5nYWRhIiwicHJpbmdhZGFzIiwicHJpbmdhZG8iLCJwcmluZ2Fkb3MiLCJwcm9zdGl0dXRhIiwicHJvc3RpdHV0YXMiLCJwdG0iLCJwdXNzaWVzIiwicHVzc3kiLCJwdXRhIiwicHV0YWRhIiwicHV0YWRhcyIsInB1dGFtYWRyZSIsInB1dGFzIiwicHV0YXpvIiwicHV0ZXJpbyIsInB1dGVybyIsInB1dGVyb3MiLCJwdXRpbGxhIiwicHV0aWxsYXMiLCJwdXRpc2ltYSIsInB1dGlzaW1hcyIsInB1dGlzaW1vIiwicHV0aXNpbW9zIiwicHV0byIsInB1dG9uIiwicHV0b25lcyIsInB1dG9zIiwicHXDsWV0YSIsInB1w7FldGFzIiwicHXDsWV0ZXJhIiwicHXDsWV0ZXJhcyIsInB1w7FldGVybyIsInB1w7FldGVyb3MiLCJwdnRhIiwicHZ0byIsInJhbWVyYSIsInJhbWVyYXMiLCJyYXBpc3QiLCJyYXBpc3RzIiwicmV0YXJkIiwicmV0YXJkZWQiLCJyZXRhcmRzIiwicmV0cmFzYWRhIiwicmV0cmFzYWRhcyIsInJldHJhc2FkbyIsInJldHJhc2Fkb3MiLCJzY3VtIiwic2N1bWJhZyIsInNjdW1iYWdzIiwic2VtZW4iLCJzaGl0Iiwic2hpdGJhZyIsInNoaXRlIiwic2hpdGZhY2UiLCJzaGl0aGVhZCIsInNoaXRoZWFkcyIsInNoaXRob2xlIiwic2hpdGhvbGVzIiwic2hpdHMiLCJzaGl0c2hvdyIsInNoaXR0aW5nIiwic2hpdHR5Iiwic2ludmVyZ3VlbnphIiwic2ludmVyZ3VlbnphcyIsInNrYW5rIiwic2thbmtzIiwic2thbmt5Iiwic2x1dCIsInNsdXRzIiwic2x1dHR5Iiwic29wbGFwb2xsYXMiLCJzcGljIiwic3BpY3MiLCJzdGZ1Iiwic3R1cGlkIiwic3R1cGlkaXR5Iiwic3Vibm9ybWFsIiwic3Vibm9ybWFsZXMiLCJzdWRhY2EiLCJzdWRhY2FzIiwic3VpY2lkYXRlIiwidGV0YSIsInRldGFzIiwidGV0YXphcyIsInRpdHMiLCJ0aXR0aWVzIiwidG9jYXBlbG90YXMiLCJ0b2NhcG9sbGFzIiwidG9udGEiLCJ0b250YWNhIiwidG9udGFjbyIsInRvbnRhcyIsInRvbnRldGUiLCJ0b250aXRhIiwidG9udGl0YXMiLCJ0b250aXRvIiwidG9udGl0b3MiLCJ0b250byIsInRvbnRvbGFiYSIsInRvbnRvcyIsInRvc3NlciIsInRvc3NlcnMiLCJ0cmFubmllcyIsInRyYW5ueSIsInRyYXZlbG8iLCJ0cmF2ZWxvcyIsInR1cHV0YW1hZHJlIiwidHdhdCIsInR3YXRzIiwidmVyZ2EiLCJ2ZXJnYXMiLCJ2aW9sYWRvciIsInZpb2xhZG9yZXMiLCJ3YW5rIiwid2Fua2VyIiwid2Fua2VycyIsIndhbmtpbmciLCJ3ZW9uIiwid2VvbmEiLCJ3ZW9uYXMiLCJ3ZW9uZXMiLCJ3ZXRiYWNrIiwid2V0YmFja3MiLCJ3aG9yZSIsIndob3JlcyIsInpvcXVldGUiLCJ6b3F1ZXRlcyIsInpvcnJhIiwiem9ycmFzIiwiem9ycm9uIl0sImMiOlsiZ2lsaXBvbGwiLCJnaWxpcG95YSIsImhpam9kZXB1dCIsImhpam9wdXQiLCJoaWpvZGVsYWdyYW5wdXQiLCJzdWJub3JtYWwiLCJtYWxwYXJpZCIsIm1hcmljb24iLCJtb3RoZXJmdWNrIiwiZnVjayIsIm5pZ2dlciIsIm5pZ2dhIiwiZmFnZ290IiwiYXNzaG9sZSIsInNvcGxhcG9sbCIsImNvbWVwb2xsIiwiY2h1cGFwb2xsIiwiY29uY2hldHVtYWRyZSIsImNvbmNoYXR1bWFkcmUiLCJwdXRhbWFkcmUiLCJidWxsc2hpdCJdLCJ4IjpbInNuaWdnZXIiLCJzbmlnZ2VycyIsInNuaWdnZXJlZCIsInNuaWdnZXJpbmciLCJkaWNrX2Fkdm9jYWF0Il0sInAiOlsiZGUgcHV0YSBtYWRyZSIsImg/aWpbb2Fdcz8gKGRlICk/KGxhIHx0dSB8dW5hICk/KGdyYW4gfGdyYW5kaXNpbWEgfG1pbCB8cmVwdXRhIHxyZSkqKHB1dGF8cHV0b3xmcnV0YXxwZXJyYXx6b3JyYSlzPyIsIm1lIGNhZ28gZW4gKGxhfGVsfGxvfHR1fHR1c3xzdXxzdXN8dG9kb3x0b2Rvc3xkaW9zfHJvc3xzYXRhbmFzKSggKHB1dGF8cHV0b3xncmFuKSkqKCAobWFkcmV8cGFkcmV8bXVlcnRvc3xsZWNoZXxtYXJ8aG9zdGlhfG9zdGlhfHB1dGF8dmlkYXxkaW9zfHJhemF8dnVlc3Ryb3N8cXVlfG1hc3xiYXJyYWRvKSkqIiwibWUgY2FnbyBlbiIsIihsYSApPyhjb25jaGF8Y2/DsW8pIChkZSApPyh0dXxzdSkgKHB1dGEgKT8obWFkcmV8aGVybWFuYSkiLCIoY2h1cGF8Y29tZXxtYW1hfGNvbWVzfGNodXBhcykobWV8bWVsYXxsYXxub3N8c2VsYSk/KCAobGF8bG9zfGVsfHVufG1pfHVuYSkpPyAocG9sbGF8cG9sbGFzfGh1ZXZvc3x2ZXJnYXxwaWphfHJhYm98bmFib3xjdWxvfGNvam9uZXN8cGVuZXM/fGNvbGEpIiwiKHB1dG9zP3xwdXRhcz8pIChuZWdyfG1vcnxnaXRhbnxjaGlufGp1ZGl8cnVtYW58cGFuY2hpdHxnYWJhY2h8aW5kaXxwb2xhYylbb2Fdcz8iLCIobmVncnxtb3J8Z2l0YW58Y2hpbnxqdWRpfHJ1bWFufHBhbmNoaXR8Z2FiYWNofGluZGl8cG9sYWMpW29hXXM/IChkZSBtaWVyZGF8YXNxdWVyb3Nbb2Fdcz8pIiwic29ucz8gb2YgKGEgKT9iaXRjaChlcyk/Iiwic3VjayAobXl8YSkgKGRpY2t8Y29ja3xiYWxscykiLCJraWxsICh5b3Vyc2VsZnx1cnNlbGZ8eW91ciBzZWxmKSIsImdvIHRvIGhlbGwiLCJmdWNrKGluZyk/IChvZmZ8eW91fHV8aGVsbCkiLCJwaWVjZSBvZiBzaGl0Il19"),c=>c.charCodeAt(0))));
+  return {w:new Set(j.w), c:j.c, x:new Set(j.x.map(x=>x.replace(/_/g," "))), p:j.p.map(f=>new RegExp("(^|[^a-zñ0-9])(?:"+f.replace(/ /g,"[\\s.,_\\-]+")+")(?![a-zñ0-9])","g"))}; }catch(e){ return {w:new Set(),c:[],x:new Set(),p:[]}; } })();
+const LEET = {"0":"o","1":"i","3":"e","4":"a","5":"s","7":"t","@":"a","$":"s","!":"i","|":"i"}, CYR = {"а":"a","е":"e","о":"o","р":"p","с":"c","у":"y","х":"x","і":"i","к":"k","т":"t","м":"m","в":"b","н":"h"};
+/* minúsculas y sin tildes, carácter a carácter: misma longitud que el original para poder sustituir por posición */
+const badNorm = s => [...s].map(c=>{ let n=c.toLowerCase(); if(n==="ñ") return c.length===1?n:"ñ"; n=n.normalize("NFD").replace(/[\u0300-\u036f]/g,""); n=CYR[n]||n; return n.length===c.length?n:c; }).join("");
+function badWord(t){
+  const W=BADW.w; if(!/[a-zñ]/.test(t)||BADW.x.has(t)) return false;
+  const base=[t, t.replace(/[\d*]+$/,"")]; if(/[0-9@$!|]/.test(t)){ const l=t.replace(/[0-9@$!|]/g,c=>LEET[c]||c); base.push(l, t.replace(/1/g,"l").replace(/[0-9@$!|]/g,c=>LEET[c]||c)); }
+  for(const b of base){ if(!b) continue;
+    const v=[b, b.replace(/(.)\1{2,}/g,"$1"), b.replace(/(.)\1{2,}/g,"$1$1"), b.replace(/([^lrsg])\1+/g,"$1"), b.replace(/([^lrsg])\1+/g,"$1").replace(/(.)\1{2,}/g,"$1$1"), b.replace(/([^lrsg])\1+/g,"$1").replace(/(.)\1{2,}/g,"$1")];
+    for(const z of v){ if(W.has(z)) return z; if(z.length>5&&BADW.c.some(k=>z.includes(k))) return /^hijos/.test(z)?"hijosdeputa":"x"; } }
+  if(t.includes("*")&&t.length>=4&&t.replace(/\*/g,"").length>=2){ const r=new RegExp("^"+t.replace(/[^a-zñ*]/g,"").replace(/\*/g,"[a-zñ]")+"$"); for(const w of W) if(w.length===t.length&&r.test(w)) return w; }
+  return false;
+}
+/* ¿plural? Las que no cambian (gilipollas, cojones…) lo son si lo dice la palabra de delante: «sois gilipollas» */
+const BAD_INV = /^([gj]ilipo(ll|y)as|gilipuertas|cojones|h?ostias|foll[ae]s|chingas|fucks|shits|pisses|jerks|.+(pollas|pelotas|culos))$/, BAD_PL = /^(hijosdeputa|tits|titties|boobs|niggaz|.*[^aeiou]ies)$/;
+const badPl = (w, before) => BAD_INV.test(w) ? /(^|[^a-zñ])(unos|unas|los|las|sois|son|somos|sean|seais|estos|estas|esos|esas|vosotros|vosotras|ustedes|todos|todas|vaya par de|panda de|are|these|those)[^a-zñ]+(todos |todas |muy |unos |unas |mas )?$/.test(before)
+  : BAD_PL.test(w) || (/s$/.test(w) && (BADW.w.has(w.slice(0,-1)) || (/es$/.test(w) && BADW.w.has(w.slice(0,-2)))));
+function cleanBad(s){
+  s=String(s).normalize("NFC"); const n=badNorm(s), hit=[]; let m;
+  const nl=n.replace(/[\p{L}\d@$!|]+/gu, t=>/[a-zñ]/.test(t)?t.replace(/[0-9@$!|]/g,(c,i)=>i===t.length-1&&(c==="!"||c==="|")?c:LEET[c]||c):t);
+  for(const r of BADW.p){ r.lastIndex=0; while((m=r.exec(nl))){ const w=m[0].slice(m[1].length); hit.push([m.index+m[1].length, m.index+m[0].length, /^(sons|(?!chup)[a-zñ]+[oa]s)[^a-zñ]/.test(w)]); } }
+  const re=/[\p{L}\d@$](?:[\p{L}\d@$*!|]*[\p{L}\d@$*])?/gu; while((m=re.exec(n))){ const w=badWord(m[0]); if(w&&![...BADW.x].some(x=>x.includes(" ")&&n.startsWith(x,m.index))) hit.push([m.index, m.index+m[0].length, badPl(w, n.slice(0,m.index))]); }
+  const sp=/(^|[^\p{L}\d])([\p{L}\d@$](?:[\s.\-_*]{1,2}[\p{L}\d@$](?![\p{L}\d])){2,})/gu; while((m=sp.exec(n))){ const w=badWord(m[2].replace(/[\s.\-_*]/g,"")); if(w) hit.push([m.index+m[1].length, m.index+m[0].length, badPl(w, n.slice(0,m.index))]); }
+  if(!hit.length) return s;
+  /* seguidas (o unidas por «de», «del», «de los»…) cuentan como una sola */
+  hit.sort((a,b)=>a[0]-b[0]||b[1]-a[1]); const out=[]; for(const h of hit){ const l=out[out.length-1], g=l?n.slice(l[1],h[0]):"";
+    if(l&&h[0]<l[1]){ l[1]=Math.max(l[1],h[1]); } else if(l&&/^[^\p{L}\d]*$/u.test(g)){ l[1]=h[1]; l[2]=l[2]||h[2]; } else if(l&&/^\s+(de|del|de l[oa]s?)\s+$/.test(g)) l[1]=h[1]; else out.push(h.slice()); }
+  let r="", p=0; for(const [a,b,pl] of out){ const o=s.slice(a,b).replace(/[^\p{L}]/gu,""), up=o.length>1&&o===o.toUpperCase(), cap=o[0]&&o[0]!==o[0].toLowerCase(); r+=s.slice(p,a)+(up?"FORMIDABLE":cap?"Formidable":"formidable")+(pl?up?"S":"s":""); p=b; }
+  return (r+s.slice(p)).replace(/\b(a)n (?=formidable)/gi,"$1 ");
+}
+/* ---- Chat de la sala: botón en la barra de ronda (o flotante en sala y resultados) + panel. No se guarda nada; el anfitrión reenvía y puede silenciar. ---- */
+const CHAT_MAX = 120, CHAT_GAP = 1000;
+/* Reacciones: id fijo, texto es/en y nivel g: 0 = básica (la tiene todo el mundo), 1 = plata, 2 = oro (salen en los sobres).
+   Por la red viaja la posición: las nuevas se añaden SIEMPRE al final. */
+const RX = [
+  {id:"fmd",  es:"¡FORMIDABLE!", en:"FORMIDABLE!", g:2},
+  {id:"gol",  es:"⚽ ¡Golazo!", en:"⚽ Golazo!", g:1},
+  {id:"risa", es:"😂", en:"😂", g:0}, {id:"fuego", es:"🔥", en:"🔥", g:0}, {id:"susto", es:"😱", en:"😱", g:0}, {id:"gg", es:"GG", en:"GG", g:1},
+  {id:"tortuga", es:"🐢 Venga, tortuga", en:"🐢 Any day now...", g:1},
+  {id:"callar",  es:"🤫 Shhhh", en:"🤫 Shhhh", g:2},
+  {id:"campeon", es:"🏆 Campeón", en:"🏆 Champion", g:1},
+  {id:"empate",  es:"🤝 ¿Empate?", en:"🤝 Draw?", g:0},
+  {id:"rindete", es:"🏳️ Ríndete", en:"🏳️ Give up", g:0},
+  {id:"roja",    es:"🟥 ¡Roja!", en:"🟥 Red card!", g:1},
+  {id:"buena",    es:"Buena partida", en:"Good game", g:0},
+  {id:"frio",     es:"🥶", en:"🥶", g:1},
+  {id:"amarilla", es:"🟨 Amarilla", en:"🟨 Yellow card", g:1},
+  {id:"calma",    es:"✋ Calma, calma", en:"✋ Calma, calma", g:1},
+  {id:"miedo",    es:"🐔 ¿Tienes miedo?", en:"🐔 Scared?", g:1},
+  {id:"goat",     es:"🐐 GOAT", en:"🐐 GOAT", g:2},
+  {id:"rey",      es:"👑 El rey ha llegado", en:"👑 The king is here", g:2},
+  {id:"bof",      es:"BOF!", en:"BOF!", g:1},
+  {id:"hola",     es:"👋 ¡Hola!", en:"👋 Hi!", g:0},
+  {id:"aplauso",  es:"👏", en:"👏", g:0},
+  {id:"vamos",    es:"🙌 ¡Vamos!", en:"🙌 Let's go!", g:0},
+  {id:"robado",   es:"🥷 Vaya robo...", en:"🥷 Daylight robbery...", g:1},
+  {id:"derretido",es:"🫠", en:"🫠", g:1},
+  {id:"bueno",    es:"💎 Soy muy bueno...", en:"💎 I'm too good...", g:1},
+  {id:"honor",    es:"Honor", en:"Honour", g:2},
+  {id:"master",   es:"📋 Masterclass", en:"📋 Masterclass", g:2},
+  {id:"lloro",    es:"😭😭😭", en:"😭😭😭", g:2},
+  {id:"jaja",     es:"🫵 JAJA", en:"🫵 HAHA", g:2}];
+const RXG = ["","silver","gold"];
+const rxOwn = k => !RX[k].g || !!((typeof albS==="function"&&albS().rx||{})[RX[k].id]);
+const rxTxt = k => RX[k][LANG==="en"?"en":"es"];
+const rxHtml = k => RX[k].g===2 ? `<em class="fmd">${rxTxt(k)}${RX[k].id==="fmd"?`<i>${BALL_SVG}</i>`:""}</em>` : rxTxt(k);
+/* de las conseguidas en sobres, 3 favoritas van a mano en el chat: huecos del escaparate del álbum (store album.rxs = [id|null ×3]); sin elegir, las primeras, oro delante */
+const RX_MAX = 3;
+const RX_BAS = ["hola","buena","vamos","risa","fuego","susto","aplauso","empate","rindete"].map(id=>RX.findIndex(x=>x.id===id));  // orden de las básicas en el chat
+const rxPrem = () => RX.map((x,k)=>k).filter(k=>RX[k].g&&rxOwn(k)).sort((a,b)=>RX[b].g-RX[a].g||a-b);
+const rxFavs = () => { const o=rxPrem(), l=typeof albS==="function"?albS().rxs:null, f=Array.isArray(l)?l.slice(0,RX_MAX).map(id=>{ const k=RX.findIndex(x=>x.id===id); return o.includes(k)?k:null; }):o.slice(0,RX_MAX); while(f.length<RX_MAX) f.push(null); return f; };
+const rxFavSave = f => { const s=albS(); s.rxs=f.map(k=>k==null?null:RX[k].id); albSave(s); };
+const rxSel = () => rxFavs().filter(k=>k!=null);
+/* en dos filas de ancho parecido; delante del todo, «•••» si tienes más de las que llevas */
+function rxRows(){ const more=rxPrem().length>rxSel().length, ks=[...(more?[-1]:[]), ...rxSel(), ...RX_BAS], R=[[],[]];
+  /* se leen seguidas: se llena la fila de arriba y luego la de abajo, con anchos parecidos */
+  const w=k=>k<0?39:23+[...rxTxt(k)].reduce((a,c)=>a+(c.codePointAt(0)>0x2000?17:7.4),0), half=ks.reduce((a,k)=>a+w(k),0)/2; let x=0;
+  ks.forEach(k=>{ R[x+w(k)/2<=half+10?0:1].push(k); x+=w(k); });
+  const ed=`<button type="button" class="edt" data-rxe="1" aria-label="${L("Todas tus reacciones","All your reactions")}">•••</button>`;
+  return R.map(r=>`<div>${r.map(k=>k<0?ed:`<button type="button" class="${RXG[RX[k].g]}" data-rk="${k}">${rxTxt(k)}</button>`).join("")}</div>`).join(""); }
+/* zona de reacciones del panel: la fila normal o, con «•••», todas las conseguidas para enviar una (el top 3 solo se cambia en el álbum) */
+function chatRx(pick){ if(!chatOpen()) return; const b=CHT.querySelector(".cht-r"); b.classList.toggle("pick",!!pick);
+  b.innerHTML = pick ? `<p><b>${L("Tus reacciones","Your reactions")}</b><button type="button" data-rxe="0">${L("Volver","Back")}</button></p><div>${rxPrem().map(k=>`<button type="button" class="rxc on ${RXG[RX[k].g]}" data-rk="${k}">${rxHtml(k)}</button>`).join("")}</div>` : rxRows(); }
+const cleanMsg = (t, max=CHAT_MAX) => String(t||"").replace(/[\u0000-\u001f\u007f-\u009f\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g," ").replace(/\s+/g," ").trim().slice(0,max);
+const CHAT_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h14a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-7.5L7 20.5V17H5a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 9h8M8 12.5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const MUTE_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+let CHB=null, CHT=null, chVH=0, chLast=0, rxT={};
+const chatOpen = () => !!(CHT&&CHT.isConnected);
+/* anfitrión: valida y reenvía a todos */
+function onlChatIn(i, m){
+  const p=ONL.players[i]; if(!p||!p.on) return;
+  ONL.muted=ONL.muted||new Set(); if(ONL.muted.has(i)) return;
+  ONL.chT=ONL.chT||{}; const now=Date.now(); if(now-(ONL.chT[i]||0)<CHAT_GAP*.7) return; ONL.chT[i]=now;
+  if(m.k!=null){ if(Number.isInteger(m.k)&&RX[m.k]) onlBroadcast({t:"chat", by:i, k:m.k}); return; }
+  const x=cleanBad(cleanMsg(m.x)); if(x) onlBroadcast({t:"chat", by:i, x});
+}
+function chatSend(m){
+  if(!ONL||ONL.me==null||ONL.imMuted||Date.now()-chLast<CHAT_GAP) return false; chLast=Date.now();
+  if(ONL.role==="host") onlChatIn(0, m); else onlSend(ONL.conn, {t:"chat", ...m});
+  if(chatOpen()){ CHT.classList.add("wait"); setTimeout(()=>CHT&&CHT.classList.remove("wait"), CHAT_GAP); }
+  return true;
+}
+/* todos: llega un mensaje */
+function onlChatGot(m){
+  if(ONL.me==null||!Number.isInteger(m.by)||!ONL.players[m.by]) return;
+  const rx=m.k!=null; if(rx&&!(Number.isInteger(m.k)&&RX[m.k])) return; const x=rx?"":cleanBad(cleanMsg(m.x, 600)); if(!rx&&!x) return;
+  ONL.chat=ONL.chat||[]; ONL.chat.push({i:m.by, n:ONL.players[m.by].n, x, k:rx?m.k:null}); if(ONL.chat.length>100) ONL.chat.shift();
+  if(m.by===ONL.me) chatPop(m.by, rx?rxHtml(m.k):esc(x), rx?2000:3500+x.length*35, rx?RXG[RX[m.k].g]:"");
+  if(chatOpen()) return chatList();
+  if(m.by===ONL.me) return;
+  if(rx) rxShow(m.by, m.k); else { chatPop(m.by, esc(x), 3500+x.length*35); ONL.unread=(ONL.unread||0)+1; chatSync(); }
+}
+/* reacción: 2 s junto al nombre en «Rivales» si se ve; si no, un aviso pequeño que no recoge toques */
+function rxShow(i, k){
+  clearTimeout(rxT.t); document.querySelectorAll(".rxs").forEach(e=>e.textContent="");
+  rxT={i, k, t:setTimeout(()=>{ rxT={}; document.querySelectorAll(".rxs").forEach(e=>e.textContent=""); }, 2000)};
+  if(RX[k].g){ rxT.pop=true; return chatPop(i, rxHtml(k), 2000, RXG[RX[k].g]); }
+  const s=app.querySelector(`.rxs[data-rx="${i}"]`), r=s&&s.closest(".rv").getBoundingClientRect();
+  if(r&&r.top>=0&&r.bottom<innerHeight-60) return rxPaint();
+  rxT.pop=true; chatPop(i, rxTxt(k), 2000);
+}
+/* mensajes recién llegados: burbujas translúcidas arriba a la derecha (abajo las taparía el teclado); no recogen toques, máximo 3 a la vez */
+function chatPop(i, html, ms, cls=""){
+  let b=document.getElementById("chpop"); if(!b){ b=document.createElement("div"); b.id="chpop"; b.dataset.noi18n=""; document.body.appendChild(b); }
+  const d=document.createElement("div"); d.innerHTML=`<b>${i===ONL.me?L("Tú","You"):esc(ONL.players[i].n)}</b><span>${html}</span>`; d.className=cls; b.appendChild(d); while(b.children.length>(chatOpen()?1:3)) b.firstChild.remove();
+  chatVV(); setTimeout(()=>{ d.classList.add("out"); setTimeout(()=>{ d.remove(); if(!b.children.length) b.remove(); }, 250); }, ms);
+}
+const popOff = () => { const b=document.getElementById("chpop"); if(b) b.remove(); };
+const rxPaint = () => { if(rxT.i==null||rxT.pop) return; const s=app.querySelector(`.rxs[data-rx="${rxT.i}"]`); if(s) s.textContent=rxTxt(rxT.k); };
+/* el botón: dentro de la barra de ronda cuando la hay (así no tapa el juego), encima del resultado o flotando abajo a la derecha */
+function chatSync(){
+  if(!ONL||ONL.me==null){ if(CHB) CHB.remove(); if(CHT) CHT.remove(); CHT=null; clearTimeout(rxT.t); rxT={}; popOff(); document.body.classList.remove("chatf"); return; }
+  if(!CHB){ CHB=document.createElement("button"); CHB.id="chatb"; CHB.type="button"; CHB.dataset.noi18n=""; CHB.innerHTML=CHAT_IC+"<i></i>"; CHB.onclick=()=>chatOpen()?chatClose():chatShow(); }
+  const bar=document.getElementById("obar"), sh=document.getElementById("sheet"), home=bar&&!sh?bar:document.body;
+  if(CHB.parentNode!==home) home.appendChild(CHB);
+  const n=ONL.unread||0, b=CHB.querySelector("i"), t=n?(n>9?"9+":String(n)):""; if(b.textContent!==t) b.textContent=t;
+  CHB.setAttribute("aria-label", L("Chat de la sala","Room chat")+(n?` (${n})`:""));
+  const fl=home===document.body; CHB.style.bottom=fl&&sh?(sh.offsetHeight+4)+"px":""; document.body.classList.toggle("chatf", fl);
+}
+new MutationObserver(chatSync).observe(document.body,{childList:true});
+function chatList(){
+  const ol=CHT.querySelector(".cht-l"), low=ol.scrollHeight-ol.scrollTop-ol.clientHeight<60, a=ONL.chat||[], host=ONL.role==="host", mu=ONL.muted||new Set();
+  ol.innerHTML = a.length ? a.map((m,j)=>{ const me=m.i===ONL.me, first=!j||a[j-1].i!==m.i;
+    return `<li class="${me?"me":""}${m.k!=null?" rx":""}${m.k!=null?" "+RXG[RX[m.k].g]:""}">${first&&!me?`<span class="nm">${esc(m.n)}${host?`<button type="button" data-mu="${m.i}" class="${mu.has(m.i)?"on":""}" aria-label="${mu.has(m.i)?L("Quitar silencio a","Unmute"):L("Silenciar a","Mute")} ${esc(m.n)}">${MUTE_IC}</button>`:""}</span>`:""}<span class="tx">${m.k!=null?rxHtml(m.k):esc(m.x)}</span></li>`; }).join("")
+    : `<li class="none">${L("Aún no hay mensajes","No messages yet")}</li>`;
+  if(low||(a.length&&a[a.length-1].i===ONL.me)) ol.scrollTop=ol.scrollHeight;
+}
+function chatShow(){
+  if(!ONL||chatOpen()) return; ONL.unread=0; popOff();
+  CHT=document.createElement("div"); CHT.id="chat"; CHT.dataset.noi18n="";
+  CHT.innerHTML=`<div class="cht-bg"></div><section class="cht-in" role="dialog" aria-label="${L("Chat de la sala","Room chat")}"><header><i></i><b>Chat</b><button type="button" class="cht-x" aria-label="${L("Cerrar","Close")}">✕</button></header>
+    <ol class="cht-l" aria-live="polite"></ol><div class="cht-r">${rxRows()}</div>
+    <form><input type="text" maxlength="${CHAT_MAX}" autocomplete="off" enterkeyhint="send"><button type="submit" aria-label="${L("Enviar","Send")}">${ARRW}</button></form></section>`;
+  document.body.appendChild(CHT); const inp=CHT.querySelector("input"), hd=CHT.querySelector("header"), box=CHT.querySelector(".cht-in");
+  inp.value=ONL.draft||""; inp.oninput=()=>{ if(ONL) ONL.draft=inp.value; };
+  CHT.querySelector(".cht-bg").onclick=chatClose; CHT.querySelector(".cht-x").onclick=chatClose;
+  CHT.querySelector("form").onsubmit=e=>{ e.preventDefault(); const x=cleanMsg(inp.value); if(x&&chatSend({x})){ inp.value=""; ONL.draft=""; } };
+  /* sin quitar el foco del campo: el teclado no se cierra al reaccionar o enviar */
+  CHT.querySelectorAll(".cht-r,form button").forEach(b=>b.addEventListener("pointerdown",e=>{ if(document.activeElement===inp&&e.target.closest("button")) e.preventDefault(); }));
+  CHT.querySelector(".cht-r").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; const d=b.dataset;
+    if(d.rk!=null){ if(chatSend({k:+d.rk})&&b.closest(".pick")) chatRx(false); } else if(d.rxe!=null) chatRx(d.rxe==="1"); };
+  /* tocar la zona de mensajes equivale a tocar el campo de texto */
+  CHT.querySelector(".cht-l").onmousedown=e=>{ if(document.activeElement===inp) e.preventDefault(); };
+  CHT.querySelector(".cht-l").onclick=e=>{ const b=e.target.closest("[data-mu]"); if(!b) return inp.focus({preventScroll:true}); if(!ONL||ONL.role!=="host") return; const i=+b.dataset.mu, mu=ONL.muted=ONL.muted||new Set(), p=ONL.players[i]; if(!p) return;
+    const set=on=>{ if(!ONL) return; on?mu.add(i):mu.delete(i); onlSend(ONL.conns.get(i),{t:"muted", on}); if(chatOpen()) chatList(); };
+    if(mu.has(i)) set(false); else askSheet(L(`¿Silenciar a ${esc(p.n)} en el chat?`,`Mute ${esc(p.n)} in the chat?`), L("Silenciar","Mute"), ()=>set(true), "liar"); };
+  let y0=null; hd.onpointerdown=e=>{ if(e.target.closest("button")) return; y0=e.clientY; hd.setPointerCapture(e.pointerId); };
+  hd.onpointermove=e=>{ if(y0!=null) box.style.transform=`translateY(${Math.max(0,e.clientY-y0)}px)`; };
+  hd.onpointerup=hd.onpointercancel=e=>{ if(y0==null) return; const d=e.clientY-y0; y0=null; if(d>60) chatClose(); else box.style.transform=""; };
+  chatMuted(); chatVV(); chatList(); const ol=CHT.querySelector(".cht-l"); ol.scrollTop=ol.scrollHeight; chatSync();
+}
+function chatClose(){ if(CHT){ CHT.remove(); CHT=null; } chatSync(); }
+function chatMuted(){ if(!chatOpen()) return; const m=!!ONL.imMuted, i=CHT.querySelector("input"); CHT.classList.toggle("muted",m); i.disabled=m; i.placeholder=m?L("El anfitrión te ha silenciado","The host has muted you"):L("Escribe un mensaje…","Type a message…"); }
+/* con el teclado abierto, el panel se apoya justo encima */
+function chatVV(){ const v=window.visualViewport; if(!v) return; const pb=document.getElementById("chpop"); if(pb) pb.style.setProperty("--vt", Math.max(0,v.offsetTop)+"px"); if(!chatOpen()) return; const kb=Math.max(0, innerHeight-v.height-v.offsetTop); CHT.style.setProperty("--kb", kb+"px"); CHT.style.setProperty("--ch", Math.round(Math.min(innerHeight*.45, Math.max(220, v.height-96)))+"px"); const ol=CHT.querySelector(".cht-l"); if(ol&&chVH!==v.height){ chVH=v.height; ol.scrollTop=ol.scrollHeight; } }
+if(window.visualViewport) ["resize","scroll"].forEach(k=>visualViewport.addEventListener(k, chatVV));
+/* repinta la pantalla sin tocar el buscador en uso, para que no se cierre el teclado cuando juega otro */
+function softRender(html, key){
+  const old=document.getElementById("srch"), t=document.createElement("div"); t.innerHTML=html; const nw=t.querySelector("#srch");
+  if(!key||!old||old.parentNode!==app||old.dataset.key!==key||!old.querySelector("#q")||!nw||nw.parentNode!==t){ app.innerHTML=html; const s=document.getElementById("srch"); if(s&&key) s.dataset.key=key; return null; }
+  const y=scrollY; [...app.childNodes].forEach(n=>{ if(n!==old) n.remove(); }); let after=false;
+  [...t.childNodes].forEach(n=>{ if(n===nw) after=true; else if(after) app.appendChild(n); else app.insertBefore(n, old); });
+  if(scrollY!==y) scrollTo(0,y); return old.querySelector("#q");
+}
 function onlOnRender(){ const h=location.hash.slice(1); if(ONL && ONL.kind==="cvs" && h==="cuadricula" && ONL.r>=0){ const xg=app.querySelector(".xg"); if(xg&&!app.querySelector(".modeb")){ xg.classList.add("m-vs"); const t=app.querySelector(".top"); if(t) t.insertAdjacentHTML("afterend", cmodeBanner("cvs")); } } if(ONL && ["duel","coop","coopvs","bid","chain","cards"].includes(ONL.kind)) return; if(ONL && ONL.playing && h===ONL.game){ const tm=ONL.kind!=="reto"; onlBarOn(tm); if(tm) onlTimerReset(); else clearInterval(OT.iv); } if(ONL && h===ONL.game && (ONL.kind==="reto"||ONL.kind==="cvs"||ONL.kind==="t5"||ONL.kind==="mmr")) setTimeout(onlRivals,0); }
 /* ---- pantallas ---- */
 function onlineHome(){
@@ -3008,8 +3208,7 @@ function onlineDuel(){
   const d=ONL.duelState; if(!d){ app.innerHTML=top("Duelo","")+`<p class="wait">Conectando…</p>`; return; }
   const [cb,cf]=CARD_KIT.exacto, me=ONL.me, best=(()=>{ const z=d.left.map((x,j)=>x===0?(d.tries[j]||[]).length:null).filter(x=>x!=null); return z.length?Math.min(...z):null; })();
   const myT=(d.tries[me]||[]).length, gave=d.gave&&d.gave[me], mine=!d.over && !gave && d.left[me]>0 && !(best!=null&&myT>=best);
-  const q0=document.getElementById("q"), keep=q0&&q0.value?{v:q0.value,f:document.activeElement===q0}:null;
-  app.innerHTML = top("Duelo · Goles exactos", `Ronda <em>${ONL.r+1}</em>/${ONL.rounds}`) + `
+  const live=softRender(top("Duelo · Goles exactos", `Ronda <em>${ONL.r+1}</em>/${ONL.rounds}`) + `
     <p class="rule">Objetivo <b>${d.tgt}</b>. Todos a la vez: gana quien clave el 0 en <b>menos intentos</b>. Si te pasas, no resta pero cuenta como intento. <b>No se puede repetir</b> un jugador que ya haya dicho alguien.</p>
     <div class="duel d${Math.min(ONL.players.length,4)}" style="--cb:${cb};--cf:${cf}">${ONL.players.map((p,i)=>{ const tr=d.tries[i]||[]; return `
       <section class="dp ${i===me?"on":""} ${d.left[i]===0?"win":""} ${p.on&&!(d.gave&&d.gave[i])?"":"off"}">
@@ -3017,10 +3216,11 @@ function onlineDuel(){
         <div class="dl">${d.left[i]}</div><div class="dbar"><i style="width:${100-d.left[i]/d.tgt*100}%"></i></div>
         <ol class="dt">${tr.slice().reverse().map(t=>t.i<0?`<li class="x"><span>⏱ Sin tiempo</span><b>✕</b></li>`:P[t.i]?`<li class="${t.ok?"":"x"}"><span>${esc(P[t.i].n)}</span>${t.ok?`<b>−${P[t.i].g}</b>`:`<b class="ov"><span>${P[t.i].g}</span><i>✕</i></b>`}</li>`:"").join("")}</ol>
       </section>`; }).join("")}</div>
-    ${d.over?"":gave?`<p class="dturn">Te has rendido en este duelo</p>`:d.left[me]===0?`<p class="dturn"><b>¡Clavado en ${myT}!</b> Esperando a los demás…</p>`:!mine?`<p class="dturn">Ya no puedes igualar los ${best} intentos. Esperando…</p>`:`<p class="dturn">${best!=null?`Para empatar te quedan <b>${best-myT}</b> intento${best-myT===1?"":"s"}`:`Llevas <b>${myT}</b> intento${myT===1?"":"s"}`}</p><div id="srch"></div>`}`;
+    ${d.over?"":gave?`<p class="dturn">Te has rendido en este duelo</p>`:d.left[me]===0?`<p class="dturn"><b>¡Clavado en ${myT}!</b> Esperando a los demás…</p>`:!mine?`<p class="dturn">Ya no puedes igualar los ${best} intentos. Esperando…</p>`:`<p class="dturn">${best!=null?`Para empatar te quedan <b>${best-myT}</b> intento${best-myT===1?"":"s"}`:`Llevas <b>${myT}</b> intento${myT===1?"":"s"}`}</p><div id="srch"></div>`}`, mine?"duel:"+d.r:null);
   document.getElementById("back").onclick=()=>askSheet("¿Salir de la sala?", "Salir", onlLeave, "liar");
-  if(mine){ const q=playerSearch(document.getElementById("srch"), i=>{ if(ONL.role==="host") onlDuelPick(0, d.r, i); else onlSend(ONL.conn,{t:"pick", r:d.r, i}); }, new Set((d.used||[]).flat()));
-    if(keep){ q.value=keep.v; q.dispatchEvent(new Event("input")); if(keep.f) q.focus({preventScroll:true}); } }
+  const used=new Set((d.used||[]).flat());
+  if(live) live._items(plItems(used));
+  else if(mine) playerSearch(document.getElementById("srch"), i=>{ if(ONL.role==="host") onlDuelPick(0, d.r, i); else onlSend(ONL.conn,{t:"pick", r:d.r, i}); }, used);
   if(d.over || !mine) { if(d.over||gave) onlBarOff(); else onlBarOn(false); clearInterval(OT.iv); }
   else { onlBarOn(true); const key=d.r+":"+myT; if(OT.key!==key){ OT.key=key; onlTimerReset(); } }
 }
@@ -3032,7 +3232,7 @@ function onlineEnd(){
   app.innerHTML = top("Clasificación", "") + `
     <div class="podium"><p class="t-k">${rk.filter(p=>p.pl===0).length>1?"Empate en cabeza":"Gana"}</p>
       <h2 class="fit"><span class="fit-in">${rk.filter(p=>p.pl===0).map(p=>esc(p.n)).join(" y ")}</span></h2><p class="t-k">${rk[0].s} punto${rk[0].s===1?"":"s"}</p></div>
-    <ol class="rank">${rk.map(p=>`<li><span class="m">${p.pl<3?`<span class="flag">${medal[p.pl]}</span>`:p.pl+1}</span><span class="n">${esc(p.n)}${p.i===ONL.me?" (tú)":""}</span><span class="hs">${(p.h||[]).map(x=>`<i class="${x?"y":""}"></i>`).join("")}</span><b>${p.s}</b></li>`).join("")}</ol>
+    <ol class="rank">${rk.map(p=>`<li><span class="m">${p.pl<3?`<span class="flag">${medal[p.pl]}</span>`:p.pl+1}</span><span class="n">${esc(p.n)}${p.i===ONL.me?" (tú)":""}</span>${roundSq(p.h, ONL.hist)}<b>${p.s}</b></li>`).join("")}</ol>
     <div class="row" style="margin-top:16px">${ONL.role==="host"?`<button class="btn" id="again">Otra partida</button>`:`<p class="wait">El anfitrión puede empezar otra</p>`}<button class="btn ghost" id="out">Salir</button></div>${adSlot("end")}`;
   document.getElementById("back").onclick=()=>onlLeave();
   on("out",()=>onlLeave());
@@ -3208,6 +3408,62 @@ function albRoll(){
   return out.sort((a,b)=>RAR[ALB.cards[a].r].o-RAR[ALB.cards[b].r].o);
 }
 
+/* reacción para el chat: premio extra (no ocupa carta). 1 de cada 7 sobres plata y 1 de cada 20 oro, solo entre las que faltan; con ILIM, 1 de cada 2 */
+const RX_DRY = 10;
+const RX_P = () => albIlim() ? {1:.4, 2:.1} : {1:1/7, 2:1/20};
+function albRollRx(s, god){
+  if(typeof RX==="undefined") return null; s.rx=s.rx||{}; const p=RX_P(), miss=g=>RX.map((x,k)=>k).filter(k=>RX[k].g===g&&!s.rx[RX[k].id]);
+  if(!miss(1).length&&!miss(2).length) return null;
+  const x=Math.random(); let g=x<p[2]?2:x<p[2]+p[1]?1:0;
+  /* tope de mala suerte: tras RX_DRY sobres seguidos sin reacción, el siguiente trae una (misma proporción plata/oro) */
+  if((s.rxd||0)>=RX_DRY&&!(g&&miss(g).length)){ g=Math.random()<p[2]/(p[1]+p[2])?2:1; if(!miss(g).length) g=3-g; }
+  /* balón dorado: siempre una de oro; si ya están todas, una de plata */
+  if(god) g=miss(2).length?2:1;
+  const l=g?miss(g):[]; if(!l.length){ s.rxd=(s.rxd||0)+1; return null; } s.rxd=0;
+  const k=l[Math.floor(Math.random()*l.length)];
+  /* si queda un hueco en el escaparate, entra sola */
+  const f=(Array.isArray(s.rxs)?s.rxs.slice(0,3):rxFavs().map(x=>x==null?null:RX[x].id)); while(f.length<3) f.push(null); const h=f.indexOf(null); if(h>=0){ f[h]=RX[k].id; s.rxs=f; }
+  s.rx[RX[k].id]=1; return k;
+}
+const rxChip = k => `<span class="rxc ${RXG[RX[k].g]}">${rxHtml(k)}</span>`;
+const rxHas = (s,k) => !!((s.rx||{})[RX[k].id]);
+const rxAll = () => RX.map((x,k)=>k).filter(k=>RX[k].g).sort((a,b)=>RX[b].g-RX[a].g||a-b);
+/* apartado «Chat» del álbum: las que faltan salen desenfocadas, con su marco */
+function albRxSec(s){
+  const ks=rxAll(), n=ks.filter(k=>rxHas(s,k)).length, cl=albCol().includes("chat"), f=rxFavs();
+  return `<section class="alsec${cl?" cl":""}" id="al-chat"><button type="button" class="alsh" data-col="chat" aria-expanded="${!cl}"><span class="dot" style="--c1:#c3cad4;--c2:#e2a704"></span><h3>Chat</h3><span class="ct">${n}/${ks.length}</span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div class="rxset"><small>${L("Reacciones para el chat de las partidas online. Salen en los sobres.","Reactions for the online match chat. Found in packs.")}</small><div class="l">${ks.map(k=>rxHas(s,k)?`<button type="button" class="rxc ${RXG[RX[k].g]}" data-rxv="${k}">${rxHtml(k)}${f.includes(k)?`<em class="st" aria-label="${L("Favorita","Favourite")}">★</em>`:""}</button>`:`<span class="rxc ${RXG[RX[k].g]} lock" role="img" aria-label="${L("Sin conseguir","Not collected")}"><span>${rxTxt(k)}</span></span>`).join("")}</div></div></section>`;
+}
+/* visor en grande, como el de las cartas */
+function albRxView(k0){
+  const list=rxAll().filter(k=>rxHas(albS(),k)); let i=list.indexOf(k0); if(i<0) return;
+  const o=document.createElement("div"); o.className="pko alv rxv"; document.body.appendChild(o); document.body.classList.add("pkon");
+  const close=()=>{ o.classList.add("out"); document.body.classList.remove("pkon"); setTimeout(()=>{ o.remove(); if(location.hash.slice(1)==="album") albumPage(); },220); };
+  let seen=-1; const draw=()=>{ const k=list[i], g=RXG[RX[k].g], on=rxFavs().includes(k); o.dataset.r=g==="gold"?"oro":"escudo";
+    o.innerHTML=`<i class="pko-tint"></i><button class="pko-x" aria-label="${L("Cerrar","Close")}">✕</button><div class="pko-st"><div class="rxbig open ${g}" style="--fs:${rxFs(k)}px"><span class="tx">${rxHtml(k)}</span></div></div>
+      <div class="alv-tx"><b>Chat</b><span><em class="rx-${g}">${g==="gold"?L("Oro","Gold"):L("Plata","Silver")}</em></span><small>${on?L("La tienes a mano en el chat","It's to hand in the chat"):L("★ para tenerla a mano en el chat","★ to have it to hand in the chat")}</small></div>
+      <div class="alv-nav"><button class="btn ghost" data-a="p" aria-label="${L("Anterior","Previous")}" ${i?"":"disabled"}>←</button><span>${i+1}/${list.length}</span><button class="btn ghost avf${on?" on":""}" data-a="f" aria-label="${L("Favorita","Favourite")}">★</button><button class="btn ghost" data-a="n" aria-label="${L("Siguiente","Next")}" ${i<list.length-1?"":"disabled"}>→</button></div>`;
+    rxShape(o.querySelector(".rxbig"), k!==seen); seen=k;
+    o.querySelector(".pko-x").onclick=close;
+    o.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{ const a=b.dataset.a; if(a==="p") i--; else if(a==="n") i++; else if(!rxFavSet(k,!on)) return; else hap(10); draw(); }); };
+  draw();
+}
+function rxFavSet(k, on){ const f=rxFavs();
+  if(on){ if(f.includes(k)) return true; const h=f.indexOf(null); if(h<0){ onlToast(L("Ya tienes 3 reacciones favoritas: quita una primero","You already have 3 favourite reactions: remove one first")); return false; } f[h]=k; }
+  else { const h=f.indexOf(k); if(h>=0) f[h]=null; }
+  rxFavSave(f); return true; }
+/* fila de reacciones del escaparate y selector de hueco */
+const rxFavRow = () => `<div class="alfav-h rx"><b>${L("Mis reacciones","My reactions")}</b><small>${L("A mano en el chat","To hand in chat")}</small></div><div class="rxfav">${rxFavs().map((k,h)=>k==null?`<button type="button" class="alfav-e" data-rxp="${h}"><span>+</span><small>${L("Elegir","Choose")}</small></button>`:`<button type="button" class="rxc ${RXG[RX[k].g]}" data-rxp="${h}">${rxHtml(k)}</button>`).join("")}</div>`;
+function albRxPick(slot){
+  const f=rxFavs(), cur=f[slot], list=rxPrem().filter(k=>!f.includes(k));
+  if(cur==null&&!list.length){ onlToast(rxPrem().length?L("Ya tienes todas las tuyas puestas","All of yours are already in"):L("Aún no tienes reacciones: salen en los sobres","No reactions yet: they come in packs")); return; }
+  const o=document.createElement("div"); o.className="alpick"; document.body.classList.add("pkon");
+  o.innerHTML=`<div class="alpick-bg"></div><div class="alpick-s"><div class="alpick-h"><b>${cur==null?L("Elige una reacción","Pick a reaction"):L("Cambiar reacción","Change reaction")}</b><button class="pko-x" aria-label="${L("Cerrar","Close")}">✕</button></div>${list.length?`<div class="rxpk">${list.map(k=>`<button type="button" class="rxc ${RXG[RX[k].g]}" data-pk="${k}">${rxHtml(k)}</button>`).join("")}</div>`:""}${cur!=null?`<div class="row"><button type="button" class="btn ghost" data-pk="">${L("Quitar","Remove")} ${rxTxt(cur)}</button></div>`:""}</div>`;
+  document.body.appendChild(o);
+  const close=()=>{ o.remove(); document.body.classList.remove("pkon"); };
+  o.querySelector(".alpick-bg").onclick=close; o.querySelector(".pko-x").onclick=close;
+  o.querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>{ const g=rxFavs(); g[slot]=b.dataset.pk===""?null:+b.dataset.pk; rxFavSave(g); hap(10); close(); albumPage(); });
+}
 /* ---------- dibujo de cartas ---------- */
 const PH_BUST = '<svg class="ac-ph" viewBox="0 0 100 125" aria-hidden="true"><path d="M50.5 24.5c-11.8-.4-19.6 8.6-19.2 20.4.4 12.3 8.3 22.6 19 22.4 10.9-.2 18.4-10.6 18.1-22.9-.3-11.3-7.4-19.5-17.9-19.9z"/><path d="M36 41c5-1.6 9.6-5.4 12.2-10.4 3.4 5.6 10.4 9.4 19.4 9.2"/><path d="M42.6 66.4 41.7 76c-12.6 2.6-22.9 9.8-26.8 24.5M57.9 66l1.2 9.8c12.4 2.4 22.2 9.4 26.3 24.7"/><path d="M41.7 76c2.9 5.2 13.6 5.6 17.4-.2"/></svg>';
 const crestSvg = c => { const ink=albInk(c.c1); return `<svg class="ac-crs" viewBox="0 0 100 116" aria-hidden="true"><path d="M50 4 90 15v38c0 27-17.6 46.4-40 58C27.6 99.4 10 80 10 53V15z" fill="${esc(c.c1)}" stroke="${esc(c.c2)}" stroke-width="5" stroke-linejoin="round"/><path d="M50 13.5 81 22v31c0 21.6-13.4 37.6-31 47.4C32.4 90.6 19 74.6 19 53V22z" fill="none" stroke="${esc(c.c2)}" stroke-width="2" opacity=".7"/><text x="50" y="66" text-anchor="middle" fill="${ink}" stroke="${esc(c.c1)}" stroke-width="5" paint-order="stroke" font-family="Anton,Impact,sans-serif" font-size="34">${esc(albInit(c.tn||c.n))}</text></svg>`; };
@@ -3239,6 +3495,7 @@ function albCard(id, o={}){
 
 /* ---------- inclinación al tacto (suave, con inercia y vaivén en reposo) ---------- */
 const RM = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const LITE = () => document.documentElement.classList.contains("lite");
 function albTilt(el, o={}){
   const max=o.max||14; let cur={x:.5,y:.5,o:0}, tgt={x:.5,y:.5,o:0}, raf=0, down=null, hover=false, t0=performance.now(), idle=!!o.idle&&!RM(), off=false;
   const last={};
@@ -3359,7 +3616,7 @@ const BALL_SKIN = () => `<div class="bl-mv"><i class="bl-tex"></i>
 const packHtml = (cls="") => `<div class="pk bl ${cls}" tabindex="0" role="button" aria-label="${L("Abrir balón","Open ball")}"><div class="pk-in"><i class="bl-core"></i><div class="bl-h bl-top"><div class="bl-sk">${BALL_SKIN()}</div></div><div class="bl-h bl-bot"><div class="bl-sk">${BALL_SKIN()}</div></div><i class="bl-seam"></i></div><i class="bl-shadow"></i></div>`;
 
 function albSparks(host, r){
-  if(RM()) return; const n={god:26,leyenda:20,oro:18,ultra:16,ent:14}[r]||10, f=document.createDocumentFragment();
+  if(RM()||LITE()) return; const n={god:26,leyenda:20,oro:18,ultra:16,ent:14}[r]||10, f=document.createDocumentFragment();
   for(let k=0;k<n;k++){ const s=document.createElement("i"), a=Math.random()*Math.PI*2, d=120+Math.random()*190;
     s.className="sp sp-"+r; s.style.setProperty("--dx",(Math.cos(a)*d).toFixed(0)+"px"); s.style.setProperty("--dy",(Math.sin(a)*d).toFixed(0)+"px");
     s.style.setProperty("--s",(.5+Math.random()*1.1).toFixed(2)); s.style.animationDelay=(Math.random()*120)+"ms"; f.appendChild(s); }
@@ -3397,7 +3654,7 @@ function albOpen(){
   const finish=()=>{ if(done) return; done=true; setT(1); tilt.stop(); pk.classList.remove("slicing","press"); hap([24,30,50]);
     const ids=albRoll(), s=albS(); if(!albIlim()) s.packs=Math.max(0,s.packs-1);
     const isNew=ids.map(id=>{ const n=!s.own[id]; s.own[id]=(s.own[id]||0)+1; if(n) s.neu[id]=1; return n; });
-    albSave(s);
+    ids.rx=albRollRx(s, ids.god); albSave(s);
     stk.innerHTML=ids.map((id,i)=>albCard(id,{back:true, cls:"flip"+(isNew[i]?" nw":"")})).join("");
     [...stk.children].forEach((el,k)=>{ el.style.setProperty("--k",k); el.style.zIndex=10-k; });
     ["--rx","--ry"].forEach(k=>pk.style.setProperty(k,"0deg")); ["--nx","--ny"].forEach(k=>pk.style.setProperty(k,"0"));
@@ -3405,6 +3662,8 @@ function albOpen(){
     const top=ids.reduce((m,id)=>RAR[ALB.cards[id].r].o>RAR[m].o?ALB.cards[id].r:m,"base"); o.dataset.top=top;
     if(ids.god){ o.classList.add("god"); s.gods=(s.gods||0)+1; albSave(s); }
     pk.classList.add("crack");
+    /* aviso: del balón sale volando un globo de chat (plata u oro) y se queda junto al contador */
+    if(ids.rx!=null){ const h=document.createElement("div"); h.className="rxfly "+RXG[RX[ids.rx].g]; h.innerHTML=`<i>${CHAT_IC}</i><i>${CHAT_IC}</i><i>${CHAT_IC}</i>`; st.appendChild(h); setTimeout(()=>h.remove(), 2600); setTimeout(()=>hap([8,60,8]),500); }
     setTimeout(()=>{ albBloom(o, ids.god?"god":top); if(RAR[top].o>=1) albSparks(fx, ids.god?"god":top); if(ids.god) setTimeout(()=>albSparks(fx,"leyenda"),500); if(ids.god||BIG(top)) hap(ids.god?[50,40,70,40,90,40,120]:top==="leyenda"?[40,40,60,40,90]:[30,40,60]); }, 70);
     setTimeout(()=>{ pk.classList.add("pop"); o.classList.add("popped"); }, 70);
     setTimeout(()=>{ o.classList.add("staged"); }, ids.god?1200:190);
@@ -3438,7 +3697,7 @@ function albReveal(o, ids, isNew, close){
   const setMood=r=>{ o.dataset.r=r||""; };
   const hold=ms=>{ busy=true; setTimeout(()=>{ busy=false; }, ms); };
   const prime=()=>{ els.forEach((el,k)=>el.classList.toggle("topc",k===i)); const el=els[i]; if(!el) return; const r=ALB.cards[ids[i]].r;
-    el.classList.add("pre-"+r); ct.textContent=`${i+1}/${ids.length}`; setMood("");
+    el.classList.add("pre-"+r); ct.innerHTML=`${i+1}/${ids.length}${ids.rx!=null?`<span class="rxd ${RXG[RX[ids.rx].g]}" aria-label="${L("Trae una reacción","Includes a reaction")}">+${CHAT_IC}</span>`:""}`; setMood("");
     cap.innerHTML=`<span class="dim">${BIG(r)?L("Algo brilla… toca o desliza para descubrirla","Something's shining… tap or swipe to reveal"):L("Toca o desliza para darle la vuelta","Tap or swipe to flip it")}</span>`; };
   /* efectos de revelar (el giro lo hace el control) */
   const fxOn=k=>{ const el=els[k], r=ALB.cards[ids[k]].r;
@@ -3447,14 +3706,14 @@ function albReveal(o, ids, isNew, close){
     setTimeout(()=>{ if(!o.isConnected) return; if(i===k) label(k);
       if(RAR[r].o>=1){ burst.className="pko-burst b-"+r; void burst.offsetWidth; burst.classList.add("go"); }
       if(BIG(r)){ setMood(r); albSparks(fx, r); }
-      ctl[k].idle(true); }, 300); };
+      ctl[k].idle(!LITE()); }, 300); };
   const reveal=byDrag=>{ const k=i; if(shown[k]||busy) return; shown[k]=true;
     if(byDrag){ fxOn(k); hold(260); return; }
     busy=true; const go=()=>{ ctl[k].flipTo(0); fxOn(k); hold(320); };
     if(BIG(ALB.cards[ids[k]].r)) ctl[k].charge(go); else go(); };
   const next=dir=>{ if(busy) return; const k=i, el=els[k]; busy=true; hap(5);
     ctl[k].fly(dir,()=>{ ctl[k].stop(); el.remove(); }); i++; setMood("");
-    setTimeout(()=>{ busy=false; if(i>=els.length) return albSummary(o, ids, isNew, close); prime(); }, 170); };
+    setTimeout(()=>{ busy=false; if(i>=els.length){ const end=()=>albSummary(o, ids, isNew, close); return ids.rx!=null?albRxStage(o, ids.rx, end):end(); } prime(); }, 170); };
   els.forEach((el,k)=>{ ctl[k]=albCtl(el,{down:true, max:9,
     locked:()=>k!==i,
     canFlip:()=>k===i&&!shown[k]&&!busy,
@@ -3468,12 +3727,38 @@ function albReveal(o, ids, isNew, close){
   prime();
 }
 
+/* la reacción en grande, tras la última carta: globo «escribiendo…» que se descubre al tocar (o solo) */
+const rxFs = k => { const t=rxTxt(k), len=[...t].length; return /[a-zà-ÿ0-9]/i.test(t)?Math.max(30,Math.min(56,Math.round(430/len))):len>1?64:104; };
+/* silueta única del bocadillo (globo + pico) a la medida del texto: fondo y borde detrás, brillo recortado a la misma forma por delante */
+let rxShN=0;
+function rxShape(el, shine){
+  el.querySelectorAll(".rxs-b,.rxs-f").forEach(x=>x.remove());
+  const w=el.offsetWidth, h=el.offsetHeight, r=Math.min(34,h/2), id="rxs"+(++rxShN);
+  const d=`M${r} 0H${w-r}A${r} ${r} 0 0 1 ${w} ${r}V${h-r}A${r} ${r} 0 0 1 ${w-r} ${h}H${r+32}Q${r+18} ${h+14} ${r-6} ${h+18}Q${r+6} ${h+9} ${r+5} ${h}H${r}A${r} ${r} 0 0 1 0 ${h-r}V${r}A${r} ${r} 0 0 1 ${r} 0Z`;
+  const svg=(cls,inner)=>`<svg class="${cls}" width="${w}" height="${h+20}" viewBox="0 0 ${w} ${h+20}" aria-hidden="true">${inner}</svg>`;
+  el.insertAdjacentHTML("afterbegin", svg("rxs-b",`<path d="${d}"/>`));
+  if(shine) el.insertAdjacentHTML("beforeend", svg("rxs-f",`<defs><clipPath id="${id}"><path d="${d}"/></clipPath><linearGradient id="${id}g"><stop offset="0" stop-color="#fffae1" stop-opacity="0"/><stop offset=".5" stop-color="#fffae1" stop-opacity=".55"/><stop offset="1" stop-color="#fffae1" stop-opacity="0"/></linearGradient></defs><g clip-path="url(#${id})"><g class="sw" style="--w:${w+110}px"><path d="M-90 ${h+20}L-50 0H10L-30 ${h+20}Z" fill="url(#${id}g)"/></g></g>`));
+}
+function albRxStage(o, k, done){
+  const g=RXG[RX[k].g], st=o.querySelector(".pko-st"), cap=o.querySelector(".pko-cap"), fx=o.querySelector(".pko-fx");
+  const el=document.createElement("div"); el.className="rxbig "+g; el.innerHTML='<span class="dots"><i></i><i></i><i></i></span>'; st.insertBefore(el, fx); rxShape(el);
+  o.querySelector(".pko-ct").innerHTML=`<span class="rxd ${g}">+1 ${CHAT_IC}</span>`; o.dataset.r="";
+  cap.innerHTML=`<span class="dim">${L("Alguien está escribiendo…","Someone is typing…")}</span>`; hap([6,120,6,120,6]);
+  let open=false, end=false, t0=0;
+  const show=()=>{ if(open||!o.isConnected) return; open=true; t0=Date.now(); el.style.setProperty("--fs", rxFs(k)+"px");
+    el.classList.add("open"); el.innerHTML=`<span class="tx">${rxHtml(k)}</span>`; rxShape(el, true); o.dataset.r=g==="gold"?"oro":"escudo"; albSparks(fx, g==="gold"?"oro":"escudo"); hap(g==="gold"?[26,44,30,44]:[18,34,18]);
+    cap.innerHTML=`<b>${L("¡Reacción nueva!","New reaction!")}</b><span class="rx-${g}">${g==="gold"?L("Oro","Gold"):L("Plata","Silver")} · ${L("para el chat online","for the online chat")}</span>`; };
+  const auto=setTimeout(show, 1500);
+  const tap=e=>{ if(e.target.closest("button,a")) return; if(!open) return show(); if(end||Date.now()-t0<450) return; end=true; clearTimeout(auto); o.removeEventListener("click",tap); el.classList.add("bye"); setTimeout(done, 200); };
+  setTimeout(()=>o.addEventListener("click", tap), 60);
+}
 function albSummary(o, ids, isNew, close){
   const s=albS(); o.dataset.r=""; o.classList.add("sum");
   o.querySelector(".pko-st").innerHTML=`<div class="pko-sum">${ids.map((id,k)=>`<div class="sumc" style="--k:${k}">${albCard(id,{cls:"sm"})}${isNew[k]?`<em class="tg nw">${L("Nueva","New")}</em>`:`<em class="tg">×${s.own[id]}</em>`}</div>`).join("")}</div>`;
   o.querySelector(".pko-ct").textContent="";
   const nNew=isNew.filter(Boolean).length;
   o.querySelector(".pko-cap").innerHTML=`<b>${nNew?L(`${nNew} ${nNew>1?"cartas nuevas":"carta nueva"}`,`${nNew} new card${nNew>1?"s":""}`):L("Todas repetidas","All duplicates")}</b><span class="dim">${albOwned(s)}/${ALB.ids.length} ${L("en tu álbum","in your album")}</span>`;
+  if(ids.rx!=null){ const w=document.createElement("div"); w.className="rxwin"; w.innerHTML=`<small>${L("¡Y una reacción nueva para el chat!","Plus a new chat reaction!")}</small>${rxChip(ids.rx)}`; o.appendChild(w); setTimeout(()=>hap([20,40,30]),900); }
   const bt=document.createElement("div"); bt.className="pko-bt";
   bt.innerHTML=`${albN(s)>0?`<button class="btn" id="pkmore">${L("Abrir otro","Open another")} <span>${albIlim()?"∞":albN(s)}</span></button>`:""}<button class="btn ghost" id="pkdone">${L("Ver álbum","See album")}</button>`;
   o.appendChild(bt);
@@ -3533,7 +3818,7 @@ function albFavRow(s){
   const f=albFavs(s);
   return `<section class="alfav"><div class="alfav-h"><b>${L("Mis favoritas","My favourites")}</b><small>${L("Tu escaparate","Your showcase")}</small></div><div class="alfav-g">${f.map((id,k)=>id
     ?`<button class="alfav-c" data-favv="${esc(id)}" aria-label="${esc(ALB.cards[id].n)}">${albCard(id,{cls:"sm"})}</button>`
-    :`<button class="alfav-e" data-favp="${k}"><span>+</span><small>${L("Elegir","Choose")}</small></button>`).join("")}</div></section>`;
+    :`<button class="alfav-e" data-favp="${k}"><span>+</span><small>${L("Elegir","Choose")}</small></button>`).join("")}</div>${rxFavRow()}</section>`;
 }
 function albFavSet(id, on){
   const s=albS(), f=albFavs(s);
@@ -3559,13 +3844,13 @@ const albColSet = (id,on) => { const v=albCol().filter(x=>x!==id); if(on) v.push
 function albTabAlbum(s){
   const own=albOwned(s), tot=ALB.ids.length, pct=tot?Math.round(own*100/tot):0, dup=albDupes(s).reduce((a,id)=>a+s.own[id]-1,0);
   return `${albFavRow(s)}<div class="alpro"><div><b>${own}<span>/${tot}</span></b><small>${pct}% ${L("completado","complete")}${dup?` · ${dup} ${L(dup>1?"repetidas":"repetida",dup>1?"duplicates":"duplicate")}`:""}</small></div><div class="bar"><i style="width:${pct}%"></i></div><p class="algold"><i class="fball" aria-hidden="true"></i>${(store.get("oroOK",false)||own>=tot)?L("Modo dorado desbloqueado: cámbialo con el botón de Día/Noche","Gold mode unlocked: switch it with the Day/Night button"):L("Complétalo y desbloquea el modo dorado","Complete it to unlock gold mode")}</p></div>
-  <nav class="alchips" aria-label="${L("Secciones","Sections")}">${ALB.secs.map(sec=>{ const o=sec.cards.filter(id=>s.own[id]>0).length; return `<a href="#album" data-sec="${esc(sec.id)}" class="alchip${o===sec.cards.length?" full":""}"><span class="dot" style="--c1:${esc(sec.c1)};--c2:${esc(sec.c2)}"></span>${esc(sec.n)}<em>${o}/${sec.cards.length}</em></a>`; }).join("")}</nav>
+  <nav class="alchips" aria-label="${L("Secciones","Sections")}">${ALB.secs.map(sec=>{ const o=sec.cards.filter(id=>s.own[id]>0).length; return `<a href="#album" data-sec="${esc(sec.id)}" class="alchip${o===sec.cards.length?" full":""}"><span class="dot" style="--c1:${esc(sec.c1)};--c2:${esc(sec.c2)}"></span>${esc(sec.n)}<em>${o}/${sec.cards.length}</em></a>${sec.id==="formidable"?`<a href="#album" data-sec="chat" class="alchip"><span class="dot" style="--c1:#c3cad4;--c2:#e2a704"></span>Chat<em>${rxPrem().length}/${rxAll().length}</em></a>`:""}`; }).join("")}</nav>
   ${ALB.secs.map(sec=>{ const o=sec.cards.filter(id=>s.own[id]>0).length;
     const cl=albCol().includes(sec.id);
     return `<section class="alsec${cl?" cl":""}" id="al-${esc(sec.id)}"><button type="button" class="alsh" data-col="${esc(sec.id)}" aria-expanded="${!cl}"><span class="dot" style="--c1:${esc(sec.c1)};--c2:${esc(sec.c2)}"></span><h3>${esc(sec.n)}</h3><span class="ct">${o}/${sec.cards.length}</span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
       <div class="algrid">${sec.cards.map(id=>{ const c=ALB.cards[id], n=s.own[id]||0;
         return n ? `<button class="alown" data-view="${esc(id)}" aria-label="${esc(c.n)}">${albCard(id,{cls:"sm"})}${n>1?`<em class="tg">×${n}</em>`:""}${s.neu[id]?`<em class="tg nw">${L("Nueva","New")}</em>`:""}</button>`
-                 : `<div class="alslot r-${c.r}"><span class="no">${String(c.no).padStart(2,"0")}</span><small>${esc(c.n)}</small></div>`; }).join("")}</div></section>`; }).join("")}`;
+                 : `<div class="alslot r-${c.r}"><span class="no">${String(c.no).padStart(2,"0")}</span><small>${esc(c.n)}</small></div>`; }).join("")}</div></section>${sec.id==="formidable"?albRxSec(s):""}`; }).join("")}`;
 }
 /* anuncio con recompensa (vista previa hasta activar AdSense): 1 sobre por anuncio, máximo 2 al día */
 const RW_MAX = 2;
@@ -3591,7 +3876,7 @@ function albTabPacks(s){
   const row=(ok,t,sub,extra="")=>`<li class="${ok?"ok":""}"><span class="ck">${ok?"✓":""}</span><span class="tx"><b>${t}</b>${sub?`<small>${sub}</small>`:""}</span>${extra}</li>`;
   return `<div class="alpk">
     <div class="alpk-pk">${packHtml("idle")}${albN(s)?`<em class="alpk-n">${albN(s)}</em>`:""}</div>
-    <div class="alpk-tx"><b>${albN(s)?L(`Tienes ${albN(s)} ${albN(s)>1?"sobres":"sobre"}`,`You have ${albN(s)} pack${albN(s)>1?"s":""}`):L("No tienes sobres","No packs left")}</b><small>${L("Cada sobre trae 5 cartas. La última siempre es rara o mejor.","Each pack holds 5 cards. The last one is always rare or better.")}</small>
+    <div class="alpk-tx"><b>${albN(s)?L(`Tienes ${albN(s)} ${albN(s)>1?"sobres":"sobre"}`,`You have ${albN(s)} pack${albN(s)>1?"s":""}`):L("No tienes sobres","No packs left")}</b><small>${L("Cada sobre trae 5 cartas. La última siempre es rara o mejor. A veces, también una reacción para el chat.","Each pack holds 5 cards. The last one is always rare or better. Sometimes, a chat reaction too.")}</small>
     <button class="btn" id="alopen" ${albN(s)?"":"disabled"}>${L("Abrir sobre","Open pack")}</button></div></div>
     ${albRewardBox(s)}
     <h3 class="ph">${L("Consigue sobres","Earn packs")}</h3>
@@ -3669,11 +3954,13 @@ function albumPage(){
   const tabs=[["album",L("Álbum","Album")],["sobres",L("Sobres","Packs")+(albN(s)?` <em class="tn">${albN(s)}</em>`:"")],["cambio",L("Intercambio","Swap")]];
   app.innerHTML = top(L("Álbum","Album"), `<em>${own}</em>/${ALB.ids.length}`) + `
     <div class="seg altabs">${tabs.map(([k,t])=>`<button data-tab="${k}" class="${ATAB===k?"on":""}">${t}</button>`).join("")}</div>
-    <div class="alw">${ATAB==="sobres"?albTabPacks(s):ATAB==="cambio"?albTabTrade(s):albTabAlbum(s)}</div>`;
+    <div class="alw">${ATAB==="sobres"?albTabPacks(s):ATAB==="cambio"?albTabTrade(s):albTabAlbum(s)}</div>${albIlim()?`<div class="surrow row"><button class="btn surr" id="albreset">${L("Reiniciar álbum (pruebas)","Reset album (testing)")}</button></div>`:""}`;
   bindBack();
   app.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{ ATAB=b.dataset.tab; if(ATAB!=="cambio") ALB_TR={}; albumPage(); window.scrollTo(0,0); });
   app.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>albView(b.dataset.view));
   app.querySelectorAll("[data-favv]").forEach(b=>b.onclick=()=>albView(b.dataset.favv, albFavs(albS()).filter(x=>x&&albS().own[x]>0)));
+  app.querySelectorAll("[data-rxv]").forEach(b=>b.onclick=()=>albRxView(+b.dataset.rxv));
+  app.querySelectorAll("[data-rxp]").forEach(b=>b.onclick=()=>albRxPick(+b.dataset.rxp));
   app.querySelectorAll("[data-favp]").forEach(b=>b.onclick=()=>albPick(+b.dataset.favp));
   app.querySelectorAll("[data-sec]").forEach(a=>a.onclick=e=>{ e.preventDefault(); const t=document.getElementById("al-"+a.dataset.sec); if(!t) return;
     if(t.classList.contains("cl")){ t.classList.remove("cl"); t.querySelector(".alsh").setAttribute("aria-expanded","true"); albColSet(a.dataset.sec,false); }
@@ -3682,6 +3969,8 @@ function albumPage(){
     sec.classList.toggle("cl",on); b.setAttribute("aria-expanded",String(!on)); albColSet(b.dataset.col,on); hap(6); });
   const pk=app.querySelector(".alpk .pk"); if(pk){ albTilt(pk,{max:10, idle:true, onTap:()=>{ if(albN(albS())) albOpen(); }}); }
   on("alopen", albOpen, true);
+  /* solo con ILIM: borra cartas, reacciones, favoritas y sobres de este dispositivo y empieza de cero */
+  on("albreset",()=>askSheet(L("¿Borrar todas tus cartas, reacciones y sobres de este dispositivo? No se puede deshacer.","Delete all your cards, reactions and packs on this device? This can't be undone."), L("Borrar todo","Delete all"), ()=>{ store.set("album",null); ALB_TR={}; albS(); albumPage(); window.scrollTo(0,0); onlToast(L("Álbum a cero","Album reset")); }, "liar"),true);
   if(ATAB==="cambio") albBindTrade();
 }
 
@@ -3698,7 +3987,7 @@ const ROUTES = {"pistas-nicho":()=>pistas(true), cartas, "online-cartas":onlineC
 const route = () => { const h=location.hash.slice(1); GAME={}; if(typeof adVignette==="function") adVignette(); if(typeof albOnVisit==="function") try{ albOnVisit(h); }catch(e){}
   if(typeof curSess==="function"){ const S=curSess(); if(S&&S.playing&&!S.done&&h!==S.order[S.r]){ S.playing=false; saveDaily(); } }
   if(typeof mixOn==="function"&&mixOn()&&MIX.playing&&h!==mixHash(mixCur())){ MIX.playing=false; saveMix(); }
-  if(!h) for(const k in NOREP) delete NOREP[k]; document.body.classList.remove("chainon"); const inP=(partyOn()&&PARTY.playing&&h===PARTY.order[PARTY.r]) || (ONL&&ONL.game===h&&(ONL.playing||ONL.over)); if(!inP) sheetOff(); document.body.classList.toggle("inparty", !!inP); const inD=typeof dailyOnFor==="function"&&dailyOnFor(h)&&!inP; document.body.classList.toggle("inmix", inD || (typeof mixOn==="function"&&mixOn()&&MIX.playing&&MIX.r<MIX.rounds&&h===mixHash(mixCur())&&!inP)); const inO=!!(ONL&&((h===ONL.game&&(ONL.playing||ONL.over))||h==="online-duelo"||h==="online-coop")); document.body.classList.toggle("inonl", inO); if(!inO&&typeof onlBarOff==="function") onlBarOff(); if(typeof onlGaveBadge==="function") setTimeout(onlGaveBadge,0); window.scrollTo(0,0); app.className = ROUTES[h] ? "wrap game" : "wrap home"; const g=GAMES.find(x=>x.id===(h==="pistas-nicho"?"pistas":h));  app.dataset.game = h||"home"; if(g&&typeof CARD_KIT!=="undefined"){app.style.setProperty("--cb",CARD_KIT[h][0]);app.style.setProperty("--cf",CARD_KIT[h][1]);} app.style.setProperty("--gc", g?g.c:"#3e63dd"); app.style.setProperty("--gcd", g?g.ci:"#46a302"); if(ONL_SEED!=null && ONL && h===ONL.game){ const orig=Math.random; Math.random=mulberry(ONL_SEED); ONL_SEED=null; try{ ROUTES[h](); } finally { Math.random=orig; } } else if(inD){ const orig=Math.random; Math.random=mulberry(dailySeed()); NOREP_OFF=true; try{ ROUTES[h](); } finally { Math.random=orig; NOREP_OFF=false; } } else (ROUTES[h]||home)(); requestAnimationFrame(fitAll); if(typeof adsFill==="function") setTimeout(adsFill,0); if(typeof gFoot==="function") gFoot(); };
+  if(!h) for(const k in NOREP) delete NOREP[k]; document.body.classList.remove("chainon"); const inP=(partyOn()&&PARTY.playing&&h===PARTY.order[PARTY.r]) || (ONL&&ONL.game===h&&(ONL.playing||ONL.over)); if(!inP) sheetOff(); document.body.classList.toggle("inparty", !!inP); const inD=typeof dailyOnFor==="function"&&dailyOnFor(h)&&!inP; document.body.classList.toggle("inmix", inD || (typeof mixOn==="function"&&mixOn()&&MIX.playing&&MIX.r<MIX.rounds&&h===mixHash(mixCur())&&!inP)); const inO=!!(ONL&&((h===ONL.game&&(ONL.playing||ONL.over))||h==="online-duelo"||h==="online-coop")); document.body.classList.toggle("inonl", inO); if(!inO&&typeof onlBarOff==="function") onlBarOff(); if(typeof onlGaveBadge==="function") setTimeout(onlGaveBadge,0); window.scrollTo(0,0); app.className = ROUTES[h] ? "wrap game" : "wrap home"; const g=GAMES.find(x=>x.id===(h==="pistas-nicho"?"pistas":h));  app.dataset.game = h||"home"; if(g&&typeof CARD_KIT!=="undefined"){app.style.setProperty("--cb",CARD_KIT[h][0]);app.style.setProperty("--cf",CARD_KIT[h][1]);} app.style.setProperty("--gc", g?g.c:"#3e63dd"); app.style.setProperty("--gcd", g?g.ci:"#46a302"); if(ONL_SEED!=null && ONL && h===ONL.game){ const orig=Math.random; Math.random=mulberry(ONL_SEED); ONL_SEED=null; try{ ROUTES[h](); } finally { Math.random=orig; } } else if(inD){ const orig=Math.random; Math.random=mulberry(dailySeed()); NOREP_OFF=true; try{ ROUTES[h](); } finally { Math.random=orig; NOREP_OFF=false; } } else (ROUTES[h]||home)(); requestAnimationFrame(fitAll); if(typeof adsFill==="function") setTimeout(adsFill,0); if(typeof gFoot==="function") gFoot(); if(typeof chatSync==="function") chatSync(); };
 
 Promise.all([fetch("data.json",{cache:"no-cache"}).then(r=>{ try{ DATA_TAG=r.headers.get("etag")||r.headers.get("last-modified")||null; }catch(e){} return r.json(); }), fetch("album.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).catch(()=>null)]).then(([d,aj])=>{
   try{ albBuild(aj); }catch(e){ console.error(e); }

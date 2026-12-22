@@ -1,0 +1,3264 @@
+{
+{ const ua=navigator.userAgent; if(/Android/i.test(ua) || (/Linux/i.test(ua) && navigator.maxTouchPoints>0) || (navigator.deviceMemory && navigator.deviceMemory<=4)) document.documentElement.classList.add("lite"); }
+/* ===== Configuración de fotos / API =====
+   Cada jugador tiene el campo "foto" (null por ahora).
+   - FOTOS_LOCALES: archivos subidos junto a la web, p.ej. { "Lionel Messi": "fotos/messi.png" }
+   - FOTO_API.url(jugador): punto de enganche para una futura API; debe devolver una URL o null.
+   Esta web solo carga imágenes que estén dentro de la propia web: los dibujos se suben como archivos.
+   Con foto, "Jugador oculto" y "Cuadrícula 3x3" pasan a usar la imagen pixelada. */
+/* ===== Configuración del sitio: rellena estos datos al publicar =====
+   kofi: tu usuario de Ko-fi (ko-fi.com/USUARIO). Vacío = no se muestra.
+   adsClient: tu id de AdSense "ca-pub-XXXXXXXXXXXXXXXX". Vacío = sin anuncios.
+   adsSlots: ids de bloque de anuncio de AdSense (opcional; sin ellos solo van los anuncios automáticos).
+   owner / nif / email: datos del titular para el aviso legal (obligatorio con publicidad, art. 10 LSSI). */
+const SITE = { name:"Formidable.fut", domain:"", kofi:"", adsClient:"", adsSlots:{home:"", daily:"", end:""}, owner:"", nif:"", addr:"", email:"" };
+const kofiBox = () => SITE.kofi ? `<a class="kofi" href="https://ko-fi.com/${encodeURIComponent(SITE.kofi)}" target="_blank" rel="noopener"><span aria-hidden="true">☕</span><span><b>Invítame a un café</b><small>Ayuda a mantener Formidable gratis</small></span></a>`
+  : `<button type="button" class="kofi soon" data-kofi-soon><span aria-hidden="true">☕</span><span><b>Invítame a un café</b><small>Muy pronto · Ayuda a mantener Formidable gratis</small></span></button>`;
+document.addEventListener("click", e=>{ if(e.target.closest("[data-kofi-soon]")) onlToast("Las donaciones llegarán muy pronto. ¡Gracias!"); });
+/* acceso rápido a Ko-fi en la cabecera, junto al idioma y el modo */
+const kofiBtn = () => SITE.kofi ? `<a class="kofi-h" href="https://ko-fi.com/${encodeURIComponent(SITE.kofi)}" target="_blank" rel="noopener" aria-label="Invítame a un café en Ko-fi"><span aria-hidden="true">☕</span><b>Café</b></a>`
+  : `<button type="button" class="kofi-h" data-kofi-soon aria-label="Invítame a un café (muy pronto)"><span aria-hidden="true">☕</span><b>Café</b></button>`;
+/* vista previa de anuncios: botón oculto "AD" del pie (solo cambia lo que ves tú en este dispositivo) */
+const adPrev = () => !SITE.adsClient && store.get("adprev", true);
+const AD_SIZES = {home:"320×100 / 300×250", daily:"300×250", end:"300×250", game:"320×50 / 320×100"};
+const adSlot = name => SITE.adsClient ? `<div class="ad" data-ad="${name}"><span class="adl">Publicidad</span></div>`
+  : adPrev() ? `<div class="ad prev ad-${name}"><span class="adl">Publicidad</span><div class="adbox"><b>Anuncio</b><small>${AD_SIZES[name]||""}</small></div></div>` : "";
+const adAnchor = () => { let b=document.getElementById("adanc"); if(!adPrev()){ if(b) b.remove(); document.body.classList.remove("hasanc"); return; }
+  if(b) return; b=document.createElement("div"); b.id="adanc"; b.className="adanc"; b.innerHTML=`<span class="adl">Publicidad</span><div class="adbox"><b>Anuncio fijo inferior</b><small>320×50 · vuelve en cada pantalla</small></div><button type="button" aria-label="Cerrar anuncio">✕</button>`;
+  b.querySelector("button").onclick=()=>{ b.remove(); document.body.classList.remove("hasanc"); };
+  document.body.appendChild(b); document.body.classList.add("hasanc"); };
+let VIGN_T = 0, VIGN_N = 0;
+/* simulación del anuncio a pantalla completa que AdSense muestra al cambiar de página (como mucho cada pocos minutos) */
+const adVignette = () => { if(!adPrev() || document.body.classList.contains("pkon")) return; VIGN_N++; if(VIGN_N<4 || Date.now()-VIGN_T<3*60*1000) return; VIGN_T=Date.now(); VIGN_N=0;
+  const v=document.createElement("div"); v.className="advig"; v.innerHTML=`<div class="advig-c"><span class="adl">Publicidad</span><div class="adbox"><b>Anuncio a pantalla completa</b><small>AdSense lo enseña al cambiar de página, como mucho cada pocos minutos</small></div><button type="button" class="btn">Cerrar anuncio</button></div>`;
+  v.querySelector("button").onclick=()=>v.remove(); document.body.appendChild(v); };
+let ADS_LOADED=false;
+function adsFill(){
+  adAnchor();
+  if(!SITE.adsClient) return;
+  if(!ADS_LOADED){ ADS_LOADED=true; const sc=document.createElement("script"); sc.async=true; sc.crossOrigin="anonymous"; sc.src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client="+encodeURIComponent(SITE.adsClient); document.head.appendChild(sc); }
+  document.querySelectorAll(".ad[data-ad]:not([data-done])").forEach(el=>{ const slot=SITE.adsSlots[el.dataset.ad]; el.dataset.done="1"; if(!slot){ el.remove(); return; }
+    const ins=document.createElement("ins"); ins.className="adsbygoogle"; ins.style.display="block"; ins.dataset.adClient=SITE.adsClient; ins.dataset.adSlot=slot; ins.dataset.adFormat="auto"; ins.dataset.fullWidthResponsive="true"; el.appendChild(ins);
+    try{ (window.adsbygoogle=window.adsbygoogle||[]).push({}); }catch(e){} });
+}
+function gFoot(){ let f=document.getElementById("gfoot"); if(!f){ f=document.createElement("footer"); f.id="gfoot"; f.className="sfoot gfoot"; app.after(f); }
+  f.innerHTML=`<nav><a href="#legal">Aviso legal</a><a href="#privacidad">Privacidad</a><a href="#cookies">Cookies</a><span class="fbtns">${fmodeBtn()}${langBtn()}</span></nav>${adSlot("game")}<p>© ${new Date().getFullYear()} ${esc(SITE.name)} · Juego no oficial</p><p class="src">Goles, partidos, selección, Champions y trayectorias: Wikipedia y Wikidata, actualizados cada semana (última: 9 dic. 2026). Asistencias y rojas: Transfermarkt (oct. 2025), solo retirados; títulos, solo en parte de la base.</p><p class="tmpb"><button class="ilim${store.get("ilim",false)?" on":""}" aria-hidden="true" tabindex="-1">ILIM</button><button class="ilim adt${store.get("adprev",true)?" on":""}" aria-hidden="true" tabindex="-1">AD</button></p>`; }
+const siteFoot = (kofi=true) => `<footer class="sfoot">${kofi?kofiBox():""}<nav><a href="#legal">Aviso legal</a><a href="#privacidad">Privacidad</a><a href="#cookies">Cookies</a><span class="fbtns">${fmodeBtn()}${langBtn()}</span></nav><p>© ${new Date().getFullYear()} ${esc(SITE.name)}. Juego no oficial, sin relación con clubes, ligas ni federaciones. Los nombres de futbolistas y clubes se usan solo como datos informativos.</p><p class="src">Goles, partidos, selección, Champions y trayectorias: Wikipedia y Wikidata, actualizados cada semana (última: 9 dic. 2026). Asistencias y rojas: Transfermarkt (oct. 2025), solo retirados; títulos, solo en parte de la base.</p><p class="tmpb"><button class="ilim${store.get("ilim",false)?" on":""}" aria-hidden="true" tabindex="-1">ILIM</button><button class="ilim adt${store.get("adprev",true)?" on":""}" aria-hidden="true" tabindex="-1">AD</button></p></footer>`;
+const ARRW = '<svg class="arw" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const FOTOS_LOCALES = {};
+const FOTO_API = { base: "", url: p => null };
+const fotoDe = p => p.foto || FOTOS_LOCALES[p.n] || (FOTO_API.base ? FOTO_API.url(p) : null);
+
+const COL = {blanco:"#ffffff",negro:"#111111",rojo:"#d62828",azul:"#1d4ed8",celeste:"#7cc6f2",amarillo:"#ffd60a",verde:"#1f8a4c",granate:"#7a1530",morado:"#6b2fa3",naranja:"#f28c1b",rosa:"#f5a3c7",dorado:"#c9a227"};
+const BASE = {celeste:"azul",dorado:"amarillo"};
+const POS = {POR:"Portero",DEF:"Defensa",MED:"Centrocampista",DEL:"Delantero"};
+const TOP5 = ["ESP","ENG","ITA","GER","FRA"];
+const CLUB_AL = {fcb:["barca","barça"],atm:["atleti","atletico"],mun:["man utd","man united","united"],mci:["man city","city"],tot:["spurs"],int:["inter"],mil:["milan"],bay:["bayern"],juv:["juve"],bvb:["dortmund"],b04:["leverkusen"],psg:["paris"],om:["marsella","marseille"],oly:["lyon"],rbl:["leipzig"],bmg:["gladbach"],ath:["athletic bilbao","bilbao"],rso:["la real"],bet:["betis"],ein:["frankfurt"],nfo:["forest"],wol:["wolves"],sev:["sevilla"]};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm = s => String(s).normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/ı/g,"i").replace(/ø/g,"o").replace(/ł/g,"l").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
+const rnd = a => a[Math.floor(Math.random()*a.length)];
+const shuffle = a => { a = a.slice(); for (let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+const store = {
+  get(k,d){ try{ const v=localStorage.getItem("ffut:"+k); return v==null?d:JSON.parse(v);}catch(e){return d;} },
+  set(k,v){ try{ localStorage.setItem("ffut:"+k,JSON.stringify(v)); }catch(e){} }
+};
+/* ===== Traducción al inglés: textos de la interfaz (español → inglés) ===== */
+const I18N_EN = {
+// portada y navegación
+"Minijuegos de fútbol":"Football minigames","Juegos":"Games","Elige y juega":"Pick one and play","Partida personalizada":"Custom match","1 jugador":"1 player","Multijugador":"Multiplayer","Online o en local":"Online or local","Jugar con amigos":"Play with friends","Continuar partida personalizada":"Continue custom match","Continuar partida":"Continue match","Volver a la sala":"Back to the room","Mezcla":"Mix","Personalizada":"Custom","Elige juegos y rondas · salen al azar":"Pick games and rounds · they come up at random","Online":"Online","Local":"Local","Cada uno en su móvil · sala con código":"Everyone on their phone · room with a code","Un solo móvil · en voz alta, por turnos o en duelo":"One phone · out loud, in turns or head to head","Día":"Day","Noche":"Night","Cambiar modo día/noche":"Toggle day/night mode","Volver":"Back","Ir a un juego":"Go to a game",
+"Datos de Wikipedia y Wikidata, revisados y actualizados cada semana. Cifras oficiales (club + selección absoluta); \"?\" donde no hay dato fiable. Si ves un dato mal, dímelo y lo corrijo.":"Data from Wikipedia and Wikidata, reviewed and updated weekly. Official figures (club + senior national team); \"?\" where there is no reliable figure. If you spot a mistake, let me know and I'll fix it.",
+"No se pudieron cargar los datos. Recarga la página.":"Couldn't load the data. Reload the page.",
+"Aviso legal":"Legal notice","Privacidad":"Privacy","Cookies":"Cookies","Publicidad":"Advertisement","Invítame a un café":"Buy me a coffee","Ayuda a mantener Formidable gratis":"Help keep Formidable free",
+". Juego no oficial, sin relación con clubes, ligas ni federaciones. Los nombres de futbolistas y clubes se usan solo como datos informativos.":". Unofficial game, not related to any club, league or federation. Player and club names are used only as factual information.",
+// reto diario
+"Reto diario":"Daily challenge","Reto diario · #":"Daily challenge · #","Juega el reto de hoy":"Play today's challenge","5 minijuegos · los mismos para todos":"5 minigames · the same for everyone","5 minijuegos · Demuestra lo que sabes":"5 minigames · Show what you know","Vuelve mañana a por otro":"Come back tomorrow for another","Continuar ·":"Continue ·","Empezar reto":"Start challenge","Compartir resultado":"Share result","Resultado copiado":"Result copied","No se pudo copiar":"Couldn't copy","Racha":"Streak","Mejor racha":"Best streak","Siguiente reto":"Next challenge","Hoy":"Today","Siguiente":"Next","Ver resultado":"See result",
+"Cinco minijuegos, los mismos para todo el mundo. Un intento al día. Comparte tu resultado y mantén la racha.":"Five minigames, the same for everyone. One attempt a day. Share your result and keep your streak going.",
+"Reto diario":"Daily challenge",
+// nombres y lemas de juegos
+"Conexión":"Connection","Un jugador, dos clubes":"One player, two clubs","Dos clubes. Di cualquier jugador que haya jugado en ambos.":"Two clubs. Name any player who played for both.",
+"Compatriota":"Compatriot","Mismo país, mismos clubes":"Same country, same clubs","Un jugador y dos de sus clubes. Di otro de su país que pasara por los dos.":"A player and two of his clubs. Name another player from his country who played for both.",
+"El mote":"The nickname","¿Quién es «El Bicho»?":"Who is «El Bicho»?","Sale un apodo de un futbolista, un equipo o una selección. ¿De quién es?":"A nickname of a player, club or national team appears. Whose is it?",
+"Trayectoria":"Career path","Adivina por su carrera":"Guess from his career","Sus clubes, en orden. ¿Quién es? Cada fallo descubre los años de un club.":"His clubs, in order. Who is he? Each miss reveals the years at one club.","Estos son sus clubes, en orden. ¿Quién es?":"These are his clubs, in order. Who is he?","Cada fallo descubre los años de un club.":"Each miss reveals the years at one club.",
+"Compañeros":"Teammates","Compañero de los dos":"Teammate of both","Dos jugadores. Di uno que haya jugado con ambos a la vez, en un club o en la selección.":"Two players. Name one who played with both at the same time, at a club or for the national team.",
+"Cuadrícula 3x3":"3x3 Grid","Cuadrícula":"Grid","Clubes × países":"Clubs × countries","Cruza clubes y países: un jugador por casilla.":"Cross clubs and countries: one player per square.",
+"Top 5":"Top 5","Los cinco mejores":"The top five","Un ranking: goleadores, títulos, Champions… Di los cinco primeros.":"A ranking: scorers, titles, Champions League… Name the top five.",
+"Jugador oculto":"Hidden player","Destapa su nombre":"Reveal his name","Su nombre se destapa con cada fallo.":"His name is revealed with each miss.",
+"Adivina por pistas":"Guess from clues","Por pistas":"By clues","Su carrera, pista a pista":"His career, clue by clue","Su carrera, pista a pista. Seis intentos.":"His career, clue by clue. Six attempts.",
+"Impostor":"Impostor","Uno no encaja":"One doesn't fit","Seis jugadores, uno no encaja con los demás.":"Six players, one doesn't fit with the rest.",
+"Colores":"Colours","Adivina el equipo":"Guess the club","Uno o dos colores: di un equipo que se identifique con ellos.":"One or two colours: name a club identified with them.",
+"Comparador":"Comparer","Atributo a atributo":"Attribute by attribute","Cada intento revela lo que comparte con el jugador secreto.":"Each guess reveals what it shares with the secret player.",
+"Mayor o menor":"Higher or lower","¿Más o menos?":"More or less?","Dos jugadores y una estadística. ¿El segundo tiene más o menos que el primero?":"Two players and a stat. Does the second have more or less than the first?",
+"Versus":"Versus","5 cartas, 5 temas":"5 cards, 5 topics","Te tocan 5 futbolistas. En cada tema juegas uno: gana quien tenga más. Cada carta, una sola vez.":"You get 5 players. In each topic you play one: the highest wins. Each card only once.",
+"Letra":"Letter","Empiezan por…":"Starting with…","Sale una letra: di jugadores que empiecen por ella (nombre o apellido por el que se le conoce).":"A letter appears: name players starting with it (first name or the surname they're known by).",
+"Ping Pong":"Ping Pong","Por turnos, 30 s":"In turns, 30 s","Un equipo histórico o una lista. Por turnos, di un jugador; si se te acaba el tiempo, fuera.":"A historic team or a list. In turns, name a player; if your time runs out, you're out.",
+"Mina":"Mine","Cuidado dónde pisas":"Watch your step","Un tema con jugadores prohibidos escondidos. Por turnos; si dices una mina, ¡boom!":"A topic with hidden forbidden players. In turns; say a mine and boom!",
+"¿Quién da más?":"Who bids more?","Puja y demuéstralo":"Bid and prove it","Un tema y 30 segundos. ¿Cuántos eres capaz de decir? Apuesta y demuéstralo.":"A topic and 30 seconds. How many can you name? Bid and prove it.",
+"Goles exactos":"Exact goals","Llega al número justo":"Hit the exact number","Llega al número justo con el menor número de jugadores.":"Hit the exact number with as few players as possible.",
+"Reto 1000":"1000 Challenge","Suma goles: de 1000 a 4000":"Add up goals: 1000 to 4000","Coloca 12 jugadores en sus casillas: liga, Champions, selección… De 1000 a 4000 goles.":"Place 12 players in their slots: league, Champions League, national team… From 1000 to 4000 goals.","Reto de goles":"Goals challenge",
+"Conexión (3 equipos)":"Connection (3 clubs)","Conexión · 2 equipos":"Connection · 2 clubs","Conexión · 3 equipos":"Connection · 3 clubs","3 equipos":"3 clubs",
+// botones y estados comunes
+"Me rindo":"I give up","¿Rendirte? Perderás este reto.":"Give up? You'll lose this challenge.","¿Rendirte? Pierdes esta ronda.":"Give up? You lose this round.","¿Terminar sin puntos?":"End without points?","Terminar ronda":"End round","Terminar partida":"End match","Terminar duelo":"End duel","Terminar reto":"End challenge","Otra":"Another","Otra vez":"Again","Otra partida":"Another match","Otra igual":"Same again","Cambiar juegos":"Change games","Nueva cuadrícula":"New grid","Nuevo número":"New number","Nuevo tema":"New topic","Otro tema":"Another topic","Siguiente tema":"Next topic","Siguiente ronda":"Next round","Empezar":"Start","Empezar partida":"Start match","Revancha":"Rematch","Salir":"Leave","Cancelar":"Cancel","Sí":"Yes","No":"No","Todos":"All","Ninguno":"None","Rondas":"Rounds","Jugadores":"Players","Juegos ":"Games ","Ver clasificación":"See standings","Clasificación":"Standings","Resultado":"Result","Ronda terminada":"Round over","Tema agotado":"Topic exhausted","En pausa":"Paused","Preparando…":"Getting ready…","Repartiendo…":"Dealing…","Conectando…":"Connecting…","Conectando con el servidor…":"Connecting to the server…",
+"¡Superado!":"Done!","Fallado":"Missed","¡Correcto!":"Correct!","¡Acertado!":"Got it!","¡Bien visto!":"Well spotted!","¡Clavado!":"Spot on!","¡Conseguido!":"Done it!","¡Copiado!":"Copied!","¡Golazo!":"Golazo!","¡Hecho!":"Done!","¡Lo tienes!":"You got it!","¡Perfecto!":"Perfect!","¡Pillado!":"Caught!","¡Vamos!":"Let's go!","¡Punto para ti!":"Point for you!","¡Ronda para ti!":"Round to you!","¡Reto superado!":"Challenge complete!","¡Top 5 completo!":"Top 5 complete!","¡Cuadrícula completa!":"Grid complete!","¡Cuadrícula completa entre todos!":"Grid completed together!","¡Los has dicho todos!":"You named them all!","¡Ganaste a Formidabot!":"You beat Formidabot!","Gana Formidabot":"Formidabot wins","Ronda para Formidabot":"Round to Formidabot","¡YA!":"DONE!","¡DICHO!":"SAID!","¡Repetido!":"Repeated!","¡Mientes!":"You're lying!","«¡Mientes!»":"«You're lying!»",
+"✓ ¡Bien!":"✓ Nice!","✕ Fallo":"✕ Miss","⏱ Se acabó el tiempo":"⏱ Time's up","Se acabó el tiempo":"Time's up","⏱ Sin tiempo":"⏱ Out of time","⏱ Tiempo":"⏱ Time","▲ Más":"▲ More","▼ Menos":"▼ Less","Te rendiste":"You gave up","Te has rendido":"You gave up","Te has retirado":"You've retired","Te quedaste corto":"You fell short","No llegaste":"You didn't make it","Sin intentos":"No attempts left","No cuenta":"Doesn't count","no cuenta":"doesn't count","no vale":"not valid","ya estaba":"already there","ya está":"is already in","ya se ha dicho":"has already been said","no cumple":"doesn't fit","No se puede repetir":"Can't repeat","Es el mismo jugador":"It's the same player","Ese no era":"That wasn't it","No está en la base (aún).":"Not in the database (yet).","sin dato":"no data","Tú":"You","(tú)":"(you)","Tú tienes":"You have","Récord":"Record","· Récord":"· Record","· Mejor":"· Best","Racha de":"Streak of","🔥 Racha de":"🔥 Streak of","racha":"streak","Mejor":"Best","rondas superadas":"rounds passed","Fin del reto…":"Challenge over…","¿Te rindes en este reto?":"Give up this challenge?","¿Terminar la ronda sin puntos?":"End the round with no points?",
+"Escribe un jugador…":"Type a player…","Escribe un club…":"Type a club…","Escribe un equipo…":"Type a club…","Escribe una selección…":"Type a national team…","Sigue escribiendo… (":"Keep typing… (","Elige…":"Choose…","Elige un jugador":"Pick a player","Elige casilla":"Pick a slot","elige casilla":"pick a slot","elige uno":"pick one","Fact Checker":"Fact Checker","No lo sé · Fallo":"Don't know · Miss","Responde":"Answer","Pulsa tu nombre antes que nadie y escribe tu respuesta. Si fallas, no puedes volver a pulsar hasta que fallen los demás; si aciertas, sigues pudiendo pulsar. Gana quien más acierte.":"Tap your name before anyone else and type your answer. If you miss, you can't tap again until everyone else misses; if you're right, you can keep tapping. Most correct answers wins.",
+// pistas, atributos
+"Posición":"Position","Selección":"National team","Títulos":"Titles","Tarjetas rojas":"Red cards","Rojas en clubes":"Club red cards","tarjetas rojas en clubes":"red cards for clubs","asistencias en clubes":"assists for clubs","Todos tienen 6 o más rojas en clubes":"All have 6+ club red cards","Goles, partidos, selección, Champions y trayectorias: Wikipedia y Wikidata, actualizados cada semana (última: 9 dic. 2026). Asistencias y rojas: Transfermarkt (oct. 2025), solo retirados; títulos, solo en parte de la base.":"Goals, appearances, caps, Champions League and careers: Wikipedia and Wikidata, updated weekly (last: 9 Dec 2026). Assists and red cards: Transfermarkt (Oct 2025), retired players only; titles, part of the database only.","Más veterano":"Older","En activo":"Active","en activo":"active","Sigue en activo":"Still active","Sigue en activo (sin equipo ahora mismo)":"Still active (currently without a club)","Retirado en":"Retired in","Nacido en":"Born in","nacido en":", born in",", nacido en":", born in","Debutó como profesional en":"Turned professional in","Jugó en":"Played for","No jugó en":"Didn't play for","Pasó por":"Played for","También jugó en":"Also played for","Clubes en los que ha jugado":"Clubs he played for","Clubes en su carrera":"Clubs in his career","Clubes en común":"Clubs in common","Ligas en común":"Leagues in common","Clubes confirmados:":"Confirmed clubs:","Ligas confirmadas:":"Confirmed leagues:","Nunca en":"Never at","Nunca en la":"Never in the","Volvió":"Came back","Nunca volvió":"Never came back","Volvió a un club":"Returned to a club",", y volvió a uno de ellos":", and returned to one of them","Un solo club en su carrera":"A one-club player","goles en su carrera":"career goals","goles con su selección":"international goals","goles en Champions":"Champions League goals","partidos en su carrera":"career appearances","partidos oficiales":"official appearances","asistencias en su carrera":"career assists","tarjetas rojas":"red cards","títulos":"titles","títulos en su carrera":"career titles","Se desbloquea si fallas":"Unlocks if you miss","Acertado en el intento":"Solved on attempt","Cada fallo desbloquea una pista nueva. Tienes 6 intentos.":"Each miss unlocks a new clue. You have 6 attempts.","Adivina el jugador. Cada fallo destapa más. Tienes 6 intentos.":"Guess the player. Each miss reveals more. You have 6 attempts.","Di un jugador y verás qué comparte con el secreto.":"Name a player and see what he shares with the secret one.","no. ▲ el secreto tiene más (o nació después), ▼ menos.":"no. ▲ the secret one has more (or was born later), ▼ less.","¿Quién es?":"Who is he?","¿Qué jugador es?":"Which player is it?","¿Qué equipo es?":"Which club is it?","¿Qué selección es?":"Which national team is it?","¡Era":"It was","Una solución posible:":"A possible answer:",". Una solución posible era:":". A possible answer was:","Valía, por ejemplo,":"For example,","Valían, por ejemplo:":"Valid answers included:","Por ejemplo, valía":"For example,","Faltaban, por ejemplo:":"Missing, for example:","Minas prohibidas:":"Forbidden mines:","Las casillas vacías muestran una respuesta posible.":"Empty squares show a possible answer.",
+"1 intento":"1 attempt","3 intentos":"3 attempts","9 intentos":"9 attempts","12 intentos":"12 attempts","(puedes fallar 3). Ganas si la completas.":"(you can miss 3). You win by completing it.","Reto diario: consigue una racha de":"Daily challenge: get a streak of","o más</b> para superarlo.":"or more</b> to beat it.","Necesitabas":"You needed","3 fallos":"3 misses","6 pistas":"6 clues","9 casillas":"9 squares","12 casillas":"12 slots","Un solo intento.":"Only one attempt.","Tres intentos.":"Three attempts.","Sin límite de fallos.":"No limit on misses.","Sin límite de intentos.":"No limit on attempts.","fallos restantes":"misses left","menos intentos":"fewer attempts","Cuenta el color base: celeste vale como azul. Tres intentos.":"Base colour counts: sky blue counts as blue. Three attempts.","Un solo color: di un equipo que se identifique":"One colour: name a club identified","solo con este color":"with this colour only","estos dos colores":"these two colours","como seña de identidad.":"as its trademark.","(como el Liverpool con el rojo).":"(like Liverpool with red).","Di un equipo que tenga":"Name a club with","Sin color único":"No single colour",
+"blanco":"white","negro":"black","rojo":"red","azul":"blue","celeste":"sky blue","amarillo":"yellow","verde":"green","granate":"maroon","morado":"purple","naranja":"orange","rosa":"pink","dorado":"gold",
+"Portero":"Goalkeeper","Defensa":"Defender","Centrocampista":"Midfielder","Delantero":"Forward",
+"Rellena cada casilla con un jugador que cumpla su fila":"Fill each square with a player who fits its row","su columna. No puedes repetir jugadores. Tienes":"its column. You can't repeat players. You have","para las 9 casillas.":"for the 9 squares.","Toca una casilla para rellenarla.":"Tap a square to fill it.","Esa casilla ya la ha rellenado":"That square was already filled by","Cinco de estos jugadores comparten algo. Toca al que":"Five of these players share something. Tap the one who","encaja. Un solo intento.":"fits. Only one attempt.","Di un jugador que haya jugado en estos":"Name a player who played for these","que haya jugado en estos dos clubes.":"who played for these two clubs.","Di un jugador de la":"Name a player from the","Di un jugador que haya coincidido con":"Name a player who played alongside","en algún club o en su selección (a la vez, no en épocas distintas).":"at a club or for the national team (at the same time, not in different eras).","No coincidió con":"Never played with","No coincidió con ninguno":"Played with neither","Jugó en ambos, pero no es de su misma nacionalidad":"Played for both, but isn't the same nationality","misma nacionalidad":"same nationality","Di los 5.":"Name all 5.","Si hay empate en el 5º puesto, vale cualquiera de ellos.":"If there's a tie for 5th place, any of them counts.","no está en el top 5":"isn't in the top 5","está empatado y ese puesto ya está":"is tied and that spot is already taken","está empatado, pero ese puesto ya lo tienes":"is tied, but you already have that spot","Todos sus goles: clubes + selección":"All his goals: clubs + national team","Goles con su selección":"International goals","Goles en Champions":"Champions League goals","Goles en Champions / Copa de Europa":"Champions League / European Cup goals","Goles en clubes alemanes":"Goals for German clubs","Goles en clubes españoles":"Goals for Spanish clubs","Goles en clubes franceses":"Goals for French clubs","Goles en clubes ingleses":"Goals for English clubs","Goles en clubes italianos":"Goals for Italian clubs","Goles en toda su trayectoria en clubes":"Goals across his whole club career","con su selección":"for his national team","en Champions":"in the Champions League","ligas fuera del top 5":"leagues outside the top 5","Cifra exacta":"Exact figure",
+"Pon cada jugador en una casilla (solo cuentan esos goles) y suma":"Put each player in a slot (only those goals count) and reach","Jugadores con 250+ goles. Cada turno eliges entre 2.":"Players with 250+ goals. Each turn you choose between 2.","Jugadores con 300+ goles. Cada turno eliges entre 4.":"Players with 300+ goals. Each turn you choose between 4.","· ¿dónde lo pones?":"· where do you put him?","Jugador":"Player","· jugador":"· player","Final":"Final","Di jugadores y se irán restando sus goles. Llega a":"Name players and their goals will be subtracted. Reach","con el menor número de jugadores. Si uno se pasa, sale en rojo y no cuenta.":"with as few players as possible. If one goes over, it shows in red and doesn't count.","0 goles: no resta nada":"0 goals: subtracts nothing","goles: necesitarás más de uno.":"goals: you'll need more than one.","Nadie en la base tiene exactamente":"Nobody in the database has exactly","con exactamente":"with exactly","Clavado con":"Nailed with","¡Clavado en":"Nailed in","0 exacto":"exactly 0",". Si te pasas, no resta pero cuenta como intento.":". If you go over, it doesn't subtract but counts as an attempt.",". ¡Iguálalo!":". Match it!","Para empatar te quedan":"To tie you have",
+"El tema":"The topic","El tema ·":"The topic ·","· llevas":"· you have","· quedan":"· left","Jugadores de":"Players from","Jugadores con":"Players with","Jugadores que empiecen por la":"Players starting with","Jugadores que hayan jugado en":"Players who played in","Jugadores que hayan pasado por":"Players who played for","que hayan jugado en":"who played in","que hayan jugado en la":"who played in the","la selección de":"the national team of","Todos han jugado en la":"All played in the","Todos han pasado por":"All played for","Todos jugaron en":"All played for","Todos son de":"All are from","Todos son":"All are","Todos tienen más de":"All have more than","Todos se han retirado ya":"All have retired","Todos siguen en activo":"All are still active","Todos han pasado por 6 o más clubes":"All played for 6 or more clubs","Todos superan los 800 partidos":"All have over 800 appearances","Todos tienen 100 o más asistencias":"All have 100 or more assists","Todos tienen 20 o más títulos":"All have 20 or more titles","Todos tienen 30 o más goles en Champions":"All have 30 or more Champions League goals","Todos tienen 40 o más goles con su selección":"All have 40 or more international goals","Todos tienen 6 o más tarjetas rojas":"All have 6 or more red cards","Todos volvieron a un club en el que ya habían jugado":"All returned to a club they had already played for","goles o más en su carrera":"or more career goals","20+ títulos":"20+ titles","30+ goles con su selección":"30+ international goals","300 goles o más":"300 goals or more","300+ goles":"300+ goals","6+ clubes":"6+ clubs",
+"Máximos goleadores con su selección":"Top international scorers","Máximos goleadores de la Champions":"Champions League top scorers","Máximos goleadores de la historia":"All-time top scorers","Máximos goleadores de la historia de LaLiga":"LaLiga all-time top scorers","Máximos goleadores de la historia de la Bundesliga":"Bundesliga all-time top scorers","Máximos goleadores de la historia de la Serie A":"Serie A all-time top scorers","Máximos goleadores de la historia del Barça":"Barça all-time top scorers","Máximos goleadores de la historia del Real Madrid":"Real Madrid all-time top scorers","Jugadores con más Balones de Oro":"Players with most Ballon d'Ors","Jugadores con más Champions ganadas":"Players with most Champions League titles","Jugadores que han ganado el Balón de Oro":"Ballon d'Or winners","Ganadores del Balón de Oro":"Ballon d'Or winners","Jugadores con 40 goles o más con su selección":"Players with 40+ international goals","Jugadores con 40 goles o más en Champions":"Players with 40+ Champions League goals",
+"Clubes campeones de Europa (Copa de Europa / Champions)":"European champion clubs (European Cup / Champions League)","Clubes con más Champions / Copas de Europa":"Clubs with most Champions League / European Cups","Clubes con más Europa League / Copas de la UEFA":"Clubs with most Europa League / UEFA Cups","Clubes con más Ligas españolas":"Clubs with most Spanish league titles","Clubes con más Ligas inglesas":"Clubs with most English league titles","Clubes con más Ligas italianas (Scudettos)":"Clubs with most Italian league titles (Scudetti)","Clubes con más títulos de campeón de Alemania":"Clubs with most German league titles","Clubes que han ganado LaLiga":"Clubs that have won LaLiga","Clubes que han ganado la Premier League":"Clubs that have won the Premier League",
+"Selecciones campeonas de la Copa América":"Copa América winners","Selecciones campeonas de la Copa África":"Africa Cup of Nations winners","Selecciones campeonas de la Eurocopa":"European Championship winners","Selecciones campeonas del Mundial, la Euro o la Copa América":"World Cup, Euro or Copa América winners","Selecciones campeonas del Mundo":"World Cup winners","Selecciones con más Copas América":"Teams with most Copa Américas","Selecciones con más Copas África":"Teams with most Africa Cups","Selecciones con más Eurocopas":"Teams with most European Championships","Selecciones con más Mundiales":"Teams with most World Cups","Selecciones que han jugado una final del Mundial":"Teams that have played a World Cup final",
+"Alemania campeona del Mundo 2014":"Germany, 2014 world champions","Argentina campeona del Mundo 2022":"Argentina, 2022 world champions","Brasil campeona del Mundo 2002":"Brazil, 2002 world champions","España campeona del Mundo 2010":"Spain, 2010 world champions","Francia campeona del Mundo 2018":"France, 2018 world champions","Italia campeona del Mundo 2006":"Italy, 2006 world champions","de Estambul":"of Istanbul","de Mourinho":"under Mourinho","de la MSN":"of the MSN","del Superdepor":"of Superdepor","del milagro":"of the miracle","del sextete":"of the sextuple","del triplete":"of the treble","los Invencibles":"the Invincibles",
+"españoles":"Spanish","brasileños":"Brazilian","marfileños":"Ivorian","marroquíes":"Moroccan","Arabia Saudí":"Saudi Arabia","Irán":"Iran","Malí":"Mali","Panamá":"Panama","Perú":"Peru","Rumanía":"Romania","Sudáfrica":"South Africa","Sudán":"Sudan","Túnez":"Tunisia","Etiopía":"Ethiopia","Unión Soviética":"Soviet Union","Irlanda del Norte":"Northern Ireland","Estrella Roja":"Red Star Belgrade","Steaua Bucarest":"Steaua Bucharest","Núremberg":"Nuremberg",
+// mayor o menor, versus, mina, letra, ping pong, qdm
+"¿El segundo tiene más o menos…":"Does the second have more or less…","… menos":"… less","Le toca a":"Up next:","Turno de":"Turn:","Te toca.":"Your turn.","Te toca,":"Your turn,","Pasa el móvil a":"Pass the phone to","Pasando a":"Passing to","; que los demás no miren":"; no peeking, everyone else",": ver mis cartas":": see my cards","Tus cartas:":"Your cards:","Elige la carta que juegas en este tema (cada carta solo se usa una vez):":"Pick the card you play for this topic (each card is used only once):","· gana quien tenga más…":"· highest wins…","A cada uno le tocan 5 futbolistas. En cada tema, por turnos y sin que miren los demás, elegís qué carta jugáis; luego se destapan. Gana el tema quien tenga más. Cada carta solo se usa una vez.":"Everyone gets 5 players. For each topic, in turns and without the others looking, you choose which card to play; then they're revealed. The highest wins the topic. Each card is used only once.","Empate: punto para los dos":"Tie: a point each","Empate en cabeza":"Tie at the top","Empate entre todos":"Everyone tied","Punto para":"Point for","Ronda para":"Round to","Nadie puntúa":"Nobody scores","Esta ronda queda desierta":"Nobody wins this round",
+"Una mina es":"A mine is","Una mina jugó":"A mine played","Una mina sigue":"A mine is still","Una mina tiene":"A mine has","minas jugaron":"mines played","minas siguen":"mines are still","minas son":"mines are","minas tienen":"mines have","Te lo han pisado":"Someone took it first","dicho en alto":"said out loud","dichos en alto":"said out loud","dichos":"said","dicho":"said","En voz alta":"Out loud","en alto":"out loud","es el último en pie":"is the last one standing","Último en pie":"Last one standing","ha sido":"was","Ha dicho":"Said","Has sido":"You were","se ha rendido":"gave up","se han rendido":"gave up","rendición":"surrender","Letra a letra":"Letter by letter","Cualquier jugador de la base, uno por turno.":"Any player in the database, one per turn.","Solo jugadores con 150+ goles, uno por turno.":"Only players with 150+ goals, one per turn.","Solo cuentan los de nuestra base.":"Only players in our database count.",". Solo cuentan los que estén en nuestra base.":". Only players in our database count.","Si no aparece, no está en nuestra base: decidid vosotros.":"If it doesn't show up, it isn't in our database: you decide.","No quedan más en la base: punto para los que siguen vivos":"No more left in the database: a point for those still standing",
+"Por turnos, cada uno escribe un jugador del tema en su tiempo (fallar no penaliza). Si se te acaba el tiempo, quedas eliminado. Gana el último en pie.":"In turns, each person types a player for the topic within their time (misses aren't penalised). If your time runs out, you're out. Last one standing wins.","Por turnos, decid jugadores del tema. Hay minas escondidas: quien pise una queda eliminado y cambia el tema. 30 s por turno. Gana el último en pie.":"In turns, name players for the topic. There are hidden mines: whoever steps on one is out and the topic changes. 30 s per turn. Last one standing wins.","Por turnos, cada uno dice si el segundo jugador tiene más o menos. Si fallas, quedas eliminado. Gana el último en pie.":"In turns, each person says whether the second player has more or less. Miss and you're out. Last one standing wins.",
+"Sale un tema. Por turnos, cada uno dice cuántos sabría decir en 30 segundos, siempre más que el anterior. A quien le toca puede, en vez de pujar, decirle «¡Mientes!» al anterior: ese tendrá que demostrarlo.":"A topic appears. In turns, each person says how many they could name in 30 seconds, always more than the previous bid. Instead of bidding, the next person can say «You're lying!» to the previous one, who then has to prove it.","¿Cuántos sabrías decir en":"How many could you name in","¿Cuántos eres capaz de decir en":"How many can you name in","¿Cuántos haces,":"How many can you do,","¿Cuántos?":"How many?","Sube la puja de":"Raise the bid of","Sube la puja o dice «¡Mientes!»":"Raises the bid or says «You're lying!»","o dile «¡Mientes!».":"or tell them «You're lying!».","le ha dicho «¡Mientes!».":"told them «You're lying!».","dice que miente.":"says they're lying.","al anterior, que tendrá que demostrarlo":"to the previous one, who has to prove it","¿Quién tiene que demostrarlo?":"Who has to prove it?","tiene que decir":"has to name","que decir":"to name","¿Lo ha conseguido":"Did they make it","Nadie ha pujado aún":"No bids yet","diciendo cuántos sabría decir en":"saying how many they could name in","s y seguís en orden. A quien le toca, sube la puja o le dice":"s and continue in order. Whoever's turn it is raises the bid or tells","pujas por turnos; el siguiente sube o dice «¡Mientes!»":"bids in turns; the next one raises or says «You're lying!»","pujas por turnos · el siguiente sube o dice «¡Mientes!» · 30 s para escribirlos":"bids in turns · the next one raises or says «You're lying!» · 30 s to type them",". Contadlo en alto; aquí podéis comprobar los dudosos.":". Count out loud; you can check the doubtful ones here.","s · podéis seguir comprobando arriba":"s · you can keep checking above","¡Quién lo ha dicho primero?":"Who said it first?","¿Quién lo ha dicho primero?":"Who said it first?","¿Quién ha dicho":"Who said","Mirad todos la pantalla. Quien lo sepa, que lo diga y lo escriba. Si es correcto, elegís quién se lleva el punto.":"Everyone look at the screen. Whoever knows it says it and types it. If it's right, you choose who gets the point.","quien lo sepa, que lo diga y lo escriba":"whoever knows it says it and types it","A ver quién es más rápido":"Let's see who's fastest","Al mejor de 5":"Best of 5",
+// multijugador local
+"El más rápido":"Fastest wins","Experto":"Expert","Por pistas · Experto":"By clues · Expert","Por pistas (Experto)":"By clues (Expert)","Sale cualquier jugador de la base. Cada fallo, una pista nueva. 6 intentos.":"Expert mode: any player in the database can come up, including lesser-known ones. Each miss unlocks a clue. 6 attempts.","Por puntos":"Points","completarlo da 100 · extra por acabar antes y con menos jugadores · los fallos no cuentan":"completing it gives 100 · bonus for finishing first and using fewer players · misses don't count","puntos por casilla rellenada · extra por completarla antes":"points per filled square · bonus for completing it first","punto para el primero que acierte":"one point for the first correct answer","todos pueden acertar · 100 + hasta 100 por rapidez · tras el primer acierto quedan 20 s":"everyone can score · 100 + up to 100 for speed · 20 s left after the first correct answer","Esperando a que respondan los demás…":"Waiting for the others to answer…","Aciertan":"Correct:","Acierta":"Correct:","+ Añadir jugador":"+ Add player","Tu nombre":"Your name","¿Cómo te llamas?":"What's your name?","Duelo por turnos":"Turn-based duel","Duelo sin ganador":"Duel with no winner","Duelo · Goles exactos":"Duel · Exact goals","Por turnos":"In turns","Jugad juntos":"Play together","1 de 6":"1 of 6","Mismo número para todos. Por turnos, cada uno dice un jugador y se restan sus goles. Gana quien clave el 0 con menos jugadores.":"Same number for everyone. In turns, each person names a player and his goals are subtracted. Whoever hits 0 with the fewest players wins.",". Por turnos: di un jugador y se restan sus goles. Si te pasas, no cuenta pero gastas turno.":". In turns: name a player and his goals are subtracted. If you go over, it doesn't count but you lose your turn.",". Todos a la vez: gana quien clave el 0 en":". All at once: whoever hits 0 in","El más cerca del 0":"Closest to 0","ha clavado el 0":"hit 0 exactly","Nadie llega al objetivo":"Nobody reaches the target","Por turnos · gana quien lo supere con más goles":"In turns · whoever beats it with the most goals wins","jugadores al azar para cada uno · gana quien lo supere con más goles":"random players each · whoever beats it with the most goals wins","Cada uno tiene sus propios jugadores y casillas. Por turnos, colocad un jugador cada vez. Gana quien supere el objetivo; si lo superan varios, el que más goles sume.":"Everyone has their own players and slots. In turns, place one player at a time. Whoever beats the target wins; if several do, the one with the most goals.","todos a la vez · gana quien clave el 0 en menos intentos":"all at once · whoever hits 0 in the fewest attempts wins","todos a la vez, en pantalla dividida":"all at once, on a split screen","uno a uno · si se te acaba el tiempo o pisas una mina, fuera · Mayor o menor: gana la mejor racha":"one at a time · run out of time or step on a mine and you're out · Higher or lower: best streak wins","Te has rendido en este duelo":"You gave up this duel","· te has retirado":"· you've retired","· terminado":"· finished","· ha jugado en":"· played for","Ya no puedes igualar los":"You can no longer match the","Esperando a ver si alguien lo iguala…":"Waiting to see if anyone matches it…","¿Abandonar la partida y volver a la sala?":"Leave the match and go back to the room?","¿Terminar la partida para todos y volver a la sala?":"End the match for everyone and go back to the room?","Terminar partida y volver a la sala":"End match and go back to the room","Elige los juegos y cuántas rondas. Te irán saliendo al azar, uno tras otro.":"Pick the games and how many rounds. They'll come up at random, one after another.","Rondas":"Rounds","de 5 entre todos":"of 5 together","un jugador que ya haya dicho alguien.":"a player someone has already said.","cerca o en parte,":"close or in part,","como mucho.":"at most.","y con":"and with","los demás":"the others","los dos":"both","lo ha adivinado":"guessed it","ha completado el Top 5":"completed the Top 5","ha completado la cuadrícula":"completed the grid","ha abandonado la partida":"left the match","se quedó en":"stopped at","Ronda":"Round","ronda":"round","Partida":"Match","llevas":"you have",
+// online
+"Sala online":"Online room","Crear sala":"Create room","Unirme con código":"Join with a code","Código":"Code","Código de sala":"Room code","Copiar enlace":"Copy link","Únete a mi sala:":"Join my room:","Buscando la sala":"Looking for the room","No encuentro la sala":"Can't find the room",". Comprueba el código y que el anfitrión tenga la sala abierta en pantalla.":". Check the code and that the host has the room open on screen.","Ese código no es válido. Son 6 caracteres, sin I, L, O ni 0/1.":"That code isn't valid. It's 6 characters, without I, L, O or 0/1.","Sala abierta · deja esta pantalla abierta mientras se unen":"Room open · keep this screen open while people join","Esperando a que el anfitrión empiece…":"Waiting for the host to start…","Esperando a los demás…":"Waiting for the others…","Esperando a que acaben los demás…":"Waiting for the others to finish…","Esperando a que terminen los demás…":"Waiting for the others to finish…","Esperando a que termine la partida. Podrás jugar la siguiente.":"Waiting for the match to end. You'll be able to play the next one.","Esperando a":"Waiting for","intentos. Esperando…":"attempts. Waiting…","El anfitrión ha cerrado la sala.":"The host closed the room.","El anfitrión puede empezar otra":"The host can start another","Se ha perdido la conexión con la sala.":"The connection to the room was lost.","Reconectando… vuelve a esta pantalla":"Reconnecting… come back to this screen","No hay conexión con el servidor de salas. Inténtalo en un momento.":"No connection to the room server. Try again in a moment.","La partida ya ha empezado":"The match has already started","La sala está llena":"The room is full","Demasiados mensajes":"Too many messages","Versión distinta: recarga la página":"Different version: reload the page","Error al crear la sala:":"Error creating the room:","Error al unirse:":"Error joining:","¿Salir de la sala?":"Leave the room?","Solo en la web pública":"Public website only","El online funciona en la versión publicada en internet de Formidable.fut.":"Online play works on the published web version of Formidable.fut.","Cada uno en su móvil. Crea una sala y pasa el código (o el enlace) a tus amigos.":"Everyone on their own phone. Create a room and send the code (or the link) to your friends.","Comprobando quién ha sido el primero…":"Checking who was first…","En pausa: el anfitrión pasará de ronda":"Paused: the host will move to the next round","Aún no han jugado.":"They haven't played yet.","Online · Local":"Online · Local","Cada uno su cuadrícula · gana quien la complete antes":"Everyone their own grid · first to complete it wins","La misma cuadrícula entre todos · puntúa quien más casillas rellene":"One shared grid · whoever fills the most squares scores","La misma cuadrícula entre todos · si la completáis, punto para cada uno":"One shared grid · complete it and everyone gets a point","VS: cada uno la suya · Coop: juntos · Coop VS: juntos, puntúa quien más rellene":"VS: everyone their own · Coop: together · Coop VS: together, whoever fills the most scores","Ves en directo la casilla que ha elegido tu compañero (marco naranja con su nombre).":"You see live the square your teammate picked (orange frame with their name).","una partida normal de 1 jugador para resolverla en equipo, sin puntos":"a normal 1-player game to solve as a team, no points","No se completó.":"Not completed.","Cuadrícula · Coop":"Grid · Coop","Cuadrícula · Coop VS":"Grid · Coop VS","Cuadrícula VS":"Grid VS","Cuadrícula Coop":"Grid Coop","Cuadrícula Coop VS":"Grid Coop VS","Juego online":"Online game","Verde: retos con 3 o más aciertos (mantienen la racha). Marcado: el de hoy.":"Green: challenges with 3 or more correct (they keep your streak). Outlined: today's.","· Juego no oficial":"· Unofficial game","Carrera":"Career","Asistencias":"Assists","Atributos":"Attributes","Abandonar":"Leave","Compartir":"Share","Con":"With","Cuenta":"Counts","Duelo":"Duel","ELIMINADO":"OUT","Empate":"Tie","Empieza":"Starts","Era":"It was","Fallos:":"Misses:","Gana":"Wins","Goles":"Goals","Llevabas":"You had","Llevas":"You have","Mina:":"Mine:","Modo":"Mode","Nacimiento":"Born","Nacionalidad":"Nationality","Nacionalidad:":"Nationality:","Objetivo":"Target","Objetivo:":"Target:","Partidos":"Appearances","Pausar":"Pause","Pujar":"Bid","Rendirse":"Give up","Repetido":"Repeated","Retirado":"Retired","Reto":"Challenge","Rivales":"Opponents","Rondas:":"Rounds:","Solo":"Only","Soy":"I'm","Subasta":"Auction","Sumaste":"You scored","Terminar":"End","Unirme":"Join","Ups":"Oops","Verde":"Green","Catar":"Qatar","Checoslovaquia":"Czechoslovakia","Finlandia":"Finland","Grecia":"Greece","Irak":"Iraq","Irlanda":"Ireland","Islandia":"Iceland","días":"days","COLORES":"COLOURS","COMPARADOR":"COMPARER","COMPATRIOTA":"COMPATRIOT","CONEXIÓN":"CONNECTION","CUADRÍCULA":"GRID","EXACTO":"EXACT","OCULTO":"HIDDEN","PISTAS":"CLUES","RETO":"CHALLENGE","Te faltan":"You still need","En la base hay":"The database has","Hoy":"Today","Anteriores":"Previous","Estadísticas":"Stats","Racha mantenida":"Streak kept","Racha perdida: necesitas 3 o más":"Streak lost: you need 3 or more","Cinco minijuegos, los mismos para todo el mundo. Un intento al día. Con 3 aciertos o más mantienes la racha.":"Five minigames, the same for everyone. One attempt a day. Get 3 or more right to keep your streak.","Todavía no hay retos anteriores. Vuelve mañana.":"No previous challenges yet. Come back tomorrow.","Juega los retos que te perdiste. Cuentan para tus estadísticas la primera vez, pero no para la racha.":"Play the challenges you missed. They count towards your stats the first time, but not your streak.","Jugar":"Play","Retos jugados":"Challenges played","Media por reto":"Average per challenge","Juegos ganados":"Games won","Acierto":"Win rate","Retos con 3+":"Challenges with 3+","Racha · mejor":"Streak · best","Aciertos por reto":"Correct answers per challenge","Continuar reto #":"Continue challenge #","Reto #":"Challenge #","Versión":"Version","Jugar":"Play","uno a uno; si fallas o se te acaba el tiempo, fuera":"one at a time; miss or run out of time and you're out","Club":"Club","intentos":"attempts"
+};
+const NAT_EN = {ESP:"Spain",ARG:"Argentina",POR:"Portugal",BRA:"Brazil",FRA:"France",ENG:"England",GER:"Germany",ITA:"Italy",NED:"Netherlands",BEL:"Belgium",CRO:"Croatia",URU:"Uruguay",COL:"Colombia",SWE:"Sweden",POL:"Poland",EGY:"Egypt",SEN:"Senegal",NOR:"Norway",KOR:"South Korea",CIV:"Ivory Coast",CMR:"Cameroon",UKR:"Ukraine",WAL:"Wales",CZE:"Czechia",LBR:"Liberia",ALG:"Algeria",GAB:"Gabon",NGA:"Nigeria",MAR:"Morocco",USA:"United States",CAN:"Canada",SLO:"Slovenia",DEN:"Denmark",SRB:"Serbia",GEO:"Georgia",TUR:"Turkey",CHI:"Chile",MEX:"Mexico",JPN:"Japan",BIH:"Bosnia",SUI:"Switzerland",CRC:"Costa Rica",TOG:"Togo",GHA:"Ghana",BUL:"Bulgaria",AUT:"Austria",HUN:"Hungary",SCO:"Scotland",ECU:"Ecuador",GUI:"Guinea",ARM:"Armenia",SVK:"Slovakia",KOS:"Kosovo",COD:"DR Congo",NZL:"New Zealand",RUS:"Russia",IRL:"Ireland",ROU:"Romania",FIN:"Finland",MLI:"Mali",IRN:"Iran",IND:"India",MAS:"Malaysia",UAE:"United Arab Emirates",NIR:"Northern Ireland"};
+const CLUB_EN = {"Atlético de Madrid":"Atlético Madrid","Inter de Milán":"Inter Milan","Bayern de Múnich":"Bayern Munich","Hertha Berlín":"Hertha Berlin","Olympique de Lyon":"Olympique Lyonnais","Olympique de Marsella":"Olympique de Marseille","AS Mónaco":"AS Monaco"};
+const LIGA_EN = {"Superliga griega":"Greek Super League","Liga rusa":"Russian Premier League","Liga ucraniana":"Ukrainian Premier League","Bundesliga austriaca":"Austrian Bundesliga","HNL croata":"Croatian HNL","Liga argentina":"Argentine Primera","Liga de Catar":"Qatar Stars League"};
+/* ===== Idioma: español por defecto en España; inglés traduce la interfaz al vuelo ===== */
+const LANG = (()=>{ const s=store.get("lang",null); if(s==="es"||s==="en") return s; const n=(navigator.language||"es").toLowerCase(); return /^(es|ca|gl|eu)/.test(n) ? "es" : "en"; })();
+document.documentElement.lang = LANG;
+const L = (es, en) => LANG==="en" ? en : es;
+const langBtn = () => `<button class="lang" type="button" aria-label="${LANG==="en"?"Cambiar a español":"Switch to English"}">${LANG==="en"?"🇪🇸 ES":"🇬🇧 EN"}</button>`;
+document.addEventListener("click", e => { const b=e.target.closest && e.target.closest(".lang:not(.fmode)"); if(!b) return;
+  const go=()=>{ store.set("lang", LANG==="en"?"es":"en"); location.reload(); }, h=location.hash.slice(1);
+  const safe = !h || ["diario","mezcla","mezcla-fin","fiesta","fiesta-turno","fiesta-fin","online","legal","privacidad","cookies"].includes(h);
+  if(safe) go(); else askSheet(L("Cambiar el idioma recarga la página y se perderá la partida en curso.","Changing the language reloads the page and the current game will be lost."), L("Cambiar idioma","Change language"), go); });
+if(LANG==="en") Object.assign(POS, {POR:"Goalkeeper", DEF:"Defender", MED:"Midfielder", DEL:"Forward"});
+const TR = LANG!=="en" ? null : (()=>{ const all=Object.entries(I18N_EN).filter(([k,v])=>k!==v);
+  return { ex:new Map(all), pieces:all.filter(([k])=>/\s/.test(k.trim())).sort((a,b)=>b[0].length-a[0].length) }; })();
+const trText = t => { const s=t.trim(); if(!s || !/[a-záéíóúñ]/i.test(s)) return t; const r=TR.ex.get(s); if(r!=null) return t.replace(s, r);
+  let out=t; for(const [k,v] of TR.pieces){ if(out.includes(k)) out=out.split(k).join(v); }
+  for(const [re,v] of TR_RULES) out=out.replace(re,v); return out; };
+const TR_RULES = [
+[/^Juega en (.+) desde (\d+)$/,"Plays for $1 since $2"],[/^Ahora juega en (.+) desde (\d+)$/,"Now plays for $1 since $2"],[/^Ha pasado por (\d+) clubes/,"Has played for $1 clubs"],[/^No ha jugado en /,"Never played for "],[/^Ha jugado en ambos, pero no es de su misma nacionalidad$/,"Played for both, but isn't the same nationality"],
+  [/\bJugador (\d+) de (\d+)/g,"Player $1 of $2"],[/^Jugador (\d+)$/,"Player $1"],[/\bRonda (\d+) de (\d+)/g,"Round $1 of $2"],[/^(\d+) de (\d+)$/,"$1 of $2"],
+  [/^Era (.+)$/,"It was $1"],[/Llevabas (\d+) de (\d+) goles\./,"You had $1 of $2 goals."],[/^Versión /,"Version "],[/\bde (\d{4}) a (\d{4})\b/g,"from $1 to $2"],[/\bde (\d{4}) a hoy\b/g,"from $1 to today"],
+  [/\(con /g,"(with "],[/ en (?=the )/g," for "],[/ en $/," at "],[/\bRonda (\d+)/g,"Round $1"],[/ vale$/," is valid"],[/\bpuntos\b/g,"points"],[/\bpunto\b/g,"point"],[/\bSubasta\b/g,"Auction"],[/\bare de /g,"are from "],[/\bis de /g,"is from "],[/ en (?=[A-Z0-9])/g," at "],[/ (el|la|los|las) (?=[A-Z0-9])/g," "],[/(\S) y (?=\S)/g,"$1 & "],
+  [/\bdos clubes\b/g,"two clubs"],[/\btres clubes\b/g,"three clubs"],[/\ben la base\b/g,"in the database"],[/^En la base hay\b/,"The database has"],[/^Objetivo\b/,"Target"],
+  [/\bgoles\b/g,"goals"],[/\bGoles\b/g,"Goals"],[/\bjugadores\b/g,"players"],[/\bjugador\b/g,"player"],[/\bintentos\b/g,"attempts"],[/\bintento\b/g,"attempt"],[/\bfallos\b/g,"misses"],[/\bfallo\b/g,"miss"],
+  [/\bclubes\b/g,"clubs"],[/\bdichos\b/g,"said"],[/\bdicho\b/g,"said"],[/\bpartidos\b/g,"matches"],[/\btítulos\b/g,"titles"],[/\bronda\b/g,"round"],[/\bplayed en\b/g,"played for"]];
+const TR_ATTR = ["placeholder","aria-label","title"];
+function trTree(root){
+  if(!TR || !root) return;
+  if(root.nodeType===3){ if(root.parentElement && root.parentElement.closest("[data-noi18n],script,style")) return; const v=trText(root.nodeValue); if(v!==root.nodeValue) root.nodeValue=v; return; }
+  if(root.nodeType!==1 || root.closest("[data-noi18n],script,style")) return;
+  const w=document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT, { acceptNode: n => n.nodeType===1 && (n.hasAttribute("data-noi18n") || n.tagName==="SCRIPT" || n.tagName==="STYLE") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  for(let n=root; n; n=w.nextNode()){
+    if(n.nodeType===3){ const v=trText(n.nodeValue); if(v!==n.nodeValue) n.nodeValue=v; }
+    else for(const a of TR_ATTR){ const v=n.getAttribute(a); if(v){ const t=trText(v); if(t!==v) n.setAttribute(a,t); } }
+  }
+}
+if(TR){ const obs=new MutationObserver(recs => { for(const r of recs){ if(r.type==="characterData") trTree(r.target); else r.addedNodes.forEach(trTree); } obs.takeRecords(); });
+  const start=()=>{ trTree(document.body); obs.observe(document.body, {childList:true, subtree:true, characterData:true}); };
+  if(document.body) start(); else document.addEventListener("DOMContentLoaded", start); }
+const SIL = '<svg viewBox="0 0 100 110" aria-hidden="true"><circle cx="50" cy="38" r="19" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M14 110c2-26 17-38 36-38s34 12 36 38" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>';
+
+let D = null, P = [], byClub = {}, byClubX = {}, FAM = [], CK = [];
+/* ¿jugó en el club k? c = clubes principales (con los que se generan retos); cx = cesiones y etapas cortas
+   del primer equipo según Wikipedia, que también valen como respuesta */
+const inC = (p,k) => p.c.includes(k) || !!(p.cx && p.cx.includes(k));
+const app = document.getElementById("app");
+/* URL limpia: solo se aprovecha ?sala= (invitación online); cualquier otro parámetro se descarta */
+const URL_SALA = (()=>{ try{ return (new URLSearchParams(location.search).get("sala")||"").slice(0,12); }catch(e){ return ""; } })();
+if(location.search){ try{ history.replaceState(null, "", location.pathname + location.hash); }catch(e){} }
+(()=>{ const d=Object.getOwnPropertyDescriptor(Element.prototype,"innerHTML"); if(!d||!d.set) return;
+  Object.defineProperty(app,"innerHTML",{configurable:true,get(){return d.get.call(this);},set(v){ const y=window.scrollY; d.set.call(this,v); if(y) window.scrollTo(0,y); if(typeof onlOnRender==="function") try{ onlOnRender(); }catch(e){} }}); })();
+
+const GAMES = [
+  {id:"conexion", c:"#2f5fc4", s:"Un jugador, dos clubes", ci:"#ffffff", t:"Conexión", d:"Dos clubes. Di cualquier jugador que haya jugado en ambos.", ic:"link"},
+  {id:"compatriota", c:"#d7362f", s:"Mismo país, mismos clubes", ci:"#ffffff", t:"Compatriota", d:"Un jugador y dos de sus clubes. Di otro de su país que pasara por los dos.", ic:"flag"},
+  {id:"mote", c:"#8c2f8c", s:"¿Quién es «El Bicho»?", ci:"#ffffff", t:"El mote", d:"Sale un apodo de un futbolista, un equipo o una selección. ¿De quién es?", ic:"quote"},
+  {id:"trayectoria", c:"#8a5a2b", s:"Adivina por su carrera", ci:"#ffffff", t:"Trayectoria", d:"Sus clubes, en orden. ¿Quién es? Cada fallo descubre los años de un club.", ic:"path"},
+  {id:"companeros", c:"#2f7d6d", s:"Compañero de los dos", ci:"#ffffff", t:"Compañeros", d:"Dos jugadores. Di uno que haya jugado con ambos a la vez, en un club o en la selección.", ic:"mates"},
+  {id:"cuadricula", c:"#e5671a", s:"Clubes × países", ci:"#ffffff", t:"Cuadrícula 3x3", d:"Cruza clubes y países: un jugador por casilla.", ic:"grid"},
+  {id:"top5", c:"#b8325f", s:"Los cinco mejores", ci:"#ffffff", t:"Top 5", d:"Un ranking: goleadores, títulos, Champions… Di los cinco primeros.", ic:"top"},
+  {id:"oculto", c:"#3d4a66", s:"Destapa su nombre", ci:"#ffffff", t:"Jugador oculto", d:"Su nombre se destapa con cada fallo.", ic:"px"},
+  {id:"pistas", c:"#7a45c0", s:"Su carrera, pista a pista", ci:"#ffffff", t:"Adivina por pistas", d:"Su carrera, pista a pista. Seis intentos.", ic:"q"},
+  {id:"impostor", c:"#c93b86", s:"Uno no encaja", ci:"#ffffff", t:"Impostor", d:"Seis jugadores, uno no encaja con los demás.", ic:"odd"},
+  {id:"colores", c:"#1688c9", s:"Adivina el equipo", ci:"#ffffff", t:"Colores", d:"Uno o dos colores: di un equipo que se identifique con ellos.", ic:"col"},
+  {id:"comparador", c:"#0d8f86", s:"Atributo a atributo", ci:"#ffffff", t:"Comparador", d:"Cada intento revela lo que comparte con el jugador secreto.", ic:"cmp"},
+  {id:"mm", c:"#1f6f8b", s:"¿Más o menos?", ci:"#ffffff", t:"Mayor o menor", d:"Dos jugadores y una estadística. ¿El segundo tiene más o menos que el primero?", ic:"updown"},
+  {id:"cartas", c:"#0e7a6f", s:"5 cartas, 5 temas", ci:"#ffffff", t:"Versus", d:"Te tocan 5 futbolistas. En cada tema juegas uno: gana quien tenga más. Cada carta, una sola vez.", ic:"cards"},
+  {id:"letra", c:"#7a5c00", s:"Empiezan por…", ci:"#ffffff", t:"Letra", d:"Sale una letra: di jugadores que empiecen por ella (nombre o apellido por el que se le conoce).", ic:"abc"},
+  {id:"pingpong", c:"#1d7a4a", s:"Por turnos, 30 s", ci:"#ffffff", t:"Ping Pong", d:"Un equipo histórico o una lista. Por turnos, di un jugador; si se te acaba el tiempo, fuera.", ic:"pp"},
+  {id:"mina", c:"#3b3b3b", s:"Cuidado dónde pisas", ci:"#ffffff", t:"Mina", d:"Un tema con jugadores prohibidos escondidos. Por turnos; si dices una mina, ¡boom!", ic:"mine"},
+  {id:"qdm", c:"#6b3fa0", s:"Puja y demuéstralo", ci:"#ffffff", t:"¿Quién da más?", d:"Un tema y 30 segundos. ¿Cuántos eres capaz de decir? Apuesta y demuéstralo.", ic:"bid"},
+  {id:"exacto", c:"#1f8f55", s:"Llega al número justo", ci:"#ffffff", t:"Goles exactos", d:"Llega al número justo con el menor número de jugadores.", ic:"target"},
+  {id:"reto-1000", c:"#e08a00", s:"Suma goles: de 1000 a 4000", ci:"#ffffff", t:"Reto 1000", d:"Coloca 12 jugadores en sus casillas: liga, Champions, selección… De 1000 a 4000 goles.", ic:"ball"}
+];
+const ICONS = {
+  flag:'<circle cx="18" cy="17" r="7"/><path d="M5 41c1.5-8 6.5-12 13-12s11.5 4 13 12"/><path d="M33 8v20"/><path class="a" d="M33 9h10l-3 4 3 4H33z"/>',
+  link:'<circle cx="15" cy="24" r="10"/><circle cx="33" cy="24" r="10"/><path class="a" d="M24 16.5a10 10 0 0 1 0 15a10 10 0 0 1 0-15z"/>',
+  ball:'<circle cx="24" cy="24" r="17"/><path class="a" d="M24 16l7 5-2.7 8h-8.6L17 21z"/><path d="M24 16V7M31 21l8-3M28.3 29l5 7M19.7 29l-5 7M17 21l-8-3"/>',
+  target:'<circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="10"/><circle class="a" cx="24" cy="24" r="4"/>',
+  q:'<rect x="9" y="7" width="30" height="34" rx="3"/><path d="M15 15h18M15 21h18M15 27h10"/><circle class="a" cx="32" cy="33" r="4"/>',
+  odd:'<circle cx="11" cy="17" r="4.5"/><circle cx="24" cy="17" r="4.5"/><circle cx="37" cy="17" r="4.5"/><circle cx="11" cy="31" r="4.5"/><circle class="a" cx="24" cy="31" r="4.5"/><circle cx="37" cy="31" r="4.5"/>',
+  cmp:'<path d="M8 40V22M18 40V12M28 40V26M38 40V16"/><path class="a" d="M26 26h4v14h-4z"/>',
+  px:'<path d="M7 34h7M17 34h7M27 34h7M37 34h4"/><path class="a" d="M17 14h7v14h-7z"/>',
+  grid:'<rect x="8" y="8" width="32" height="32" rx="2"/><path d="M18.7 8v32M29.3 8v32M8 18.7h32M8 29.3h32"/><path class="a" d="M18.7 18.7h10.6v10.6H18.7z"/>',
+  path:'<circle cx="9" cy="38" r="4"/><circle class="a" cx="39" cy="10" r="4"/><path d="M13 36c8-3 6-12 13-14s8-7 10-9" stroke-dasharray="3 4"/>',
+  mates:'<circle cx="11" cy="17" r="4.6"/><circle cx="37" cy="17" r="4.6"/><circle class="a" cx="24" cy="25" r="5.4"/><path d="M3 35c.8-5.2 4-8.2 8-8.2 2.1 0 3.8.7 5.2 1.9M45 35c-.8-5.2-4-8.2-8-8.2-2.1 0-3.8.7-5.2 1.9M14 43c1.5-6 5.4-9.2 10-9.2s8.5 3.2 10 9.2"/>',
+  bid:'<path d="M24 40V12M14 22l10-10 10 10"/><path class="a" d="M10 41h28"/>',
+  top:'<path d="M10 12h28M10 20h22M10 28h16M10 36h10"/><circle class="a" cx="38" cy="34" r="5"/>',
+  updown:'<path d="M16 38V10M8 18l8-8 8 8"/><path d="M32 10v28M24 30l8 8 8-8"/>',
+  abc:'<path class="a" fill-rule="evenodd" stroke-width="0.8" d="M12.5 41L22.2 7h3.6L35.5 41h-4.1l-2.5-8.8h-9.8l-2.5 8.8zM20.2 28.6h7.6L24 15.2z"/>',
+  pp:'<circle cx="16" cy="18" r="9"/><path d="M22 25l8 8"/><circle class="a" cx="36" cy="14" r="4"/>',
+  mine:'<path d="M24 7.5L42.5 39.5h-37z"/><path class="a" d="M24 18.5v11" stroke-width="3.4"/><path class="a" d="M24 34.2v.3" stroke-width="4"/>',
+  quote:'<path d="M10 30c0-8 4-13 10-14M26 30c0-8 4-13 10-14"/><path class="a" d="M10 30h8v8h-8zM26 30h8v8h-8z"/>',
+  cards:'<mask id="vsc"><rect width="48" height="48" fill="#fff"/><path d="M28 4L19.5 23.5h6L20.5 44 30 22h-6z" fill="#000" stroke="#000" stroke-width="4.5"/></mask><g mask="url(#vsc)"><g transform="rotate(-14 14 26)"><rect x="5.5" y="14" width="17" height="24" rx="3.5"/><path d="M9.5 21l4 10 4-10" stroke-width="2.8"/></g><g transform="rotate(14 34 26)"><rect x="25.5" y="14" width="17" height="24" rx="3.5"/><path d="M37.6 22.9c-.7-1.2-1.9-1.9-3.4-1.9-1.9 0-3.3 1.1-3.3 2.6 0 3.4 7.1 1.9 7.1 5.4 0 1.7-1.5 2.9-3.6 2.9-1.6 0-3-.7-3.8-1.8" stroke-width="2.8"/></g></g><path class="a" stroke-width="1.2" d="M28 4L19.5 23.5h6L20.5 44 30 22h-6z"/>',
+  col:'<circle cx="18" cy="24" r="11"/><circle class="a" cx="30" cy="24" r="11"/>',
+  cal:'<rect x="0.00" y="19.4" width="8.6" height="8.6" rx="1.6" style="stroke:none;fill:currentColor"/><rect x="9.85" y="19.4" width="8.6" height="8.6" rx="1.6" style="stroke:none;fill:currentColor"/><rect x="19.70" y="19.4" width="8.6" height="8.6" rx="1.6" style="stroke:none;fill:currentColor"/><rect x="29.55" y="19.4" width="8.6" height="8.6" rx="1.6" style="stroke:none;fill:#e5484d"/><rect x="39.40" y="19.4" width="8.6" height="8.6" rx="1.6" style="stroke:none;fill:currentColor"/>'
+};
+
+/* ---------- utilidades de datos ---------- */
+const leaguesOf = p => [...new Set(p.c.map(c=>D.clubs[c].l))];
+const ligaN = l => D.ligas[l] || l;
+const clubN = k => D.clubs[k].n;
+const flagOf = p => `<span class="flag">${D.nats[p.nat].f}</span>`;
+const baseCols = k => [...new Set(D.clubs[k].col.map(c=>BASE[c]||c))];
+/* colores que en el habla común se intercambian para un club concreto (blaugrana, giallorossi…) */
+const ALT_EQ = {fcb:{rojo:"granate"}, lev:{granate:"rojo"}, eib:{granate:"rojo"}, rom:{granate:"rojo"}};
+const matchCols = k => { const b=baseCols(k), a=ALT_EQ[k]||{}; return [...new Set([...b, ...b.map(c=>a[c]).filter(Boolean)])]; };
+const colHit = (k, c, cs) => cs.includes(c) || (ALT_EQ[k] && ALT_EQ[k][c] && cs.includes(ALT_EQ[k][c]));
+
+/* ---------- utilidades de interfaz ---------- */
+const sw = k => "";
+const LIGHT_COL = ["blanco","amarillo","celeste","rosa","dorado"];
+const kitStyle = k => { const cs=D.clubs[k].col, c=cs.map(x=>COL[x]||"#888"); let bg;
+  if(c.length===1) bg=c[0]; else if(c.length===2) bg=`linear-gradient(115deg,${c[0]} 0 68%,${c[1]} 68%)`; else bg=`linear-gradient(115deg,${c[0]} 0 62%,${c[1]} 62% 81%,${c[2]} 81%)`;
+  return `background:${bg};color:${LIGHT_COL.includes(cs[0])?"var(--kit-d,#111)":"var(--kit-l,#fff)"}`; };
+const clubChip = k => `<div class="club kitc" style="${kitStyle(k)}"><span><span class="kn">${esc(clubN(k))}</span></span></div>`;
+const natTxt = code => { const n=D.nats[code]; return `<span class="flag">${n.f}</span> ${esc(n.n)}`; };
+const photo = p => { const u=fotoDe(p); return `<div class="photo"><span class="cimg">${u?`<img src="${esc(u)}" alt="">`:SIL}</span><span class="cnum">#${P.indexOf(p)+1}</span></div>`; };
+const pn = (p, txt) => { const t = txt||p.n; const len=Math.max(6,...t.split(/\s+/).map(w=>w.length)); return `<div class="pname" style="--len:${len}">${esc(t)}</div>`; };
+const tt = t => { const w=String(t).split(' '); return w.length>1 ? `${esc(w.slice(0,-1).join(' '))} <span class="lt">${esc(w[w.length-1])}</span>` : esc(t); };
+const top = (title, pill) => { const g=GAMES.find(x=>x.id===location.hash.slice(1)); return `<div class="top"><button class="back" id="back" aria-label="Volver"><svg width="18" height="18" viewBox="0 0 20 20"><path d="M13 3L6 10l7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>${g?`<span class="ic" aria-hidden="true" style="--cb:${CARD_KIT[g.id][0]};--cf:${CARD_KIT[g.id][1]}"><svg viewBox="0 0 48 48">${ICONS[g.ic]}</svg></span>`:""}<h2 class="fit"><span class="fit-in">${esc(title)}</span></h2>${pill?`<span class="pill">${pill}</span>`:""}</div>`; };
+const bindBack = () => document.getElementById("back").onclick = () => { location.hash = ""; };
+const on = (id, fn, noAsk) => { const el=document.getElementById(id); if(!el) return; el.onclick = (id==="give"&&!noAsk) ? ()=>askSheet(/Terminar/.test(el.textContent)?"¿Terminar sin puntos?":"¿Rendirte? Perderás este reto.", /Terminar/.test(el.textContent)?"Terminar":"Me rindo", fn, "liar") : fn; };
+const resBox = (win, title, body) => `<div class="res ${win?"ok":"bad"}"><span class="ricon" aria-hidden="true">${win?"✓":"✕"}</span><div><h3>${title}</h3>${body?`<p>${body}</p>`:""}</div></div>`;
+
+let LAST_PICK = "";
+function makeSearch(el, items, onPick, placeholder, minLen=2, unique=false){
+  el.innerHTML = `<div class="search"><input id="q" type="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${placeholder}" aria-label="${placeholder}"><ul class="sugs" id="sugs"></ul></div>`;
+  const q=el.querySelector("#q"), ul=el.querySelector("#sugs");
+  q.addEventListener("input", () => {
+    const t=norm(q.value); if(t.length<minLen){ul.innerHTML="";return;}
+    const hits=[];
+    for(const it of items){ if(hits.length>=(unique?400:6)) break; if(it.k.some(k=>k.includes(t))) hits.push(it); }
+    if(unique && hits.length>1){ const ex=hits.filter(h=>h.k.some(k=>k===t)); if(ex.length===1) hits.splice(0,hits.length,ex[0]); else { ul.innerHTML=`<li class="none">Sigue escribiendo… (${hits.length} coinciden)</li>`; return; } }
+    ul.innerHTML = hits.length ? hits.map(h=>`<li><button data-v="${esc(h.v)}">${esc(h.label)}<span>${h.side||""}</span></button></li>`).join("")
+      : `<li class="none">No está en la base (aún).</li>`;
+  });
+  ul.addEventListener("click", e => { const b=e.target.closest("button"); if(!b) return; const it=items.find(x=>String(x.v)===b.dataset.v); LAST_PICK=it?it.label:""; q.value=""; ul.innerHTML=""; onPick(b.dataset.v); });
+  q._items=x=>{ items=x; if(q.value) q.dispatchEvent(new Event("input")); };
+  return q;
+}
+const plItems = (used, noFlag) => P.map((p,i)=>({v:String(i),k:p._k,label:p.n,side:noFlag?"":flagOf(p)})).filter(x=>!(used&&used.has(+x.v)));
+const playerSearch = (el, onPick, used, noFlag) => makeSearch(el, plItems(used,noFlag), v=>onPick(+v), "Escribe un jugador…");
+const clubSearch = (el, onPick, used) => makeSearch(el, CK.filter(k=>!(used&&used.has(k))).map(k=>({v:k,k:[norm(clubN(k)),...(CLUB_AL[k]||[]).map(norm)],label:clubN(k),side:esc(ligaN(D.clubs[k].l))})), onPick, "Escribe un equipo…");
+
+const streakPill = id => `Racha <em>${store.get("streak:"+id,0)}</em> · Mejor ${store.get("best:"+id,0)}`;
+const bumpStreak = (id, win) => { if(typeof albOnResult==="function") try{ albOnResult(id,win); }catch(e){} if(typeof dailyResult==="function") dailyResult(id,win); if(typeof mixResult==="function") mixResult(id,win); if(typeof partyResult==="function" && partyResult(id,win)) return; if(typeof onlineResult==="function" && onlineResult(id,win)) return; let s=store.get("streak:"+id,0); s = win ? s+1 : 0; store.set("streak:"+id,s); if(s>store.get("best:"+id,0)) store.set("best:"+id,s); };
+let GAME = {};
+const TO_TXT = "⏱ Se acabó el tiempo";
+const triesList = (tries, why, max, done) => `<ul class="tries">${tries.map(t=>t.i<0?`<li class="to">${TO_TXT}</li>`:`<li class="${t.ok?"ok":""}">${esc(P[t.i].n)}${why&&t.why?` <small>${esc(t.why)}</small>`:""}</li>`).join("")}</ul>`;
+
+/* ---------- portada ---------- */
+const PITCH = '<svg class="pitch" viewBox="0 0 400 260" aria-hidden="true" preserveAspectRatio="xMaxYMid slice"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="10" y="10" width="380" height="240"/><path d="M200 10v240"/><circle cx="200" cy="130" r="44"/><circle cx="200" cy="130" r="2.5" fill="currentColor"/><rect x="10" y="62" width="62" height="136"/><rect x="10" y="98" width="22" height="64"/><rect x="328" y="62" width="62" height="136"/><rect x="368" y="98" width="22" height="64"/><path d="M72 104a32 32 0 0 1 0 52M328 104a32 32 0 0 0 0 52"/></g></svg>';
+/* Rondas de la clasificación final: cuadrados con el icono de cada minijuego, como en el reto diario */
+const roundSq = (h, order) => `<span class="hsq">${(h||[]).map((x,k)=>{ const id=order&&order[k], kit=(typeof OG!=="undefined"&&OG[id]&&OG[id].kit)||id||"",
+  g=GAMES.find(z=>z.id===kit)||GAMES.find(z=>kit&&kit.startsWith(z.id)); return `<i class="${x?"ok":"ko"}">${g&&ICONS[g.ic]?`<svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[g.ic]}</svg>`:""}</i>`; }).join("")}</span>`;
+/* Tras un cambio de pantalla provocado por otro jugador, los toques se ignoran un momento para no pulsar algo sin querer */
+let tapT=0; const tapGuard = (ms=700) => { document.body.classList.add("tapg"); clearTimeout(tapT); tapT=setTimeout(()=>document.body.classList.remove("tapg"), ms); };
+const gIcon = g => `<span class="gi" style="--gc:${g.c};--gci:${g.ci}"><svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[g.ic]}</svg></span>`;
+/* camisetas: cada juego es una equipación vista por la espalda */
+const KITS = {
+  "compatriota":{p:"stripes",a:"#d7262e",b:"#ffffff",n:"#111",name:"COMPATRIOTA",num:1},
+  "conexion":{p:"halves",a:"#1d4fb8",b:"#7cc4f0",n:"#fff",name:"CONEXIÓN",num:2},
+  "reto-1000":{p:"plain",a:"#f2c230",b:"#14213d",n:"#14213d",name:"RETO",num:1000},
+  "exacto":{p:"hoops",a:"#13854a",b:"#ffffff",n:"#111",name:"EXACTO",num:4},
+  "pistas":{p:"sash",a:"#5b2a86",b:"#ffffff",n:"#fff",name:"PISTAS",num:5},
+  "impostor":{p:"pins",a:"#151515",b:"#f06fa0",n:"#f06fa0",name:"IMPOSTOR",num:6},
+  "comparador":{p:"chevron",a:"#0f8c84",b:"#e9f7f5",n:"#fff",name:"COMPARADOR",num:7},
+  "oculto":{p:"plain",a:"#1b1d21",b:"#3a3e46",n:"#8a909b",name:"OCULTO",num:8},
+  "cuadricula":{p:"checks",a:"#d22630",b:"#ffffff",n:"#111",name:"CUADRÍCULA",num:9},
+  "colores":{p:"quarters",a:"#f07d1a",b:"#1d3a8a",n:"#fff",name:"COLORES",num:10}
+};
+let KN=0;
+function kitSVG(id, cls){
+  const k=KITS[id], u="k"+(++KN);
+  const body="M62 14 Q100 30 138 14 L182 34 L170 82 L150 74 L150 212 Q100 220 50 212 L50 74 L30 82 L18 34 Z";
+  const pat = {
+    plain:``,
+    stripes:[0,1,2,3,4].map(i=>`<rect x="${36+i*32}" y="0" width="16" height="230" fill="${k.b}"/>`).join(""),
+    halves:`<rect x="100" y="0" width="100" height="230" fill="${k.b}"/>`,
+    hoops:[0,1,2,3,4,5].map(i=>`<rect x="0" y="${40+i*34}" width="200" height="17" fill="${k.b}"/>`).join(""),
+    sash:`<path d="M30 40 L60 20 L190 200 L160 225 Z" fill="${k.b}"/>`,
+    pins:[...Array(12)].map((_,i)=>`<rect x="${26+i*13}" y="0" width="2" height="230" fill="${k.b}" opacity=".7"/>`).join(""),
+    chevron:`<path d="M20 60 L100 110 L180 60 L180 90 L100 140 L20 90 Z" fill="${k.b}" opacity=".9"/>`,
+    checks:[...Array(8)].flatMap((_,r)=>[...Array(8)].map((_,c)=>(r+c)%2?`<rect x="${c*25}" y="${r*29}" width="25" height="29" fill="${k.b}"/>`:"")).join(""),
+    quarters:`<rect x="100" y="0" width="100" height="115" fill="${k.b}"/><rect x="0" y="115" width="100" height="115" fill="${k.b}"/>`
+  }[k.p];
+  const numStr=String(k.num), nsize = numStr.length>2 ? 52 : 84;
+  return `<svg class="${cls||"kitsvg"}" viewBox="0 0 200 230" aria-hidden="true"><defs><clipPath id="${u}"><path d="${body}"/></clipPath>
+    <linearGradient id="${u}s" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".18"/><stop offset=".22" stop-color="#000" stop-opacity="0"/><stop offset=".78" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient></defs>
+    <g clip-path="url(#${u})"><rect width="200" height="230" fill="${k.a}"/>${pat}<rect width="200" height="230" fill="url(#${u}s)"/></g>
+    <path d="M62 14 Q100 30 138 14 Q100 40 62 14Z" fill="rgba(0,0,0,.28)"/>
+    <path d="${body}" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="1.5"/>
+    <text x="100" y="78" text-anchor="middle" class="kname" fill="${k.n}" ${k.name.length>8?`textLength="96" lengthAdjust="spacingAndGlyphs"`:""}>${k.name}</text>
+    <text x="100" y="${nsize>60?160:148}" text-anchor="middle" class="knum" font-size="${nsize}" fill="${k.n}">${numStr}</text></svg>`;
+}
+const CARD_KIT = {"pistas-nicho": ["#e0457b", "#fff", "Todos los jugadores"], "cartas": ["#0b6a60", "#fff", "Al mejor de 5"], "mote": ["#7a2479", "#fff", "1 intento"], "mm": ["#155a72", "#fff", "Racha"], "letra": ["#6b5100", "#fff", "Por turnos"], "pingpong": ["#176b40", "#fff", "Por turnos"], "mina": ["#2b2b2b", "#fff", "Por turnos"], "top5": ["#a3284f", "#fff", "3 fallos"], "qdm": ["#5a2f8f", "#fff", "30 s"], "trayectoria": ["#8a5a2b", "#fff", "3 fallos"], "companeros": ["#2f7d6d", "#fff", "3 intentos"], "conexion3": ["#13306b", "#fff", "3 equipos"], "compatriota": ["#c8322b", "#fff", "3 intentos"], "conexion": ["#13306b", "#fff", "3 intentos"], "reto-1000": ["#0e8c80", "#fff", "12 casillas"], "exacto": ["#0d6206", "#fff", "Cifra exacta"], "pistas": ["#e0457b", "#fff", "6 pistas"], "impostor": ["#141414", "#fff", "1 de 6"], "comparador": ["#2e83cf", "#fff", "Atributos"], "oculto": ["#4b2a7b", "#fff", "Letra a letra"], "cuadricula": ["#e8661c", "#fff", "3 fallos"], "colores": ["#7a1630", "#fff", "3 intentos"]};
+const SUN='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="10" r="3.6"/><path d="M10 1.5v2.2M10 16.3v2.2M1.5 10h2.2M16.3 10h2.2M4 4l1.6 1.6M14.4 14.4 16 16M4 16l1.6-1.6M14.4 5.6 16 4"/></svg>';
+const MOON='<svg viewBox="0 0 20 20" fill="currentColor"><path d="M16.5 12.6A7 7 0 0 1 7.4 3.5a7 7 0 1 0 9.1 9.1z"/></svg>';
+const theme = () => document.documentElement.dataset.theme;
+/* modo dorado: se desbloquea al completar el álbum (o con ILIM puesto, para pruebas) */
+const goldOK = () => !!store.get("oroOK",false) || !!store.get("ilim",false);
+const nextTheme = t => t==="light" ? "dark" : t==="dark" ? (goldOK()?"oro":"light") : "light";
+const BALLI = '<i class="fball" aria-hidden="true"></i>';
+const fmodeBtn = () => { const n=nextTheme(theme()); return `<button class="lang fmode" type="button" aria-label="${n==="dark"?"Modo noche":n==="oro"?"Modo oro":"Modo día"}" title="${n==="dark"?"Modo noche":n==="oro"?"Modo oro":"Modo día"}">${n==="dark"?MOON:n==="oro"?BALLI:SUN}</button>`; };
+const modeBtn = () => { const n=nextTheme(theme()); return `<button class="mode" id="mode" aria-label="Cambiar modo">${n==="dark"?MOON+"Noche":n==="oro"?BALLI+"Oro":SUN+"Día"}</button>`; };
+if(theme()==="oro" && !goldOK()){ document.documentElement.dataset.theme="light"; store.set("theme","light"); }
+document.addEventListener("click", e => { const m=e.target.closest&&e.target.closest("#tomp,#tomix"); if(m){ const t=document.getElementById(m.id==="tomix"?"mixta":"amigos"); if(t) t.scrollIntoView({behavior:"smooth",block:"start"}); return; } const b=e.target.closest&&e.target.closest("#mode,.fmode"); if(!b) return; const t=nextTheme(theme()); document.documentElement.dataset.theme=t; store.set("theme",t); document.querySelectorAll("#mode").forEach(x=>x.outerHTML=modeBtn()); document.querySelectorAll(".fmode").forEach(x=>x.outerHTML=fmodeBtn()); });
+function home(){
+  const arr='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const card=(g,k)=>{ const [cb,cf,tg]=CARD_KIT[g.id], st=store.get("streak:"+g.id,0);
+    return `<a class="gc" href="#${g.id}" style="--cb:${cb};--cf:${cf}"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[g.ic]}</svg></span><span class="hd"><span class="no">${String(k+1).padStart(2,"0")}</span><span class="tg">${tg}</span></span><b>${esc(g.t)}</b><small>${esc(g.s)}</small><span class="go"><i>${arr}</i>Jugar</span>${st?`<span class="stk">Racha ${st}</span>`:""}</a>`; };
+  app.innerHTML = `
+  <header class="hero">
+    <div class="row"><span>Minijuegos de fútbol</span><span class="hbtns">${kofiBtn()}${langBtn()}${modeBtn()}</span></div>
+    <h1 class="fit fill"><span class="fit-in">Formidable<i></i></span></h1>
+    <nav class="dots" aria-label="Ir a un juego">${GAMES.map(g=>`<a href="#${g.id}" aria-label="${esc(g.t)}" style="--cb:${CARD_KIT[g.id][0]};--cf:${CARD_KIT[g.id][1]}"><svg viewBox="0 0 48 48">${ICONS[g.ic]}</svg></a>`).join("")}</nav>
+    ${(()=>{ const D=dailyToday(), ok=D.res.filter(Boolean).length, sn=dailyStreakNow(), fl=`<span class="dyfl${sn>=3?" on":""}">${FLAME}${sn}</span>`;
+      if(D.done) return `<a class="dyhome done${ok>=D.order.length?" perf":""}" href="#diario"><span class="dyk"><span>Reto diario · #${dayNum(D.date)}</span>${fl}</span><span class="dymini">${D.order.map((id,k)=>{ const g=GAMES.find(x=>x.id===id); return `<i class="${D.res[k]?"ok":"ko"}"><svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[g.ic]||""}</svg></i>`; }).join("")}<b>${ok>=D.order.length?"¡Formidable!":`${ok}/${D.order.length}`}</b></span><span class="dyc">Vuelve mañana a por otro</span></a>`;
+      return `<a class="dyhome" href="#diario"><span class="dyk"><span>Reto diario · #${dayNum(D.date)}</span>${sn?fl:""}</span><b>${D.r>0?`Continuar · ${D.r+1}/${D.order.length}`:"Juega el reto de hoy"}</b><span class="dyc">5 minijuegos · Demuestra lo que sabes</span></a>`; })()}
+    <button class="mpbtn" id="tomix"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 4.8c1.1 1.6 2.3 2.6 4.3 2.6H21M3 17h3.5c2 0 3.2-1 4.3-2.6M13.2 9.6C14.3 8 15.5 7 17.5 7H21M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5"/></svg><b class="mpt">Partida personalizada</b><span>1 jugador</span><svg class="dn2" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M5 11l5 5 5-5"/></svg></button>
+    <button class="mpbtn" id="tomp"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5M14.5 14.6c.8-.4 1.6-.6 2.5-.6 2.4 0 4.1 1.4 4.6 4"/></svg><b class="mpt">Jugar con amigos</b><span>Online · Local</span><svg class="dn2" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M5 11l5 5 5-5"/></svg></button>
+  </header>
+  ${typeof albHome==="function"?albHome():""}
+  <div class="sec"><h2>Juegos</h2><span>Elige y juega</span></div>
+  <section class="cards">${GAMES.map(card).join("")}</section>
+  <div class="sec" id="mixta"><h2>Partida personalizada</h2><span>1 jugador</span></div>
+  ${mixOn()&&MIX.r<MIX.rounds?`<a class="mp cont" href="#mezcla"><span class="mp-ic">${ARRW}</span><span><b>Continuar partida personalizada</b><small>Ronda ${MIX.r+1}/${MIX.rounds} · ${esc(partyGame(mixCur()).t)}</small></span></a>`:""}
+  <a class="mp" href="#mezcla"><span class="mp-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 4.8c1.1 1.6 2.3 2.6 4.3 2.6H21M3 17h3.5c2 0 3.2-1 4.3-2.6M13.2 9.6C14.3 8 15.5 7 17.5 7H21M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5"/></svg></span><span><b>Personalizada</b><small>Elige juegos y rondas · salen al azar</small></span><svg class="mp-ar" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+  <div class="sec" id="amigos"><h2>Multijugador</h2><span>Online o en local</span></div>
+  ${partyOn()&&PARTY.r<PARTY.rounds?`<a class="mp cont" href="#fiesta-turno"><span class="mp-ic">${ARRW}</span><span><b>Continuar partida</b><small>Ronda ${PARTY.r+1}/${PARTY.rounds} · ${esc(curGame().t)}</small></span></a>`:""}
+  ${ONL?`<a class="mp cont" href="#online-sala"><span class="mp-ic">${ARRW}</span><span><b>Volver a la sala</b><small>Código ${esc(ONL.code)}</small></span></a>`:""}
+  <a class="mp onl" href="#online"><span class="mp-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.8 3.8 5.8 3.8 9s-1.2 6.2-3.8 9c-2.6-2.8-3.8-5.8-3.8-9S9.4 5.8 12 3z"/></svg></span><span><b>Online</b><small>Cada uno en su móvil · sala con código</small></span><svg class="mp-ar" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+  <a class="mp" href="#fiesta"><span class="mp-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5M14.5 14.6c.8-.4 1.6-.6 2.5-.6 2.4 0 4.1 1.4 4.6 4"/></svg></span><span><b>Local</b><small>Un solo móvil · en voz alta, por turnos o en duelo</small></span><svg class="mp-ar" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+  <p class="foot">Datos de Wikipedia y Wikidata, revisados y actualizados cada semana. Cifras oficiales (club + selección absoluta); "?" donde no hay dato fiable. Si ves un dato mal, dímelo y lo corrijo.</p>
+  <div class="kofi-top">${kofiBox()}</div>${adSlot("home")}${siteFoot(false)}`;
+}
+
+/* ajusta un título al ancho disponible, sea cual sea la fuente cargada */
+function fitAll(){
+  document.querySelectorAll(".logo").forEach(l=>{ const h=l.querySelector("h1"); if(h) l.style.setProperty("--fs", getComputedStyle(h).fontSize); });
+  document.querySelectorAll(".fit").forEach(el=>{
+    const inner=el.querySelector(".fit-in")||el; el.style.fontSize="";
+    const base=parseFloat(getComputedStyle(el).fontSize), w=el.clientWidth; if(!w) return;
+    const sw=inner.scrollWidth; if(!sw) return;
+    let size = el.classList.contains("fill") ? Math.min(base*1.6, base*w/sw*0.9) : (sw>w ? base*w/sw*0.92 : base);
+    inner.style.whiteSpace="";
+    if(!el.classList.contains("fill") && size<22){ size=22; inner.style.whiteSpace="normal"; }
+    el.style.fontSize=Math.max(18,Math.floor(size))+"px";
+    if(!el.classList.contains("fill")){ for(let k=0;k<4 && inner.scrollWidth>el.clientWidth+1;k++){ const cur=parseFloat(el.style.fontSize); if(cur<=22){ inner.style.whiteSpace="normal"; el.style.fontSize="22px"; break; } el.style.fontSize=Math.max(22,Math.floor(cur*el.clientWidth/inner.scrollWidth*0.97))+"px"; } }
+  });
+  document.querySelectorAll(".logo").forEach(l=>{ const h=l.querySelector("h1"); if(h) l.style.setProperty("--fs", h.style.fontSize||getComputedStyle(h).fontSize); });
+}
+if(window.ResizeObserver){ const fitObs = new ResizeObserver(()=>fitAll()); fitObs.observe(document.body); } else window.addEventListener("resize", fitAll);
+const fitMut = new MutationObserver(()=>requestAnimationFrame(fitAll)); fitMut.observe(app,{childList:true});
+setTimeout(fitAll,400); setTimeout(fitAll,1500);
+if(document.fonts){ document.fonts.ready.then(fitAll); document.fonts.addEventListener&&document.fonts.addEventListener("loadingdone", fitAll); }
+
+/* ---------- 1 y 2: dos clubes ---------- */
+const partyNoLimit = id => typeof PARTY!=="undefined" && partyOn() && PARTY.playing && PARTY.order[PARTY.r]===id;
+/* ---------- Sin repetidos: en la misma partida no se repite pregunta hasta agotar (se reinicia al volver al menú) ---------- */
+const NOREP = {}; let NOREP_OFF = false;
+const repSig = s => { if(!s) return null;
+  if(s.m) return "m:"+s.m[0]; if(s.cs) return "c:"+s.cs.slice().sort().join("|"); if(s.S&&s.S.t) return "s:"+s.S.t; if(s.T&&s.T.t) return "t:"+s.T.t;
+  if(s.c&&s.c.label) return "l:"+s.c.label+"|"+s.odd; if(s.target!=null) return "n:"+s.target; if(s.a!=null&&s.b!=null) return "ab:"+[s.a,s.b].sort().join("|");
+  if(s.pi!=null) return "p:"+s.pi; if(s.ti!=null) return "p:"+s.ti; if(s.cols&&s.rows) return "g:"+JSON.stringify([s.cols.map(c=>c.key),s.rows.map(r=>r.key)]); return null; };
+function uniq(gen){
+  if(NOREP_OFF) return gen();
+  const k=location.hash.slice(1)||"_", seen=(NOREP[k]=NOREP[k]||new Set()); let s;
+  for(let t=0;t<60;t++){ s=gen(); const g=repSig(s); if(g==null) return s; if(!seen.has(g)){ seen.add(g); return s; } }
+  seen.clear(); const g=repSig(s); if(g) seen.add(g); return s;
+}
+const deckIdx = (key, n) => { if(NOREP_OFF) return Math.floor(Math.random()*n); let d=NOREP["deck:"+key]; if(!d||d.n!==n||!d.left.length) d=NOREP["deck:"+key]={n, left:shuffle([...Array(n).keys()])}; return d.left.pop(); };
+/* clubes conocidos: los retos de clubes salen casi siempre de aquí */
+const CLUB_T1 = new Set("rma fcb atm mun mci che ars liv tot juv mil int rom nap bay bvb psg".split(" "));
+const CLUB_T2 = new Set("sev val vil bet ath rso eve new avl whu lei laz fio ata b04 rbl s04 wob oly om mon lil aja psv ben por scp gal fen boc riv cel esp dep mal".split(" "));
+const clubPop = k => CLUB_T1.has(k) ? 2 : CLUB_T2.has(k) ? 1 : 0;
+/* combinación aceptable: casi siempre todos conocidos y al menos uno grande */
+const clubsOk = cs => { const r=Math.random(); const t=cs.map(clubPop); return r<.9 ? t.every(x=>x>=1)&&t.some(x=>x===2) : t.some(x=>x===2); };
+function pairGame(mode){
+  const id = mode; let st; const n = mode==="conexion3"?3:2;
+  const lim = () => partyNoLimit(id) ? 999 : 3;
+  const gen = () => {
+    for(let t=0;t<4000;t++){
+      const pi = FAM.length&&t<3000 ? FAM[Math.floor(Math.random()*FAM.length)] : Math.floor(Math.random()*P.length), p=P[pi];
+      const pop = p.c.filter(k=>clubPop(k)>0);
+      if(pop.length<n && t<3000) continue;
+      if(p.c.length<n) continue;
+      const cs = shuffle(t<3000?pop:p.c).slice(0,n);
+      if(t<3000 && !clubsOk(cs)) continue;
+      const all = [...byClub[cs[0]]].filter(i=>cs.every(k=>byClub[k].has(i)));
+      const ans = mode==="compatriota" ? all.filter(i=>i!==pi && P[i].nat===p.nat) : all;
+      const allX = [...byClubX[cs[0]]].filter(i=>cs.every(k=>byClubX[k].has(i)));
+      const ansX = mode==="compatriota" ? allX.filter(i=>i!==pi && P[i].nat===p.nat) : allX;
+      if(mode==="compatriota" ? ans.length>=(t<3000?2:1) : ans.length>=(n===3?1:2)) return {pi, cs, a:cs[0], b:cs[1], ans:new Set(ansX), tries:[], done:false};
+    }
+  };
+  const render = () => {
+    const p = P[st.pi];
+    app.innerHTML = top(mode==="compatriota"?"Compatriota":"Conexión", streakPill(id)) +
+      `${mode!=="compatriota"&&!partyNoLimit(id)&&!(typeof ONL!=="undefined"&&ONL&&ONL.playing)?`<div class="seg modeseg" style="margin-top:10px">${[2,3].map(k=>`<button class="${k===n?"on":""}" data-n="${k}">${k} equipos</button>`).join("")}</div>`:""}
+      <p class="rule">${mode==="compatriota"?"Di un jugador de la <b>misma nacionalidad</b> que haya jugado en estos dos clubes.":`Di un jugador que haya jugado en estos ${n===3?"tres":"dos"} clubes.`} ${lim()>3?"Sin límite de intentos.":"Tres intentos."}</p>
+      <div class="board">${mode==="compatriota"?`<div class="player">${photo(p)}${pn(p)}${st.done?`<div class="nat">${natTxt(p.nat)}</div>`:""}</div>`:""}
+      <div class="clubs${n===3?" c3":""}">${st.cs.map(clubChip).join('<span class="amp">+</span>')}</div></div>
+      <div id="res"></div><div id="srch"></div>${triesList(st.tries,true,3,st.done)}
+      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn surr" id="give">✕ Me rindo</button>`}</div>`;
+    bindBack();
+    if(st.done){
+      const others=[...st.ans].filter(i=>!st.tries.some(t=>t.i===i)).map(i=>P[i].n);
+      document.getElementById("res").innerHTML = resBox(st.win, st.win?"¡Golazo!":"Fallado", st.win?"":(others.length?`Valía, por ejemplo, <b>${esc(others[Math.floor(Math.random()*others.length)])}</b>.`:""));
+    } else playerSearch(document.getElementById("srch"), pick, new Set(st.tries.map(t=>t.i)), mode==="compatriota");
+    on("next",()=>{ st=uniq(gen); render(); });
+    on("give",()=>{ st.done=true; st.win=false; bumpStreak(id,false); render(); });
+    app.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{ location.hash = b.dataset.n==="3"?"conexion3":"conexion"; });
+    GAME = {id, timeout(){ if(st.done) return; st.tries.push({i:-1, ok:false}); if(st.tries.length>=lim()){ st.done=true; st.win=false; bumpStreak(id,false); } render(); }};
+  };
+  const pick = i => {
+    const q=P[i], p=P[st.pi]; const ok = st.ans.has(i); let why="¡Correcto!";
+    if(!ok){
+      const miss=st.cs.filter(k=>!inC(q,k)).map(clubN);
+      if(mode==="compatriota" && i===st.pi) why="Es el mismo jugador";
+      else if(miss.length) why="No ha jugado en "+miss.join(" ni en ");
+      else why="Ha jugado en ambos, pero no es de su misma nacionalidad";
+    }
+    st.tries.push({i,ok,why});
+    if(ok){ st.done=true; st.win=true; bumpStreak(id,true); }
+    else if(st.tries.length>=lim()){ st.done=true; st.win=false; bumpStreak(id,false); }
+    render();
+  };
+  st=uniq(gen); render();
+}
+
+/* ---------- trayectorias: utilidades ---------- */
+const trClub = c => c.startsWith("sel:") ? "la selección de "+((D.nats[c.slice(4)]||{}).n||c.slice(4)) : D.clubs[c] ? clubN(c) : c;
+const trYears = s => s[1]===s[2] ? String(s[1]) : `${s[1]}–${s[2]==null?"hoy":s[2]}`;
+const TRP = () => P.map((p,i)=>i).filter(i=>P[i].tr&&P[i].tr.length);
+const overlap = (x,y) => { const xe=x[2]==null?2026:x[2], ye=y[2]==null?2026:y[2]; const lo=Math.max(x[1],y[1]), hi=Math.min(xe,ye); return lo<hi || (lo===hi && (x[1]===xe || y[1]===ye)); };
+/* selección: misma nacionalidad y etapas internacionales que se solapen (aprox.: de los 20 a los 33 años o hasta que se retiró) */
+const lastYr = p => (p.fa||p.tr.some(s=>s[2]==null)) ? 2026 : Math.max(...p.tr.map(s=>s[2]));
+const selWin = p => [p.b+20, Math.min(p.b+33, lastYr(p))];
+const selMates = (p,q) => { if(p.nat!==q.nat) return false; const a=selWin(p), b=selWin(q); return Math.min(a[1],b[1]) - Math.max(a[0],b[0]) >= 2; };
+const teamMates = (i,j) => { if(i===j) return null; for(const a of P[i].tr) for(const b of P[j].tr) if(a[0]===b[0] && overlap(a,b)) return a[0]; if(selMates(P[i],P[j])) return "sel:"+P[i].nat; return null; };
+const trSearch = (el, onPick, used) => makeSearch(el, TRP().map(i=>({v:String(i),k:P[i]._k,label:P[i].n,side:flagOf(P[i])})).filter(x=>!(used&&used.has(+x.v))), v=>onPick(+v), "Escribe un jugador…");
+
+/* ---------- Trayectoria: adivina el jugador por su carrera ---------- */
+/* ¿lo conoce la gente? Con visitas en Wikipedia (pv): los que jugaron hasta 2016 o después con 55+, los anteriores con 70+. Sin pv, la fama antigua. */
+const lastYear = p => Math.max(...(p.tr||[]).map(t=>t[2]??2026), 0) || ((p.b||1990)+33);
+const FAM_SI = new Set(["Frédéric Kanouté","Jean-Pierre Papin"]), FAM_NO = new Set(["Nikola Kalinić","Vedad Ibišević","Jonathan dos Santos","Bruno Martins Indi"]); /* ajustes a mano de D */
+const famoso = i => { const p=P[i]; if(FAM_SI.has(p.n)) return true; if(FAM_NO.has(p.n)) return false; if(p.pv!=null) return p.pv >= (lastYear(p)>=2016 ? 55 : 70); return (p.f||0) >= ((p.b||2000)<1985 ? 58 : 40); };
+function trayectoria(){
+  const id="trayectoria"; let st;
+  const lim = () => partyNoLimit(id) ? 999 : 3;
+  const gen = () => { const pool=TRP().filter(i=>P[i].tr.length>=3 && famoso(i)); /* conocidos: nada de carreras «por media Europa» de nicho */ const pi=rnd(pool); return {pi, shown:new Set(), tries:[], done:false}; };
+  const render = () => {
+    const p=P[st.pi], fails=st.tries.filter(t=>!t.ok).length;
+    app.innerHTML = top("Trayectoria", streakPill(id)) + `
+      <p class="rule">Estos son sus clubes, en orden. ¿Quién es? ${lim()>3?"Sin límite de fallos.":"<b>3 fallos</b> como mucho."} Cada fallo descubre los años de un club.</p>
+      <div class="board"><ol class="trl">${p.tr.map((s,j)=>`<li class="${st.shown.has(j)||st.done?"y":""}${st.last===j?" new":""}"><span class="tn">${j+1}</span><b>${esc(trClub(s[0]))}</b><span class="ty">${st.shown.has(j)||st.done?trYears(s):"····"}</span></li>`).join("")}</ol>
+      ${st.done?`<div class="trans">${esc(p.n)}</div>`:""}</div>
+      <div id="res"></div><div id="srch"></div>${triesList(st.tries,false,0,st.done)}
+      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn surr" id="give">✕ Me rindo</button>`}</div>`;
+    bindBack();
+    if(st.done) document.getElementById("res").innerHTML = resBox(st.win, st.win?"¡Lo tienes!":"Era "+esc(p.n), st.win?`Con ${fails} fallo${fails===1?"":"s"}.`:"");
+    else playerSearch(document.getElementById("srch"), pick, new Set(st.tries.map(t=>t.i)));
+    on("next",()=>{ st=uniq(gen); render(); });
+    on("give",()=>{ st.done=true; st.win=false; bumpStreak(id,false); render(); });
+    GAME = {id, timeout(){ if(st.done) return; st.tries.push({i:-1, ok:false}); fail(); render(); }};
+  };
+  const fail = () => {
+    const hid=P[st.pi].tr.map((s,j)=>j).filter(j=>!st.shown.has(j));
+    if(hid.length){ const j=rnd(hid); st.shown.add(j); st.last=j; }
+    if(st.tries.filter(t=>!t.ok).length>=lim()){ st.done=true; st.win=false; bumpStreak(id,false); }
+  };
+  const pick = i => {
+    const ok = i===st.pi; st.tries.push({i, ok}); st.last=null;
+    if(ok){ st.done=true; st.win=true; bumpStreak(id,true); } else fail();
+    render();
+  };
+  st=uniq(gen); render();
+}
+
+/* ---------- Compañeros: di uno que haya jugado con los dos ---------- */
+/* los dos que se enseñan tienen que ser conocidos; si son de hace décadas, todavía más */
+const clubsOf = i => new Set([...(P[i].c||[]), ...(P[i].cx||[]), ...((P[i].tr||[]).map(t=>t[0]))]);
+const sameClub = (a,b) => { const A=clubsOf(a); for(const k of clubsOf(b)) if(A.has(k)) return true; return false; };
+const dlyYear = () => { const S=typeof dailyOnFor==="function"&&dailyOnFor(location.hash.slice(1))?curSess():null; return Number((S?S.date:madridDate()).slice(0,4)); };
+const dlyLegacy15 = () => typeof dailyOnFor==="function" && dailyOnFor(location.hash.slice(1)) && curSess().date==="2026-12-15"; /* el reto de ese día ya se jugó con la regla anterior */
+const recentBig = (a,b) => { const Y=dlyYear(); for(const x of P[a].tr||[]) for(const y of P[b].tr||[]) if(x[0]===y[0] && CLUB_T1.has(x[0]) && (x[2]??Y)>=Y-3 && (y[2]??Y)>=Y-3) return true; return false; };
+const matesFam = i => (P[i].f||0) >= ((P[i].b||2000) < 1985 ? 65 : 58);
+function companeros(){
+  const id="companeros"; let st;
+  const lim = () => partyNoLimit(id) ? 999 : 3;
+  const gen = () => {
+    const pool=TRP();
+    for(let t=0;t<3000;t++){
+      const c=rnd(pool), mates=pool.filter(j=>matesFam(j)&&teamMates(c,j)); if(mates.length<2) continue;
+      const [a,b]=shuffle(mates); if(teamMates(a,b)) continue; if(dlyLegacy15() ? sameClub(a,b) : recentBig(a,b)) continue; /* los dos en el mismo grande hace poco: demasiado fácil */ if(P[a].nat===P[b].nat && Math.random()<.75) continue;
+      const ans=pool.filter(j=>j!==a&&j!==b&&teamMates(j,a)&&teamMates(j,b));
+      if(ans.length) return {a, b, ans:new Set(ans), tries:[], done:false};
+    }
+  };
+  const card = i => `<div class="mate">${photo(P[i])}<div class="mn">${esc(P[i].n)}</div><div class="nat">${natTxt(P[i].nat)}</div></div>`;
+  const render = () => {
+    app.innerHTML = top("Compañeros", streakPill(id)) + `
+      <p class="rule">Di un jugador que haya coincidido con <b>los dos</b> en algún club o en su selección (a la vez, no en épocas distintas). ${lim()>3?"Sin límite de intentos.":"Tres intentos."}</p>
+      <div class="board"><div class="mates">${card(st.a)}<span class="amp">+</span>${card(st.b)}</div></div>
+      <div id="res"></div><div id="srch"></div>${triesList(st.tries,true,0,st.done)}
+      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn surr" id="give">✕ Me rindo</button>`}</div>`;
+    bindBack();
+    if(st.done){ const o=[...st.ans].filter(i=>!st.tries.some(t=>t.i===i)); const x=o.length?o[Math.floor(Math.random()*o.length)]:null;
+      document.getElementById("res").innerHTML = resBox(st.win, st.win?"¡Golazo!":"Fallado", st.win?"":(x!=null?`Valía, por ejemplo, <b>${esc(P[x].n)}</b> (con ${esc(P[st.a].n.split(" ").slice(-1)[0])} en ${esc(trClub(teamMates(x,st.a)))} y con ${esc(P[st.b].n.split(" ").slice(-1)[0])} en ${esc(trClub(teamMates(x,st.b)))}).`:"")); }
+    else trSearch(document.getElementById("srch"), pick, new Set([st.a, st.b, ...st.tries.map(t=>t.i)]));
+    on("next",()=>{ st=uniq(gen); render(); });
+    on("give",()=>{ st.done=true; st.win=false; bumpStreak(id,false); render(); });
+    GAME = {id, timeout(){ if(st.done) return; st.tries.push({i:-1, ok:false}); if(st.tries.length>=lim()){ st.done=true; st.win=false; bumpStreak(id,false); } render(); }};
+  };
+  const pick = i => {
+    const ma=teamMates(i,st.a), mb=teamMates(i,st.b), ok=!!(ma&&mb);
+    const why = ok ? `Con ${P[st.a].n.split(" ").slice(-1)[0]} en ${trClub(ma)} y con ${P[st.b].n.split(" ").slice(-1)[0]} en ${trClub(mb)}` : (!ma&&!mb ? "No coincidió con ninguno" : `No coincidió con ${P[!ma?st.a:st.b].n}`);
+    st.tries.push({i, ok, why});
+    if(ok){ st.done=true; st.win=true; bumpStreak(id,true); }
+    else if(st.tries.length>=lim()){ st.done=true; st.win=false; bumpStreak(id,false); }
+    render();
+  };
+  st=uniq(gen); render();
+}
+
+/* ---------- ¿Quién da más? ---------- */
+const QDM_S = window.FFUT_QDM || 30;
+const DEMO_EN = {ESP:"Spanish",ARG:"Argentine",BRA:"Brazilian",FRA:"French",ITA:"Italian",GER:"German",ENG:"English",POR:"Portuguese",NED:"Dutch",BEL:"Belgian",URU:"Uruguayan",CRO:"Croatian",COL:"Colombian",MEX:"Mexican",SEN:"Senegalese",CIV:"Ivorian",CMR:"Cameroonian",NGA:"Nigerian",GHA:"Ghanaian",MAR:"Moroccan",ALG:"Algerian",EGY:"Egyptian",CHI:"Chilean",SWE:"Swedish",DEN:"Danish",NOR:"Norwegian",POL:"Polish",SRB:"Serbian",SUI:"Swiss",AUT:"Austrian",TUR:"Turkish",USA:"American",JPN:"Japanese",KOR:"South Korean",WAL:"Welsh",SCO:"Scottish",CZE:"Czech",UKR:"Ukrainian",RUS:"Russian",ECU:"Ecuadorian"};
+const DEMO = {ESP:"españoles",ARG:"argentinos",BRA:"brasileños",FRA:"franceses",ITA:"italianos",GER:"alemanes",ENG:"ingleses",POR:"portugueses",NED:"neerlandeses",BEL:"belgas",URU:"uruguayos",CRO:"croatas",COL:"colombianos",MEX:"mexicanos",SEN:"senegaleses",CIV:"marfileños",CMR:"cameruneses",NGA:"nigerianos",GHA:"ghaneses",MAR:"marroquíes",ALG:"argelinos",EGY:"egipcios",CHI:"chilenos",SWE:"suecos",DEN:"daneses",NOR:"noruegos",POL:"polacos",SRB:"serbios",SUI:"suizos",AUT:"austriacos",TUR:"turcos",USA:"estadounidenses",JPN:"japoneses",KOR:"surcoreanos",WAL:"galeses",SCO:"escoceses",CZE:"checos",UKR:"ucranianos",RUS:"rusos",ECU:"ecuatorianos"};
+if(LANG==="en") for(const k in DEMO) DEMO[k]=(DEMO_EN[k]||DEMO[k])+" players";
+const NAT_EX = {URS:["Unión Soviética",""],TCH:["Checoslovaquia",""],GRE:["Grecia","🇬🇷"],PAR:["Paraguay","🇵🇾"],PER:["Perú","🇵🇪"],BOL:["Bolivia","🇧🇴"],ZAM:["Zambia","🇿🇲"],TUN:["Túnez","🇹🇳"],SUD:["Sudán","🇸🇩"],ETH:["Etiopía","🇪🇹"],CGO:["Congo","🇨🇬"],RSA:["Sudáfrica","🇿🇦"],IRL:["Irlanda","🇮🇪"],NIR:["Irlanda del Norte",""],ISL:["Islandia","🇮🇸"],ROU:["Rumanía","🇷🇴"],QAT:["Catar","🇶🇦"],KSA:["Arabia Saudí","🇸🇦"],IRN:["Irán","🇮🇷"],AUS:["Australia","🇦🇺"],PAN:["Panamá","🇵🇦"],JAM:["Jamaica","🇯🇲"],VEN:["Venezuela","🇻🇪"],CHN:["China","🇨🇳"],FIN:["Finlandia","🇫🇮"],ISR:["Israel","🇮🇱"],IRQ:["Irak","🇮🇶"],HON:["Honduras","🇭🇳"],MLI:["Malí","🇲🇱"],BFA:["Burkina Faso","🇧🇫"]};
+const QX_CLUBS = ["Steaua Bucarest","Estrella Roja","Pro Vercelli"];
+const BALLON = ["Stanley Matthews","Alfredo Di Stéfano","Raymond Kopa","Luis Suárez Miramontes","Omar Sívori","Josef Masopust","Lev Yashin","Denis Law","Eusébio","Bobby Charlton","Flórián Albert","George Best","Gianni Rivera","Gerd Müller","Johan Cruyff","Franz Beckenbauer","Oleg Blokhin","Allan Simonsen","Kevin Keegan","Karl-Heinz Rummenigge","Paolo Rossi","Michel Platini","Igor Belanov","Ruud Gullit","Marco van Basten","Jean-Pierre Papin","Roberto Baggio","Hristo Stoichkov","George Weah","Matthias Sammer","Ronaldo Nazário","Zinedine Zidane","Rivaldo","Luís Figo","Michael Owen","Pavel Nedvěd","Andriy Shevchenko","Ronaldinho","Fabio Cannavaro","Kaká","Cristiano Ronaldo","Lionel Messi","Luka Modrić","Karim Benzema","Rodri","Ousmane Dembélé","Harry Kane"];
+const QL = {
+  wc:{t:"Selecciones campeonas del Mundo", ty:"n", l:["BRA","GER","ITA","ARG","FRA","URU","ENG","ESP"]},
+  euro:{t:"Selecciones campeonas de la Eurocopa", ty:"n", l:["GER","ESP","ITA","FRA","URS","TCH","NED","DEN","GRE","POR"]},
+  ca:{t:"Selecciones campeonas de la Copa América", ty:"n", l:["URU","ARG","BRA","PAR","PER","COL","CHI","BOL"]},
+  afr:{t:"Selecciones campeonas de la Copa África", ty:"n", l:["EGY","CMR","GHA","NGA","CIV","ALG","SEN","COD","ZAM","TUN","MAR","SUD","ETH","CGO","RSA"]},
+  fin:{t:"Selecciones que han jugado una final del Mundial", ty:"n", l:["BRA","GER","ITA","ARG","FRA","URU","ENG","ESP","NED","HUN","TCH","SWE","CRO"]},
+  big:{t:"Selecciones campeonas del Mundial, la Euro o la Copa América", ty:"n", l:["BRA","GER","ITA","ARG","FRA","URU","ENG","ESP","URS","TCH","NED","DEN","GRE","POR","PAR","PER","COL","CHI","BOL"]},
+  ucl:{t:"Clubes campeones de Europa (Copa de Europa / Champions)", ty:"c", l:["rma","mil","bay","liv","fcb","aja","int","mun","juv","ben","che","nfo","por","clt","ham","Steaua Bucarest","om","bvb","fey","avl","psv","Estrella Roja","mci","psg"]},
+  liga:{t:"Clubes que han ganado LaLiga", ty:"c", l:["rma","fcb","atm","ath","val","rso","sev","dep","bet"]},
+  prem:{t:"Clubes que han ganado la Premier League", ty:"c", l:["mun","bla","ars","che","mci","lei","liv"]},
+  bdo:{t:"Jugadores que han ganado el Balón de Oro", ty:"p", l:BALLON}
+};
+const qn = s => norm(s);
+/* nacionalidad de los futbolistas que solo aparecen en listas (no tienen ficha completa en la base) */
+const XNAT = {"Stanley Matthews":"ENG","Alfredo Di Stéfano":"ARG","Raymond Kopa":"FRA","Luis Suárez Miramontes":"ESP","Omar Sívori":"ARG","Josef Masopust":"CZE","Lev Yashin":"RUS","Denis Law":"SCO","Bobby Charlton":"ENG","Flórián Albert":"HUN","George Best":"NIR","Gianni Rivera":"ITA","Franz Beckenbauer":"GER","Oleg Blokhin":"UKR","Allan Simonsen":"DEN","Kevin Keegan":"ENG","Karl-Heinz Rummenigge":"GER","Igor Belanov":"UKR","Matthias Sammer":"GER","Josef Bican":"AUT","Ferenc Puskás":"HUN","Ali Daei":"IRN","Sunil Chhetri":"IND","Mokhtar Dahari":"MAS","Ali Mabkhout":"UAE","Santillana":"ESP","César Rodríguez":"ESP","László Kubala":"ESP","Josep Samitier":"ESP","Telmo Zarra":"ESP","Silvio Piola":"ITA","Gunnar Nordahl":"SWE","Giuseppe Meazza":"ITA","José Altafini":"BRA","Klaus Fischer":"GER","Jupp Heynckes":"GER","Manfred Burgsmüller":"GER","Paco Gento":"ESP","Víctor Valdés":"ESP","Joan Capdevila":"ESP","Carlos Marchena":"ESP","Alphonse Areola":"FRA","Presnel Kimpembe":"FRA","Benjamin Mendy":"FRA","Djibril Sidibé":"FRA","Adil Rami":"FRA","Steven Nzonzi":"FRA","Thomas Lemar":"FRA","Franco Armani":"ARG","Gerónimo Rulli":"ARG","Nahuel Molina":"ARG","Gonzalo Montiel":"ARG","Germán Pezzella":"ARG","Nicolás Tagliafico":"ARG","Marcos Acuña":"ARG","Juan Foyth":"ARG","Leandro Paredes":"ARG","Guido Rodríguez":"ARG","Thiago Almada":"ARG","Roman Weidenfeller":"GER","Ron-Robert Zieler":"GER","Benedikt Höwedes":"GER","Erik Durm":"GER","Matthias Ginter":"GER","Kevin Großkreutz":"GER","Shkodran Mustafi":"GER","Christoph Kramer":"GER","Julian Draxler":"GER","André Schürrle":"GER","Marcos":"BRA","Dida":"BRA","Rogério Ceni":"BRA","Roque Júnior":"BRA","Edmílson":"BRA","Belletti":"BRA","Anderson Polga":"BRA","Júnior":"BRA","Gilberto Silva":"BRA","Kléberson":"BRA","Juninho Paulista":"BRA","Vampeta":"BRA","Ricardinho":"BRA","Denílson":"BRA","Edílson":"BRA","Luizão":"BRA","Angelo Peruzzi":"ITA","Marco Amelia":"ITA","Gianluca Zambrotta":"ITA","Fabio Grosso":"ITA","Massimo Oddo":"ITA","Andrea Barzagli":"ITA","Cristian Zaccardo":"ITA","Simone Perrotta":"ITA","Simone Barone":"ITA","Vincenzo Iaquinta":"ITA","Asier Villalibre":"ESP","Garrincha":"BRA","Claudio Caniggia":"ARG"};
+const xFlag = n => { const c=XNAT[n], o=c&&D.nats[c]; return o&&o.f?`<span class="flag">${o.f}</span>`:""; };
+const FEM = new Set(["fio","juv","laz","rom","sam","rso","ata"]);
+const clubDe = k => (FEM.has(k)?"la ":"el ")+clubN(k);
+let QU = null;  // universos de búsqueda por tipo (se construyen al cargar)
+const qdmUniverse = () => {
+  if(QU) return QU;
+  const pl = P.map((p,i)=>({v:"p:"+i, k:p._k, label:p.n, side:flagOf(p)}));
+  const have = new Set(P.flatMap(p=>p._k));
+  [...new Set([...BALLON, ...T5_PEOPLE, ...CH_PEOPLE, ...MOTE_PEOPLE])].forEach(n=>{ if(!have.has(qn(n))) { have.add(qn(n)); pl.push({v:"x:"+n, k:[qn(n)], label:n, side:xFlag(n)}); } });
+  const nats = {}; Object.entries(D.nats).forEach(([c,o])=>nats[c]=[o.n,o.f]); Object.entries(NAT_EX).forEach(([c,o])=>{ if(!nats[c]) nats[c]=o; });
+  const na = Object.entries(nats).map(([c,o])=>({v:"n:"+c, k:[qn(o[0]), c.toLowerCase()], label:o[0], side:o[1]?`<span class="flag">${o[1]}</span>`:""}));
+  const lits = new Set(QX_CLUBS); P.forEach(p=>(p.tr||[]).forEach(s=>{ if(!D.clubs[s[0]]) lits.add(s[0]); }));
+  const cl = [...CK.map(k=>({v:"c:"+k, k:[qn(clubN(k)),...(CLUB_AL[k]||[]).map(qn)], label:clubN(k), side:esc(ligaN(D.clubs[k].l))})), ...[...lits].map(n=>({v:"c:"+n, k:[qn(n)], label:n, side:""}))];
+  return QU = {p:pl, n:na, c:cl};
+};
+const qLabel = v => { const U=qdmUniverse(); for(const t of ["p","n","c"]){ const x=U[v[0]]&&U[v[0]].find(e=>e.v===v); if(x) return x.label; } return v.slice(2); };
+/* tema determinista a partir de un rng (online: misma semilla => mismo tema en todos) */
+function qdmTopic(rng){
+  const pick = a => a[Math.floor(rng()*a.length)];
+  const U = qdmUniverse();
+  const fromList = id => { const L=QL[id]; const set=new Set(L.l.map(x=>L.ty==="p"?qn(x):x));
+    const ok = L.ty==="p" ? v => { if(v.startsWith("x:")) return set.has(qn(v.slice(2))); const p=P[+v.slice(2)]; return !!p && p._k.some(k=>set.has(k)); } : v => set.has(v.slice(2));
+    return {t:L.t, ty:L.ty, ok, ans:U[L.ty].filter(e=>ok(e.v)).map(e=>e.v), full:true}; };
+  const pT = (t, f) => { const ok=v=>{ if(!v.startsWith("p:")) return false; const p=P[+v.slice(2)]; return !!p&&f(p); }; return {t, ty:"p", ok, ans:U.p.filter(e=>ok(e.v)).map(e=>e.v), full:false}; };
+  const big = CK.filter(k=>byClub[k] && byClub[k].size>=12).sort();
+  const gens = [
+    [3, ()=>{ for(let n=0;n<60;n++){ const k=wpick(big, c=>POP_C.has(c)?4:.4, rng), cnt={}; byClub[k].forEach(i=>{ const c=P[i].nat; if(DEMO[c]) cnt[c]=(cnt[c]||0)+1; }); const ns=Object.keys(cnt).sort().filter(c=>cnt[c]>=4); if(!ns.length) continue; const c=pick(ns);
+        const T=pT(`${DEMO[c][0].toUpperCase()+DEMO[c].slice(1)} que hayan jugado en ${clubDe(k)}`, p=>p.nat===c&&inC(p,k)); return T; } }],
+    [3, ()=>{ for(let n=0;n<80;n++){ const a=wpick(big, c=>POP_C.has(c)?4:.4, rng), b=wpick(big, c=>POP_C.has(c)?4:.4, rng); if(a===b) continue; const both=[...byClub[a]].filter(i=>byClub[b].has(i)); if(both.length<4) continue;
+        return pT(`Jugadores que hayan jugado en ${clubDe(a)} y en ${clubDe(b)}`, p=>inC(p,a)&&inC(p,b)); } }],
+    [2, ()=>{ const ls=["ESP","ENG","ITA","GER","FRA"]; for(let n=0;n<60;n++){ const l=pick(ls), cnt={}; P.forEach(p=>{ if(DEMO[p.nat]&&p.nat!==l&&p.c.some(c=>D.clubs[c].l===l)) cnt[p.nat]=(cnt[p.nat]||0)+1; }); const ns=Object.keys(cnt).sort().filter(c=>cnt[c]>=6); if(!ns.length) continue; const c=pick(ns);
+        return pT(`${DEMO[c][0].toUpperCase()+DEMO[c].slice(1)} que hayan jugado en la ${ligaN(l)}`, p=>p.nat===c&&p.c.concat(p.cx||[]).some(x=>D.clubs[x]&&D.clubs[x].l===l)); } }],
+    [1, ()=>{ const g=pick([400,500]); return pT(`Jugadores con ${g} goles o más en su carrera`, p=>p.g>=g); }],
+    [1, ()=>pT("Jugadores con 40 goles o más con su selección", p=>(p.nt||0)>=40)],
+    [1, ()=>pT("Jugadores con 40 goles o más en Champions", p=>(p.ucl||0)>=40)],
+    [2, ()=>{ const ps=P.map((p,i)=>i).filter(i=>P[i].tr&&new Set(P[i].tr.map(s=>s[0])).size>=6); const i=pick(ps), set=new Set(P[i].tr.map(s=>s[0]).concat(P[i].cx||[]));
+        const ok=v=>v.startsWith("c:")&&set.has(v.slice(2)); return {t:`Clubes en los que ha jugado ${P[i].n}`, ty:"c", ok, ans:U.c.filter(e=>ok(e.v)).map(e=>e.v), full:true}; }],
+    [1, ()=>fromList("wc")],[1, ()=>fromList("euro")],[1, ()=>fromList("ca")],[1, ()=>fromList("afr")],[1, ()=>fromList("fin")],[1, ()=>fromList("big")],
+    [1, ()=>fromList("ucl")],[1, ()=>fromList("liga")],[1, ()=>fromList("prem")],[2, ()=>fromList("bdo")]
+  ];
+  const tot=gens.reduce((s,g)=>s+g[0],0);
+  for(let n=0;n<40;n++){ let x=rng()*tot, g=gens[0]; for(const G of gens){ if((x-=G[0])<0){ g=G; break; } } const T=g[1](); if(T&&T.ans.length>=4) return T; }
+  return fromList("wc");
+}
+const qdmSearch = (el, T, onPick, used, ph) => makeSearch(el, qdmUniverse()[T.ty].filter(e=>!(used&&used.has(e.v))), onPick, ph || (T.ty==="p"?"Escribe un jugador…":T.ty==="n"?"Escribe una selección…":"Escribe un club…"));
+const qdmClock = (el, end, onEnd, total=QDM_S) => { clearInterval(window.QDMT); const tick=()=>{ const raw=end-Date.now(), left=Math.max(0,Math.min(total*1000, raw)); const e=document.getElementById(el); if(!e){ clearInterval(window.QDMT); return; } e.querySelector("b").textContent=Math.ceil(left/1000); e.querySelector("i").style.width=(left/(total*10))+"%"; e.classList.toggle("hurry", left<10000); if(raw<=0){ clearInterval(window.QDMT); onEnd&&onEnd(); } }; tick(); window.QDMT=setInterval(tick,200); };
+const qdmTopicBox = T => `<div class="board qtop"><p class="qk">El tema</p><h2 class="qt">${esc(T.t)}</h2></div>`;
+const qdmFound = (list, n) => `<div class="qfound"><p class="qc"><b>${list.length}</b>${n?` / ${n}`:""}</p><ul class="qf">${list.map(v=>`<li>${esc(qLabel(v))}</li>`).join("")}</ul></div>`;
+const QCLK = id => `<div class="qclk" id="${id}"><b>${QDM_S}</b><span><i></i></span></div>`;
+
+function qdm(){
+  const local = partyOn() && PARTY.playing && PARTY.order[PARTY.r]==="qdm";
+  return local ? qdmLocal() : qdmSolo();
+}
+function qdmSolo(){
+  const id="qdm"; let st;
+  const gen = () => { const T=qdmTopic(Math.random); return {T, n:Math.min(5,T.ans.length), phase:"pick", found:[], miss:null}; };
+  const render = () => {
+    const T=st.T, max=T.ans.length;
+    app.innerHTML = top("¿Quién da más?", streakPill(id)) + qdmTopicBox(T) + (st.phase==="pick" ? `
+      <p class="rule">¿Cuántos eres capaz de decir en <b>${QDM_S} segundos</b>?</p>
+      <div class="qbid"><button class="btn ghost" id="mn">−</button><b id="qn">${st.n}</b><button class="btn ghost" id="pl">+</button></div>
+      <div class="row" style="margin-top:14px"><button class="btn" id="go">Empezar</button><button class="btn ghost" id="skip">Otro tema</button></div>` : `
+      ${st.phase==="go"?QCLK("qclk"):""}
+      <p class="rule">Objetivo: <b>${st.n}</b>${T.full?"":". Solo cuentan los que estén en nuestra base."}</p>
+      <div id="res"></div>${st.phase==="go"?`<div id="srch"></div>${st.miss?`<p class="qmiss">✕ ${esc(st.miss)} no cuenta</p>`:""}<div class="row" style="margin-top:12px"><button class="btn surr" id="give">✕ Me rindo</button></div>`:""}${qdmFound(st.found, st.n)}
+      ${st.phase==="done"?`<div class="row" style="margin-top:14px"><button class="btn" id="next">Siguiente</button></div>`:""}`);
+    bindBack();
+    on("mn",()=>{ st.n=Math.max(1,st.n-1); document.getElementById("qn").textContent=st.n; });
+    on("pl",()=>{ st.n=Math.min(max,st.n+1); document.getElementById("qn").textContent=st.n; });
+    on("skip",()=>{ st=uniq(gen); render(); });
+    on("go",()=>{ st.phase="go"; st.end=Date.now()+QDM_S*1000; render(); });
+    on("next",()=>{ st=uniq(gen); render(); });
+    on("give",()=>finish(false));
+    if(st.phase==="go"){ qdmClock("qclk", st.end, ()=>finish(false)); const q=qdmSearch(document.getElementById("srch"), T, pick, new Set(st.found)); q.focus({preventScroll:true}); }
+    if(st.phase==="done"){ const rest=T.ans.filter(v=>!st.found.includes(v)); document.getElementById("res").innerHTML=resBox(st.win, st.win?"¡Conseguido!":"No llegaste", st.win?"":(rest.length?`Valían, por ejemplo: ${rest.slice(0,40).sort(()=>Math.random()-.5).slice(0,5).map(v=>esc(qLabel(v))).join(", ")}.`:"")); }
+  };
+  const finish = win => { if(st.phase!=="go") return; clearInterval(window.QDMT); st.phase="done"; st.win=win; bumpStreak(id,win); render(); };
+  const pick = v => { if(st.T.ok(v)){ st.found.push(v); st.miss=null; if(st.found.length>=st.n) return finish(true); } else st.miss=qLabel(v); render(); };
+  GAME = {id, timeout(){}};
+  st=uniq(gen); render();
+}
+function qdmLocal(){
+  const T=qdmTopic(Math.random), pls=PARTY.players, first=Math.floor(Math.random()*pls.length);
+  const st={phase:"bid", who:first, n:"", checked:[]};
+  const render = () => {
+    app.innerHTML = top("¿Quién da más?", `Ronda <em>${PARTY.r+1}</em>/${PARTY.rounds}`) + qdmTopicBox(T) + (st.phase==="bid" ? `
+      <div class="qstart">¿Cuántos haces, <b>${esc(pls[first].n)}</b>?</div>
+      <p class="rule">Empieza <b>${esc(pls[first].n)}</b> diciendo cuántos sabría decir en ${QDM_S} s y seguís en orden. A quien le toca, sube la puja o le dice <b>«¡Mientes!»</b> al anterior, que tendrá que demostrarlo</p>
+      <h3 class="ph">¿Quién tiene que demostrarlo?</h3><div class="gpick qwho">${pls.map((p,i)=>`<button data-w="${i}" class="${st.who===i?"on":""}">${esc(p.n)}</button>`).join("")}</div>
+      <h3 class="ph">¿Cuántos?</h3><input class="qnum" id="qn" type="number" inputmode="numeric" min="1" max="99" placeholder="0" value="${esc(st.n)}">
+      <div class="row" style="margin-top:14px"><button class="btn" id="go" ${+st.n>0?"":"disabled"}>Empezar</button><button class="btn surr" id="qend2">Terminar ronda</button></div>` : `
+      <p class="rule">${esc(pls[(st.who+1)%pls.length].n)} le ha dicho «¡Mientes!». <b>${esc(pls[st.who].n)}</b> tiene que decir <b>${st.n}</b>${st.phase==="go"?` en ${QDM_S} segundos`:""}. Contadlo en alto; aquí podéis comprobar los dudosos.</p>
+      ${st.phase==="go"?QCLK("qclk"):`<div class="qend">⏱ Tiempo</div>`}
+      <div id="srch"></div>${T.full?"":`<p class="cap">Si no aparece, no está en nuestra base: decidid vosotros.</p>`}
+      <ul class="tries qchk">${st.checked.slice().reverse().map(c=>`<li class="${c.ok?"ok":""}">${esc(qLabel(c.v))} <small>${c.ok?"Cuenta":"No cuenta"}</small></li>`).join("")}</ul>
+      ${st.phase==="go"?`<div class="row" style="margin-top:14px"><button class="btn qya" id="qya">¡YA!</button><button class="btn surr" id="qend2">Terminar ronda</button></div>`:""}
+      ${st.phase==="end"?`<div class="qask"><b>¿Lo ha conseguido ${esc(pls[st.who].n)}?</b><small>${st.n} en ${QDM_S} s · podéis seguir comprobando arriba</small><div class="row"><button class="btn" id="qy">Sí</button><button class="btn liar" id="qno">No</button></div></div>`:""}`);
+    bindBack();
+    app.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{ st.who=+b.dataset.w; app.querySelectorAll("[data-w]").forEach(x=>x.classList.toggle("on", x===b)); });
+    const qi=document.getElementById("qn"); if(qi) qi.oninput=()=>{ st.n=qi.value.replace(/\D/g,"").slice(0,2); document.getElementById("go").disabled=!(+st.n>0); };
+    on("go",()=>{ st.n=+st.n; st.phase="go"; st.end=Date.now()+QDM_S*1000; render(); });
+    if(st.phase!=="bid") qdmSearch(document.getElementById("srch"), T, v=>{ st.checked.push({v, ok:T.ok(v)}); render(); }, null, "Fact Checker");
+    if(st.phase==="go") qdmClock("qclk", st.end, ()=>{ st.phase="end"; render(); });
+    on("qya",()=>{ clearInterval(window.QDMT); st.phase="end"; render(); });
+    if(st.phase==="end"){ on("qy",()=>ask(true)); on("qno",()=>ask(false)); }
+    on("qend2",()=>askEnd(()=>{ clearInterval(window.QDMT); st.phase="over"; PARTY.playing=false; award([]); const last=PARTY.r===PARTY.rounds-1;
+      showSheet("bad", `<span class="sh-ic">✕</span><div class="sh-tx"><b>Nadie puntúa</b><small>Ronda terminada</small></div><button class="btn" id="shgo">${last?"Ver clasificación":"Siguiente ronda"}</button>`); document.getElementById("shgo").onclick=nextRound; armNext(); }));
+  };
+  const ask = yes => {
+    const p=pls[st.who], last=PARTY.r===PARTY.rounds-1, nxt=last?"Ver clasificación":"Siguiente ronda";
+    const done = (w, txt) => { PARTY.playing=false; award(w); showSheet(w.length?"ok":"bad", `<span class="sh-ic">${w.length?"✓":"✕"}</span><div class="sh-tx"><b>${txt}</b></div><button class="btn" id="shgo">${nxt}</button>`); document.getElementById("shgo").onclick=nextRound; armNext(); };
+    if(st.phase==="over") return; st.phase="over";
+    if(yes) done([st.who], `Punto para ${esc(p.n)}`); else { const c=(st.who+1)%pls.length; done([c], `Punto para ${esc(pls[c].n)}`); }
+  };
+  GAME={id:"qdm", timeout(){}};
+  render();
+}
+
+/* ---------- Top 5 ---------- */
+// valores aproximados; solo importan para ordenar y para los empates del 5º puesto
+const T5_ROT_FROM = "2026-12-11";
+/* temas ya usados en el diario antes de la rotación, del que salió hace más tiempo al más reciente */
+const T5_SEEN = ["jugadores con más champions ganadas","selecciones con más mundiales","máximos goleadores de la historia del real madrid","máximos goleadores de la historia de laliga","máximos goleadores de la champions","selecciones con más eurocopas","clubes con más champions / copas de europa","clubes con más ligas italianas (scudettos)","máximos goleadores de la historia","clubes con más ligas inglesas"];
+let T5Q = null;
+const t5Queue = () => { if(T5Q) return T5Q; const low=t=>t.t.toLowerCase();
+  const fresh=T5.filter(t=>!T5_SEEN.includes(low(t))); let h=20261211;
+  for(let j=fresh.length-1;j>0;j--){ h=(h*1103515245+12345)>>>0; const x=h%(j+1); [fresh[j],fresh[x]]=[fresh[x],fresh[j]]; }
+  /* el tema del primer día de la rotación (11/12/2026) se queda fijo aunque se añadan temas */
+  const fi=fresh.findIndex(t=>low(t)==="máximos goleadores con su selección"); if(fi>0) fresh.unshift(fresh.splice(fi,1)[0]);
+  return T5Q = fresh.concat(T5_SEEN.map(s=>T5.find(t=>low(t)===s)).filter(Boolean)); };
+const T5 = [
+  {t:"Máximos goleadores de la historia", ty:"p", l:[["Cristiano Ronaldo",988],["Lionel Messi",930],["Josef Bican",805],["Romário",772],["Pelé",767],["Ferenc Puskás",746],["Gerd Müller",735]]},
+  {t:"Máximos goleadores de la Champions", ty:"p", l:[["Cristiano Ronaldo",140],["Lionel Messi",129],["Robert Lewandowski",109],["Karim Benzema",90],["Kylian Mbappé",76],["Raúl González",71],["Ruud van Nistelrooy",56]]},
+  {t:"Jugadores con más Balones de Oro", ty:"p", l:[["Lionel Messi",8],["Cristiano Ronaldo",5],["Michel Platini",3],["Johan Cruyff",3],["Marco van Basten",3],["Alfredo Di Stéfano",2],["Franz Beckenbauer",2],["Kevin Keegan",2],["Karl-Heinz Rummenigge",2],["Ronaldo Nazário",2]]},
+  {t:"Máximos goleadores con su selección", ty:"p", l:[["Cristiano Ronaldo",146],["Lionel Messi",126],["Ali Daei",108],["Sunil Chhetri",95],["Mokhtar Dahari",89],["Ali Mabkhout",85]]},
+  {t:"Máximos goleadores de la historia del Real Madrid", ty:"p", l:[["Cristiano Ronaldo",450],["Karim Benzema",354],["Raúl González",323],["Alfredo Di Stéfano",308],["Santillana",290],["Ferenc Puskás",242]]},
+  {t:"Máximos goleadores de la historia del Barça", ty:"p", l:[["Lionel Messi",672],["César Rodríguez",232],["Luis Suárez",198],["László Kubala",194],["Josep Samitier",184],["Rivaldo",130]]},
+  {t:"Máximos goleadores de la historia de LaLiga", ty:"p", l:[["Lionel Messi",474],["Cristiano Ronaldo",311],["Telmo Zarra",251],["Karim Benzema",238],["Hugo Sánchez",234],["Raúl González",228]]},
+  {t:"Máximos goleadores de la historia de la Serie A", ty:"p", l:[["Silvio Piola",274],["Francesco Totti",250],["Gunnar Nordahl",225],["Giuseppe Meazza",216],["José Altafini",216],["Antonio Di Natale",209]]},
+  {t:"Máximos goleadores de la historia de la Bundesliga", ty:"p", l:[["Gerd Müller",365],["Robert Lewandowski",312],["Klaus Fischer",268],["Jupp Heynckes",220],["Manfred Burgsmüller",213]]},
+  {t:"Jugadores con más Champions ganadas", ty:"p", l:[["Paco Gento",6],["Luka Modrić",6],["Toni Kroos",6],["Dani Carvajal",6],["Nacho Fernández",6],["Paolo Maldini",5],["Cristiano Ronaldo",5]]},
+  {t:"Clubes con más Champions / Copas de Europa", ty:"c", l:[["rma",15],["mil",7],["bay",6],["liv",6],["fcb",5],["aja",4],["int",3],["mun",3]]},
+  {t:"Clubes con más Europa League / Copas de la UEFA", ty:"c", l:[["sev",7],["int",3],["liv",3],["juv",3],["atm",3],["tot",3],["por",2],["che",2]]},
+  {t:"Clubes con más Ligas españolas", ty:"c", l:[["rma",36],["fcb",29],["atm",11],["ath",8],["val",6],["rso",2]]},
+  {t:"Clubes con más Ligas inglesas", ty:"c", l:[["mun",20],["liv",20],["ars",14],["mci",10],["eve",9],["avl",7]]},
+  {t:"Clubes con más Ligas italianas (Scudettos)", ty:"c", l:[["juv",36],["int",21],["mil",19],["gen",9],["tor",7],["bol",7],["Pro Vercelli",7],["nap",4]]},
+  {t:"Clubes con más títulos de campeón de Alemania", ty:"c", l:[["bay",35],["Núremberg",9],["bvb",8],["s04",7],["ham",6],["bmg",5]]},
+  {t:"Selecciones con más Mundiales", ty:"n", l:[["BRA",5],["GER",4],["ITA",4],["ARG",3],["FRA",2],["URU",2],["ESP",2],["ENG",1]]},
+  {t:"Selecciones con más Eurocopas", ty:"n", l:[["ESP",4],["GER",3],["ITA",2],["FRA",2],["URS",1],["TCH",1],["NED",1],["DEN",1],["GRE",1],["POR",1]]},
+  {t:"Selecciones con más Copas América", ty:"n", l:[["ARG",16],["URU",15],["BRA",9],["PAR",2],["CHI",2],["PER",2],["COL",1],["BOL",1]]},
+  {t:"Máximos goleadores de los Mundiales", ty:"p", l:[["Kylian Mbappé",22],["Lionel Messi",21],["Miroslav Klose",16],["Ronaldo Nazário",15],["Gerd Müller",14],["Harry Kane",14],["Just Fontaine",13]]},
+  {t:"Máximos goleadores de la Eurocopa", ty:"p", l:[["Cristiano Ronaldo",14],["Michel Platini",9],["Antoine Griezmann",7],["Alan Shearer",7],["Harry Kane",7]]},
+  {t:"Máximos goleadores de la historia de la Premier League", ty:"p", l:[["Alan Shearer",260],["Harry Kane",213],["Wayne Rooney",208],["Mohamed Salah",193],["Andy Cole",187],["Sergio Agüero",184]]},
+  {t:"Máximos goleadores de la historia del Liverpool", ty:"p", l:[["Ian Rush",346],["Roger Hunt",285],["Mohamed Salah",257],["Gordon Hodgson",241],["Billy Liddell",228]]},
+  {t:"Máximos goleadores de la historia del Manchester United", ty:"p", l:[["Wayne Rooney",253],["Bobby Charlton",249],["Denis Law",237],["Jack Rowley",211],["George Best",179],["Dennis Viollet",179]]},
+  {t:"Máximos goleadores de la historia del Arsenal", ty:"p", l:[["Thierry Henry",228],["Ian Wright",185],["Cliff Bastin",178],["John Radford",149],["Ted Drake",139],["Jimmy Brain",139]]},
+  {t:"Máximos goleadores de la historia de la Juventus", ty:"p", l:[["Alessandro Del Piero",290],["Giampiero Boniperti",182],["David Trezeguet",171],["Omar Sívori",167],["Felice Borel",157]]},
+  {t:"Máximos goleadores de la historia del Milan", ty:"p", l:[["Gunnar Nordahl",221],["Andriy Shevchenko",175],["Gianni Rivera",164],["José Altafini",161],["Filippo Inzaghi",126],["Marco van Basten",125]]},
+  {t:"Máximos goleadores de la historia del PSG", ty:"p", l:[["Kylian Mbappé",256],["Edinson Cavani",200],["Zlatan Ibrahimović",156],["Neymar",118],["Pauleta",109]]},
+  {t:"Entrenadores con más Champions", ty:"p", l:[["Carlo Ancelotti",5],["Pep Guardiola",3],["Zinedine Zidane",3],["Bob Paisley",3],["Luis Enrique",3]]},
+  {t:"Clubes con más Copas del Rey", ty:"c", l:[["fcb",32],["ath",24],["rma",20],["atm",10],["val",8],["zar",6],["sev",5]]},
+  {t:"Clubes con más Ligas francesas", ty:"c", l:[["psg",14],["sai",10],["om",9],["nan",8],["mon",8],["oly",7]]},
+  {t:"Clubes con más Ligas portuguesas", ty:"c", l:[["ben",38],["por",31],["scp",21],["Belenenses",1],["Boavista",1]]},
+  {t:"Clubes con más Ligas neerlandesas", ty:"c", l:[["aja",36],["psv",27],["fey",16],["HVV",10],["Sparta Rotterdam",6]]},
+  {t:"Clubes con más Copas Libertadores", ty:"c", l:[["Independiente",7],["boc",6],["Peñarol",5],["riv",4],["Estudiantes",4],["fla",4],["pal_br",4]]},
+  {t:"Clubes con más Supercopas de Europa", ty:"c", l:[["rma",6],["fcb",5],["mil",5],["liv",4],["atm",3]]},
+  {t:"Selecciones con más Copas Asiáticas", ty:"n", l:[["JPN",4],["KSA",3],["IRN",3],["QAT",2],["KOR",2]]},
+  {t:"Selecciones con más Copas África", ty:"n", l:[["EGY",7],["CMR",5],["GHA",4],["NGA",3],["CIV",3],["ALG",2],["COD",2],["MAR",2]]}
+];
+const T5_PEOPLE = [...new Set(T5.filter(x=>x.ty==="p").flatMap(x=>x.l.map(y=>y[0])))];
+/* tema listo para jugar: ok(v) dice si v está en el top (con empates) y a qué fila de la lista corresponde */
+function t5Topic(T){
+  const U=qdmUniverse(), L=T.l.slice().sort((a,b)=>b[1]-a[1]), cut=L[Math.min(4,L.length-1)][1];
+  const top=L.filter(x=>x[1]>=cut);
+  const keyOf = v => { if(T.ty!=="p") return v.slice(2); if(v.startsWith("x:")) return qn(v.slice(2)); const p=P[+v.slice(2)]; return p?p._k:[]; };
+  const idx = v => { const k=keyOf(v); return top.findIndex(x=>T.ty==="p" ? (Array.isArray(k)?k.includes(qn(x[0])):k===qn(x[0])) : x[0]===k); };
+  return {t:T.t, ty:T.ty, L, top, idx, label:x=>T.ty==="p"?x[0]:qLabel((T.ty==="n"?"n:":"c:")+x[0])};
+}
+/* coloca un acierto en su puesto (los empatados comparten los puestos libres de su grupo) */
+const t5Place = (S, slots, j) => { const v=S.top[j][1]; for(let k=0;k<5;k++){ if(slots[k]==null && S.L[k] && S.L[k][1]===v) return k; } return -1; };
+function top5(){
+  const id="top5", local=partyOn()&&PARTY.playing&&PARTY.order[PARTY.r]===id;
+  const onl=typeof ONL!=="undefined"&&ONL&&ONL.kind==="t5"&&(ONL.playing||!ONL.over);
+  let st;
+  const dly = !local && !onl && typeof dailyOnFor==="function" && dailyOnFor(id);
+  /* reto diario: los temas rotan sin repetirse; primero los que aún no han salido nunca y después
+     los ya vistos, del más antiguo al más reciente. Solo avanza los días en que hay Top 5. */
+  const t5Pick = () => { const ss=dly&&curSess(), ds=ss&&ss.date;
+    if(!ds || ds<T5_ROT_FROM) return T5[Math.floor(Math.random()*T5.length)];
+    let k=0; for(let d=T5_ROT_FROM; d<ds; d=dayShift(d,1)) if(makeDay(d).order.includes("top5")) k++;
+    const q=t5Queue(); return q[k%q.length]; };
+  const gen = () => { const S=t5Topic(t5Pick()); return {S, slots:Array(5).fill(null), tries:[], fails:0, done:false, tally:{}, ask:null, buzz:null, lock:[]}; };
+  const lim = () => local ? 999 : 3;
+  const filled = () => st.slots.filter(x=>x!=null).length;
+  const prog = () => { if(onl && typeof onlSendProg==="function") onlSendProg({filled:filled(), left:Math.max(0,3-st.fails), done:!!st.done}); };
+  const render = () => {
+    const S=st.S, pls=local?PARTY.players:null;
+    const rows=[0,1,2,3,4].map(k=>{ const j=st.slots[k];
+      if(j!=null) return `<li class="ok"><span class="tn">${k+1}</span><b>${esc(S.label(S.top[j]))}</b>${local&&st.who&&st.who[k]!=null?`<small>${esc(pls[st.who[k]].n)}</small>`:""}</li>`;
+      if(st.done){ const v=S.L[k]&&S.L[k][1]; const opts=S.top.map((x,jj)=>jj).filter(jj=>S.top[jj][1]===v && !st.slots.includes(jj)); return `<li class="rv"><span class="tn">${k+1}</span><b>${opts.map(jj=>esc(S.label(S.top[jj]))).join(" / ")}</b></li>`; }
+      return `<li><span class="tn">${k+1}</span><b>····</b></li>`; }).join("");
+    app.innerHTML = top("Top 5", local?`Ronda <em>${PARTY.r+1}</em>/${PARTY.rounds}`:streakPill(id)) + `
+      <div class="board qtop"><p class="qk">Top 5</p><h2 class="qt">${esc(S.t)}</h2></div>
+      <p class="rule">${local?"Pulsa tu nombre antes que nadie y escribe tu respuesta. Si fallas, no puedes volver a pulsar hasta que fallen los demás; si aciertas, sigues pudiendo pulsar. Gana quien más acierte.":`Di los 5. ${lim()>3?"":"<b>3 fallos</b> como mucho. "}Si hay empate en el 5º puesto, vale cualquiera de ellos.`}</p>
+      <ol class="trl t5l">${rows}</ol>
+      <div id="res"></div>
+      ${st.ask!=null?`<div class="qask"><b>¿Quién ha dicho ${esc(S.label(S.top[st.ask.j]))}?</b><div class="who">${pls.map((p,i)=>`<button data-w="${i}">${esc(p.n)}</button>`).join("")}</div></div>`:""}
+      ${local&&!st.done&&st.buzz==null?`<div class="t5bz">${pls.map((p,i)=>`<button data-bz="${i}" ${st.lock.includes(i)?"disabled":""}>${esc(p.n)}</button>`).join("")}</div>`:""}
+      ${local&&!st.done&&st.buzz!=null?`<div class="qstart">Responde <b>${esc(pls[st.buzz].n)}</b></div>`:""}
+      ${!st.done&&st.ask==null&&(!local||st.buzz!=null)?`<div id="srch"></div>`:""}
+      ${local&&!st.done&&st.buzz!=null?`<div class="row" style="margin-top:10px"><button class="btn liar" id="bzno">No lo sé · Fallo</button></div>`:""}${st.miss?`<p class="qmiss">✕ ${esc(st.miss)}</p>`:""}
+      ${!local&&!st.done?`<p class="cap">Fallos: ${st.fails}/3</p>`:""}
+      ${local&&Object.keys(st.tally).length?`<ol class="mini-rank">${pls.map((p,i)=>`<li><span>${esc(p.n)}</span><b>${st.tally[i]||0}</b></li>`).join("")}</ol>`:""}
+      <div class="row" style="margin-top:14px">${st.done?(local||onl?"":`<button class="btn" id="next">Siguiente</button>`):`<button class="btn surr" id="give">${local?"Terminar ronda":"Me rindo"}</button>`}</div>`;
+    bindBack();
+    if(st.done&&!local) document.getElementById("res").innerHTML=resBox(st.win, st.win?"¡Top 5 completo!":`${filled()} de 5`, "");
+    if(!st.done&&st.ask==null&&(!local||st.buzz!=null)){ const used=new Set(); const q=qdmSearch(document.getElementById("srch"), {ty:S.ty}, pick, used); if(local) q.focus({preventScroll:true}); }
+    app.querySelectorAll("[data-bz]").forEach(b=>b.onclick=()=>{ const i=+b.dataset.bz; if(st.lock.includes(i)) return; st.buzz=i; st.miss=null; render(); });
+    on("bzno",()=>bzFail(null));
+    app.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{ const w=+b.dataset.w; st.tally[w]=(st.tally[w]||0)+1; st.who=st.who||{}; st.who[st.ask.k]=w; st.ask=null; if(filled()>=5) return finish(true); render(); });
+    on("next",()=>{ st=uniq(gen); render(); });
+    on("give",()=>finish(false));
+    GAME={id, timeout(){ if(st.done) return; st.fails++; st.miss="Se acabó el tiempo"; if(st.fails>=lim()) return finish(false); prog(); render(); }};
+  };
+  const finish = win => {
+    if(st.done) return; st.done=true; st.win=win||filled()>=5; st.ask=null; prog(); if(!local) bumpStreak(id, st.win); render();
+    if(local){ const pls=PARTY.players, mx=Math.max(0,...Object.values(st.tally)); const w=mx>0?Object.keys(st.tally).map(Number).filter(i=>st.tally[i]===mx):[];
+      PARTY.playing=false; award(w); const last=PARTY.r===PARTY.rounds-1;
+      showSheet(w.length?"ok":"bad", `<span class="sh-ic">${w.length?"✓":"✕"}</span><div class="sh-tx"><b>${w.length?`Punto para ${w.map(i=>esc(pls[i].n)).join(" y ")}`:"Nadie puntúa"}</b><small>${filled()} de 5 entre todos</small></div><button class="btn" id="shgo">${last?"Ver clasificación":"Siguiente ronda"}</button>`);
+      document.getElementById("shgo").onclick=nextRound; armNext(); return; }
+  };
+  const bzFail = msg => { const i=st.buzz; st.buzz=null; st.miss=msg?`${PARTY.players[i].n}: ${msg}`:`${PARTY.players[i].n} falla`; if(!st.lock.includes(i)) st.lock.push(i); if(st.lock.length>=PARTY.players.length) st.lock=[]; render(); };
+  const pick = v => {
+    const S=st.S, j=S.idx(v), lab=qLabel(v);
+    if(local){ if(st.buzz==null) return; const i=st.buzz;
+      if(j>=0 && st.slots.includes(j)) return bzFail(`${lab} ya estaba`);
+      const k = j>=0 ? t5Place(S, st.slots, j) : -1;
+      if(k<0) return bzFail(j>=0?`${lab} está empatado y ese puesto ya está`:`${lab} no está en el top 5`);
+      st.slots[k]=j; st.tally[i]=(st.tally[i]||0)+1; st.who=st.who||{}; st.who[k]=i; st.buzz=null; st.miss=null;
+      if(filled()>=5) return finish(true); return render(); }
+    if(j>=0 && st.slots.includes(j)){ st.miss=`${lab} ya está`; return render(); }
+    const k = j>=0 ? t5Place(S, st.slots, j) : -1;
+    if(j>=0 && k<0){ st.miss=`${lab} está empatado, pero ese puesto ya lo tienes`; return render(); }
+    if(k>=0){ st.slots[k]=j; st.miss=null; st.tries.push({v, ok:true}); if(local){ st.ask={j,k}; return render(); } prog(); if(filled()>=5) return finish(true); return render(); }
+    st.tries.push({v, ok:false}); st.fails++; st.miss=`${lab} no está en el top 5`;
+    if(st.fails>=lim()) return finish(false); prog(); render();
+  };
+  st=uniq(gen); render();
+}
+/* ---------- juegos por turnos: Ping Pong, Letra y Mina (motor común) ---------- */
+const CH = {pingpong:{t:"Ping Pong", sec:30}, letra:{t:"Letra", sec:20, min:3}, mina:{t:"Mina", sec:30}};
+const CH_SEC = k => (window.FFUT_CH || CH[k].sec);
+const CH_SQ = [["rma",2017,""],["rma",2014,"La Décima"],["rma",2002,"Galácticos"],["fcb",2009,"del triplete"],["fcb",2011,""],["fcb",2015,"de la MSN"],["ars",2004,"los Invencibles"],["mun",1999,"del triplete"],["mun",2008,""],["mil",2007,""],["mil",2003,""],["int",2010,"del triplete"],["bay",2013,"del triplete"],["bay",2020,"del sextete"],["liv",2019,""],["liv",2005,"de Estambul"],["mci",2023,"del triplete"],["che",2012,""],["che",2005,"de Mourinho"],["juv",2015,""],["juv",1996,""],["atm",2014,""],["psg",2020,""],["bvb",2013,""],["val",2004,""],["por",2004,"de Mourinho"],["aja",1995,""],["lei",2016,"del milagro"],["nap",2023,""],["sev",2006,""],["dep",2000,"del Superdepor"],["rma",2024,""],["psg",2025,""],["lev",2024,"invicto"]];
+const CH_ST = {
+  esp2010:{t:"España campeona del Mundo 2010", l:["Iker Casillas","Víctor Valdés","Pepe Reina","Sergio Ramos","Gerard Piqué","Carles Puyol","Joan Capdevila","Álvaro Arbeloa","Raúl Albiol","Carlos Marchena","Sergio Busquets","Xabi Alonso","Xavi Hernández","Andrés Iniesta","Cesc Fàbregas","David Silva","Javi Martínez","Jesús Navas","Pedro Rodríguez","Juan Mata","David Villa","Fernando Torres","Fernando Llorente"]},
+  fra2018:{t:"Francia campeona del Mundo 2018", l:["Hugo Lloris","Steve Mandanda","Alphonse Areola","Benjamin Pavard","Raphaël Varane","Samuel Umtiti","Lucas Hernández","Presnel Kimpembe","Benjamin Mendy","Djibril Sidibé","Adil Rami","N'Golo Kanté","Paul Pogba","Blaise Matuidi","Corentin Tolisso","Steven Nzonzi","Thomas Lemar","Antoine Griezmann","Kylian Mbappé","Olivier Giroud","Ousmane Dembélé","Nabil Fekir","Florian Thauvin"]},
+  arg2022:{t:"Argentina campeona del Mundo 2022", l:["Emiliano Martínez","Franco Armani","Gerónimo Rulli","Nahuel Molina","Gonzalo Montiel","Nicolás Otamendi","Cristian Romero","Lisandro Martínez","Germán Pezzella","Nicolás Tagliafico","Marcos Acuña","Juan Foyth","Rodrigo De Paul","Enzo Fernández","Alexis Mac Allister","Leandro Paredes","Guido Rodríguez","Exequiel Palacios","Alejandro Gómez","Ángel Di María","Lionel Messi","Julián Álvarez","Lautaro Martínez","Ángel Correa","Thiago Almada","Paulo Dybala"]},
+  ger2014:{t:"Alemania campeona del Mundo 2014", l:["Manuel Neuer","Roman Weidenfeller","Ron-Robert Zieler","Philipp Lahm","Jérôme Boateng","Mats Hummels","Per Mertesacker","Benedikt Höwedes","Erik Durm","Matthias Ginter","Kevin Großkreutz","Shkodran Mustafi","Bastian Schweinsteiger","Sami Khedira","Toni Kroos","Christoph Kramer","Mesut Özil","Mario Götze","Julian Draxler","André Schürrle","Lukas Podolski","Thomas Müller","Miroslav Klose"]},
+  bra2002:{t:"Brasil campeona del Mundo 2002", l:["Marcos","Dida","Rogério Ceni","Cafu","Lúcio","Roque Júnior","Edmílson","Roberto Carlos","Belletti","Anderson Polga","Júnior","Gilberto Silva","Kléberson","Juninho Paulista","Vampeta","Ricardinho","Denílson","Ronaldinho","Rivaldo","Ronaldo Nazário","Edílson","Luizão","Kaká"]},
+  ita2006:{t:"Italia campeona del Mundo 2006", l:["Gianluigi Buffon","Angelo Peruzzi","Marco Amelia","Fabio Cannavaro","Alessandro Nesta","Marco Materazzi","Gianluca Zambrotta","Fabio Grosso","Massimo Oddo","Andrea Barzagli","Cristian Zaccardo","Andrea Pirlo","Gennaro Gattuso","Daniele De Rossi","Simone Perrotta","Mauro Camoranesi","Simone Barone","Francesco Totti","Alessandro Del Piero","Luca Toni","Alberto Gilardino","Vincenzo Iaquinta","Filippo Inzaghi"]},
+  bdo:{t:"Ganadores del Balón de Oro", l:BALLON}
+};
+const CH_PEOPLE = [...new Set(Object.values(CH_ST).flatMap(x=>x.l))];
+const chSeason = y => `${y-1}-${String(y).slice(2)}`;
+const chInSeason = (p, c, y) => (p.tr||[]).some(s=>s[0]===c && (s[1]===s[2] ? (s[1]===y||s[1]===y-1) : (s[1]<=y-1 && (s[2]==null||s[2]>=y))));
+const chInitials = label => label.split(/[\s-]+/).filter(Boolean).map(w=>qn(w)[0]).filter(Boolean);
+/* descripción serializable del tema -> tema jugable */
+function chTopic(d){
+  const U=qdmUniverse().p, P_ = v => v.startsWith("p:") ? P[+v.slice(2)] : null;
+  let t, ok;
+  if(d.k==="sq"){ const s=CH_SQ.find(x=>x[0]===d.c&&x[1]===d.y)||[d.c,d.y,""]; t=`${clubN(d.c)} ${chSeason(d.y)}${s[2]?` (${s[2]})`:""}`; ok=v=>{ const p=P_(v); return !!p && chInSeason(p,d.c,d.y); }; }
+  else if(d.k==="st"){ const L=CH_ST[d.id], set=new Set(L.l.map(qn)); t=L.t; ok=v=>{ if(v.startsWith("x:")) return set.has(qn(v.slice(2))); const p=P_(v); return !!p && p._k.some(k=>set.has(k)); }; }
+  else if(d.k==="let"){ t=`Jugadores que empiecen por la ${d.l}`; const l=d.l.toLowerCase(); ok=v=>{ const p=P_(v); return !!p && chInitials(p.n).includes(l); }; }
+  else if(d.k==="nat"){ t=`Jugadores de ${(D.nats[d.n]||{}).n||d.n}`; ok=v=>{ const p=P_(v); return !!p && p.nat===d.n; }; }
+  else if(d.k==="club"){ t=`Jugadores que hayan pasado por ${clubDe(d.c)}`; ok=v=>{ const p=P_(v); return !!p && inC(p,d.c); }; }
+  else if(d.k==="ql"){ /* listas cerradas: campeones de Europa, del Mundial, de la Euro… (equipos o selecciones) */
+    const L=QL[d.id], set=new Set(L.l), UU=qdmUniverse()[L.ty]; const okq=v=>set.has(v.slice(2));
+    return {t:L.t, ty:L.ty, ok:okq, ans:UU.filter(e=>okq(e.v)).map(e=>e.v), mines:new Set(), nm:0, hint:""}; }
+  else if(d.k==="qd"){ /* temas de «¿Quién da más?», reproducibles con su semilla */
+    const T=qdmTopic(mulberry(d.s)); return {...T, mines:new Set(), nm:0, hint:""}; }
+  const pool = d.k==="let" ? U.filter(e=>e.v.startsWith("p:")) : U;
+  return {t, ty:"p", ok, ans:pool.filter(e=>ok(e.v)).map(e=>e.v), mines:new Set(d.mines||[]), nm:(d.mines||[]).length, hint:d.hint||""};
+}
+const POP_C = new Set(["rma","fcb","atm","mun","mci","liv","ars","che","tot","bay","bvb","juv","int","mil","psg","rom","nap","ben","por","aja","sev","val","new","lev"]);
+const POP_N = new Set(["ESP","ARG","BRA","FRA","ITA","GER","ENG","POR","NED","BEL","URU","CRO"]);
+const wpick = (arr, w, rng) => { const ws=arr.map(w), tot=ws.reduce((a,b)=>a+b,0); let x=rng()*tot; for(let i=0;i<arr.length;i++){ if((x-=ws[i])<0) return arr[i]; } return arr[arr.length-1]; };
+const CH_LET = () => "ABCDEFGHIJKLMNOPRSTVWZ".split("").filter(l=>chTopic({k:"let",l}).ans.length>=15);
+function chDesc(kind, rng){
+  const pick=a=>a[Math.floor(rng()*a.length)];
+  if(kind==="letra") return {k:"let", l:pick(CH_LET())};
+  if(kind==="pingpong"){
+    const sq=CH_SQ.filter(s=>chTopic({k:"sq",c:s[0],y:s[1]}).ans.length>=8).map(s=>({k:"sq",c:s[0],y:s[1]})), st=Object.keys(CH_ST).map(id=>({k:"st",id}));
+    const ql=["wc","euro","ca","afr","fin","big","ucl","liga","prem"].map(id=>({k:"ql",id}));
+    const x=rng();
+    if(x<.35) return pick(sq);            /* plantillas históricas */
+    if(x<.55) return pick(st);            /* campeones del Mundo y Balón de Oro */
+    if(x<.75) return pick(ql);            /* campeones: clubes y selecciones */
+    for(let n=0;n<20;n++){ const d={k:"qd", s:Math.floor(rng()*1e9)}; if(chTopic(d).ans.length>=8) return d; }  /* temas variados: nacionalidad en un club, dos clubes, goleadores… */
+    return pick(sq);
+  }
+  // mina: tema sencillo + minas ocultas
+  const opts=[...CH_LET().map(l=>({k:"let",l})), ...Object.keys(D.nats).filter(n=>P.filter(p=>p.nat===n).length>=12).map(n=>({k:"nat",n})), ...CK.filter(c=>byClub[c]&&byClub[c].size>=14).map(c=>({k:"club",c}))];
+  const d=wpick(opts, o=>o.k==="let"?1.2:o.k==="nat"?(POP_N.has(o.n)?3:.35):(POP_C.has(o.c)?2.5:.25), rng), T=chTopic(d), k=Math.max(2, Math.round(T.ans.length*(0.18+rng()*0.04))), sh=T.ans.slice(); /* ~20 % del tema son minas */
+  for(let j=sh.length-1;j>0;j--){ const x=Math.floor(rng()*(j+1)); [sh[j],sh[x]]=[sh[x],sh[j]]; }
+  d.mines=sh.slice(0,Math.min(k, Math.max(1,sh.length-3)));
+  /* pista sobre las minas: un rasgo que comparten algunas (nunca el propio tema) */
+  const mp=d.mines.map(v=>P[+v.slice(2)]).filter(Boolean), cands=[];
+  const add=(f,txt)=>{ const n=mp.filter(f).length; if(n>=1 && n<mp.length) cands.push({n,txt}); else if(n===mp.length&&n>=2) cands.push({n,txt,all:1}); };
+  if(d.k!=="nat") new Set(mp.map(p=>p.nat)).forEach(n=>add(p=>p.nat===n, c=>`${c===1?"Una mina es":c+" minas son"} de ${D.nats[n].n}`));
+  new Set(mp.flatMap(p=>p.c)).forEach(c=>{ if(d.k==="club"&&c===d.c) return; add(p=>p.c.includes(c), n=>`${n===1?"Una mina jugó":n+" minas jugaron"} en ${clubDe(c)}`); });
+  ["POR","DEF","MED","DEL"].forEach(x=>add(p=>p.pos===x, n=>`${n===1?"Una mina es":n+" minas son"} ${POS[x].toLowerCase()}${n===1?"":"s"}`));
+  add(p=>isActive(p), n=>`${n===1?"Una mina sigue":n+" minas siguen"} en activo`);
+  add(p=>p.g>=300, n=>`${n===1?"Una mina tiene":n+" minas tienen"} 300 goles o más`);
+  const good=cands.filter(c=>c.n>=2&&!c.all), pool=good.length?good:cands.filter(c=>!c.all);
+  if(pool.length){ const h=pool[Math.floor(rng()*pool.length)]; d.hint=h.txt(h.n); }
+  return d;
+}
+const chSearch = (el, kind, onPick, used, desc, ty="p") => { const u = kind==="letra" || !!(desc&&desc.k==="let");
+  return makeSearch(el, qdmUniverse()[ty].filter(e=>!(u&&e.v.startsWith("x:")) && !(used&&used.has(e.v))), onPick, ty==="p"?"Escribe un jugador…":ty==="n"?"Escribe una selección…":"Escribe un club…", u?3:2, u); };
+const boomFx = html => { let b=document.getElementById("boom"); if(b) b.remove(); b=document.createElement("div"); b.id="boom"; b.innerHTML=`<div class="bm-in">${html}</div>`; document.body.appendChild(b); setTimeout(()=>{ if(b.parentNode) b.remove(); }, 2600); };
+const onlToastLike = html => { let t=document.getElementById("otoast"); if(t) t.remove(); t=document.createElement("div"); t.id="otoast"; t.innerHTML=`<span>${html}</span>`; document.body.appendChild(t); setTimeout(()=>{ if(t.parentNode) t.remove(); }, 3000); };
+/* aviso a pantalla completa: eliminación (rojo, parpadeo) y/o tema nuevo en grande con cuenta atrás de 3 s */
+const CH_HOLD = 3000, CH_FLASH = 1600;
+const outH = name => `<b class="bm-n">${esc(name)}</b> ha sido <em>ELIMINADO</em>`;
+function chFx(o){
+  let b=document.getElementById("boom"); if(b) b.remove(); clearInterval(window.CHFX);
+  b=document.createElement("div"); b.id="boom"; b.className="info"+(o.bad?" out":"")+(o.topic?" wt":"");
+  b.innerHTML=`<div class="bm-in">${o.head?`<span class="bm-h">${o.head}</span>`:""}${o.sub?`<small>${o.sub}</small>`:""}${o.topic?`<p class="bm-k">${o.newT?"Nuevo tema":"El tema"}</p><b class="bm-t">${esc(o.topic)}</b><span class="bm-c">3</span>`:""}</div>`;
+  document.body.appendChild(b);
+  const ms=o.topic?CH_HOLD:CH_FLASH, t0=Date.now();
+  if(o.topic) window.CHFX=setInterval(()=>{ const c=b.querySelector(".bm-c"); const l=Math.ceil((ms-(Date.now()-t0))/1000); if(c) c.textContent=Math.max(1,l); }, 200);
+  setTimeout(()=>{ clearInterval(window.CHFX); if(b.parentNode) b.remove(); }, ms);
+  return ms;
+}
+/* pantalla común */
+function chView(o){
+  return top(CH[o.kind].t, o.pill) + `
+    <div class="board qtop"><p class="qk">${o.kind==="mina"?`El tema · <span class="mn">💣 ${o.T.nm} mina${o.T.nm===1?"":"s"}</span>`:"El tema"}</p><h2 class="qt">${esc(o.T.t)}</h2>${o.T.hint?`<p class="mhint">💡 ${esc(o.T.hint)}</p>`:""}</div>
+    ${o.alive?`<div class="chal">${o.alive.map(a=>`<span class="${a.on?"":"out"} ${a.turn?"now":""} ${a.dead?"dead":""}">${esc(a.n)}</span>`).join("")}</div>`:""}
+    ${o.turnName!=null?`<div class="qstart${o.mine?" me":""}">${o.mine?"Te toca, ":"Turno de "}<b>${esc(o.turnName)}</b></div>`:""}
+    ${o.over?"":QCLK("qclk")}
+    ${o.voice&&!o.over?`<div class="row chv"><button class="btn chya" id="chya">¡DICHO!</button><button class="btn chrep" id="chrep">¡Repetido!</button></div>`:""}
+    ${o.canType?`<div id="srch"></div>`:""}
+    ${o.miss?`<p class="qmiss">✕ ${esc(o.miss)}</p>`:""}${o.chk?`<p class="qmiss${o.chk.ok?" okc":""}">${o.chk.ok?"✓":"✕"} ${esc(qLabel(o.chk.v))} ${o.chk.ok?"vale":"no vale"}</p>`:""}
+    ${o.canGive||o.canEnd?`<div class="row surrow">${o.canGive?`<button class="btn surr" id="chgive">✕ Me rindo</button>`:""}${o.canEnd?`<button class="btn surr" id="chend">Terminar ronda</button>`:""}</div>`:""}
+    ${o.voice?`<div class="qfound"><p class="qc"><b>${o.said}</b> dicho${o.said===1?"":"s"} en alto</p></div>`:`<div class="qfound"><p class="qc"><b>${o.used.length}</b> dichos${o.kind==="mina"?"":` · quedan ${Math.max(0,o.T.ans.length-o.used.length-o.T.nm)} en la base`}</p><ul class="qf">${o.used.slice().reverse().map(v=>`<li>${esc(qLabel(v))}</li>`).join("")}</ul></div>`}`;
+}
+function chainGame(kind){
+  const id=kind, local=partyOn()&&PARTY.playing&&PARTY.order[PARTY.r]===id;
+  const pls=local?PARTY.players:null, voice=local&&(kind==="letra"||kind==="pingpong");
+  let st;
+  const newTopic = () => { st.desc=chDesc(kind, Math.random); st.T=chTopic(st.desc); st.used=[]; st.miss=null; };
+  const left = () => st.T.ans.filter(v=>!st.used.includes(v)&&!st.T.mines.has(v)).length;
+  const arm = hold => { st.hold=Date.now()+hold; st.end=st.hold+CH_SEC(kind)*1000; };
+  const start = () => { st={alive:local?pls.map(()=>true):null, turn:local?Math.floor(Math.random()*pls.length):0, score:0, said:0, chk:null, over:false, dead:-1}; newTopic(); arm(chFx({topic:st.T.t})); };
+  const rec = () => store.get("rec:"+id,0);
+  const render = () => {
+    const alive = local ? pls.map((p,i)=>({n:p.n, on:st.alive[i], turn:i===st.turn&&!st.over, dead:i===st.dead})) : null;
+    app.innerHTML = chView({kind, T:st.T, used:st.used, miss:st.miss, over:st.over, canType:!st.over, alive, turnName:local&&!st.over?pls[st.turn].n:null, canGive:!st.over, canEnd:local&&!st.over, voice, said:st.said, chk:voice?st.chk:null,
+      pill: local?`Ronda <em>${PARTY.r+1}</em>/${PARTY.rounds}`:`Llevas <em>${st.score}</em> · Récord ${rec()}`}) +
+      (st.over&&!local?`<div id="res"></div><div class="row" style="margin-top:14px"><button class="btn" id="next">Otra</button></div>`:"");
+    bindBack();
+    if(!st.over&&voice){ makeSearch(document.getElementById("srch"), qdmUniverse()[st.T.ty].filter(e=>!e.v.startsWith("x:")), v=>{ st.chk={v, ok:st.T.ok(v)}; render(); }, "Fact Checker", kind==="letra"||st.desc&&st.desc.k==="let"?3:2, kind==="letra"||!!(st.desc&&st.desc.k==="let")); qdmClock("qclk", st.end, timeUp, CH_SEC(kind)); }
+    else if(!st.over){ const q=chSearch(document.getElementById("srch"), kind, pick, new Set(st.used), st.desc, st.T.ty); setTimeout(()=>q.focus({preventScroll:true}), Math.max(0,st.hold-Date.now())); qdmClock("qclk", st.end, timeUp, CH_SEC(kind)); }
+    else clearInterval(window.QDMT);
+    if(st.over&&!local){ const rest=st.T.ans.filter(v=>!st.used.includes(v)&&!st.T.mines.has(v)); document.getElementById("res").innerHTML=resBox(st.win, st.win?"¡Los has dicho todos!":st.why, `${st.score} dicho${st.score===1?"":"s"}.${kind==="mina"&&st.T.mines.size?` Minas prohibidas: ${[...st.T.mines].map(v=>esc(qLabel(v))).join(", ")}.`:rest.length?` Faltaban, por ejemplo: ${rest.sort(()=>Math.random()-.5).slice(0,4).map(v=>esc(qLabel(v))).join(", ")}.`:""}`); }
+    on("next",()=>{ start(); render(); });
+    on("chya",()=>{ if(st.over||Date.now()<st.hold) return; st.said++; st.chk=null; st.dead=-1; nextTurn(); arm(0); render(); });
+    on("chrep",()=>{ if(st.over||Date.now()<st.hold) return; st.chk=null; kill("Repetido"); });
+    on("chgive",()=>{ if(st.over) return; askSheet("¿Rendirte? Pierdes esta ronda.", "Me rindo", ()=>{ if(st.over) return; if(!local){ clearInterval(window.QDMT); return soloEnd(false, "Te has rendido"); } if(Date.now()<st.hold) return; kill(); }, "liar"); });
+    on("chend",()=>{ if(!st.over) askEnd(()=>{ if(!st.over) endLocal([], "Ronda terminada"); }); });
+    GAME={id, timeout(){}};
+  };
+  const nextTurn = () => { const n=pls.length; for(let k=1;k<=n;k++){ const j=(st.turn+k)%n; if(st.alive[j]){ st.turn=j; break; } } };
+  const endLocal = (w, why) => { st.over=true; clearInterval(window.QDMT); render(); PARTY.playing=false; award(w); const last=PARTY.r===PARTY.rounds-1;
+    setTimeout(()=>{ showSheet(w.length?"ok":"bad", `<span class="sh-ic">${w.length?"✓":"✕"}</span><div class="sh-tx"><b>${w.length?`Punto para ${w.map(i=>esc(pls[i].n)).join(" y ")}`:"Nadie puntúa"}</b><small>${esc(why)}</small></div><button class="btn" id="shgo">${last?"Ver clasificación":"Siguiente ronda"}</button>`);
+    document.getElementById("shgo").onclick=nextRound; armNext(); }, CH_FLASH); };
+  const aliveIdx = () => pls.map((p,i)=>i).filter(i=>st.alive[i]);
+  /* alguien cae: en Mina cambia el tema para los que quedan */
+  const kill = why => {
+    const i=st.turn, head=outH(pls[i].n), sub=typeof why==="string"?why:""; st.alive[i]=false; st.dead=i; const a=aliveIdx();
+    if(a.length<=1){ chFx({bad:true, head, sub}); return endLocal(a, a.length?`${pls[a[0]].n} es el último en pie`:sub); }
+    nextTurn();
+    if(kind==="mina"){ newTopic(); arm(chFx({bad:true, head, sub, topic:st.T.t, newT:true})); }
+    else arm(chFx({bad:true, head, sub}));
+    render();
+  };
+  const soloEnd = (win, why) => { st.over=true; st.win=win; st.why=why; if(st.score>rec()) store.set("rec:"+id, st.score); bumpStreak(id, win); render(); };
+  const timeUp = () => {
+    if(st.over) return;
+    if(!local){ chFx({bad:true, head:"Has sido <em>ELIMINADO</em>"}); return soloEnd(false, "Se acabó el tiempo"); }
+    kill();
+  };
+  const pick = v => {
+    if(st.over || Date.now()<st.hold) return;
+    if(st.used.includes(v)){ st.miss=`${qLabel(v)} ya se ha dicho`; return render(); }
+    if(!st.T.ok(v)){ st.miss=`${qLabel(v)} no vale`; return render(); }
+    if(st.T.mines.has(v)){
+      if(!local){ chFx({bad:true, head:"Has sido <em>ELIMINADO</em>"}); return soloEnd(false, `Mina: ${qLabel(v)}`); }
+      return kill();
+    }
+    st.used.push(v); st.miss=null; st.score++; st.dead=-1;
+    if(left()===0){
+      if(!local) return soloEnd(true, "");
+      if(kind==="mina"){ newTopic(); nextTurn(); arm(chFx({head:"Tema agotado", topic:st.T.t, newT:true})); return render(); }
+      return endLocal(aliveIdx(), "No quedan más en la base: punto para los que siguen vivos");
+    }
+    if(local) nextTurn(); arm(0);
+    render();
+  };
+  start(); render();
+}
+/* ---------- Mayor o menor ---------- */
+const MMC = [{k:"g",t:"goles en su carrera"},{k:"a",t:"asistencias en clubes"},{k:"t",t:"títulos"},{k:"pj",t:"partidos en su carrera"},{k:"nt",t:"goles con su selección"},{k:"ucl",t:"goles en Champions"},{k:"r",t:"tarjetas rojas en clubes"}];
+const mmVal = (p,k) => p[k]==null ? null : p[k];
+function mmSeq(n){
+  const pool=FAM.length?FAM:P.map((p,i)=>i), out=[]; let a=pool[Math.floor(Math.random()*pool.length)];
+  while(out.length<n){ const c=MMC[Math.floor(Math.random()*MMC.length)]; if(mmVal(P[a],c.k)==null){ a=pool[Math.floor(Math.random()*pool.length)]; continue; }
+    let b, t=0; do{ b=pool[Math.floor(Math.random()*pool.length)]; t++; }while((b===a||mmVal(P[b],c.k)==null||mmVal(P[b],c.k)===mmVal(P[a],c.k)) && t<200);
+    out.push({a, b, k:c.k, t:c.t}); a=b; }
+  return out;
+}
+function mm(){
+  const id="mm", local=partyOn()&&PARTY.playing&&PARTY.order[PARTY.r]===id;
+  const onl=typeof ONL!=="undefined"&&ONL&&ONL.kind==="mmr"&&(ONL.playing||!ONL.over);
+  const pls=local?PARTY.players:null, CAP=15, dly=!local&&!onl&&typeof dailyOnFor==="function"&&dailyOnFor(id), GOAL=5;
+  let st;
+  const start = () => { st={seq:mmSeq(onl?CAP:60), k:0, score:0, over:false, rev:null, alive:local?pls.map(()=>true):null, turn:local?Math.floor(Math.random()*pls.length):0}; };
+  const rec = () => store.get("rec:mm",0);
+  const card = (i, k, show) => `<div class="mmc"><div class="mn">${esc(P[i].n)}</div><div class="nat">${natTxt(P[i].nat)}</div><div class="mv">${show?P[i][k]:"?"}</div></div>`;
+  const render = () => {
+    const q=st.seq[st.k], rv=st.rev;
+    app.innerHTML = top("Mayor o menor", local?`Ronda <em>${PARTY.r+1}</em>/${PARTY.rounds}`:dly?`Racha <em>${st.score}</em>/${GOAL}`:`Racha <em>${st.score}</em> · Récord ${rec()}`) + `
+      ${dly?`<p class="rule">Reto diario: consigue una racha de <b>${GOAL} o más</b> para superarlo.</p>`:""}
+      ${local?`<div class="chal">${pls.map((p,i)=>`<span class="${st.alive[i]?"":"out"} ${i===st.turn&&!st.over?"now":""}">${esc(p.n)}</span>`).join("")}</div>${st.over?"":`<div class="qstart">Turno de <b>${esc(pls[st.turn].n)}</b></div>`}`:""}
+      <div class="mmq"><small>¿El segundo tiene más o menos…</small><b>${esc(q.t)}</b></div>
+      <div class="mm">${card(q.a,q.k,true)}<span class="amp">vs</span>${card(q.b,q.k,!!rv||st.over)}</div>
+      ${rv?`<p class="mmr ${rv.ok?"ok":"ko"}">${rv.ok?"✓ ¡Bien!":"✕ Fallo"}</p>`:""}
+      ${!st.over&&!rv?`<div class="row mmb"><button class="btn" id="mas">▲ Más</button><button class="btn" id="menos">▼ Menos</button></div>`:""}
+      <div id="res"></div>${st.over&&!local&&!onl?`<div class="row" style="margin-top:14px"><button class="btn" id="next">Otra</button></div>`:""}${local&&!st.over?`<div class="row" style="margin-top:14px"><button class="btn surr" id="mmend">Terminar ronda</button></div>`:""}`;
+    bindBack();
+    on("mas",()=>guess(1)); on("menos",()=>guess(-1)); on("next",()=>{ start(); render(); });
+    on("mmend",()=>{ if(st.over) return; askEnd(()=>{ if(st.over) return; st.over=true; render(); PARTY.playing=false; award([]); const last=PARTY.r===PARTY.rounds-1;
+      showSheet("bad", `<span class="sh-ic">✕</span><div class="sh-tx"><b>Nadie puntúa</b><small>Ronda terminada</small></div><button class="btn" id="shgo">${last?"Ver clasificación":"Siguiente ronda"}</button>`); document.getElementById("shgo").onclick=nextRound; armNext(); }); });
+    if(st.over&&!local) document.getElementById("res").innerHTML=dly?resBox(st.score>=GOAL, `Racha de ${st.score}`, st.score>=GOAL?"":`Necesitabas ${GOAL}.`):resBox(st.score>0&&(st.cap||st.score>=rec()), st.cap?"¡Perfecto!":`Racha de ${st.score}`, "");
+    GAME={id, timeout(){ if(!st.over&&!st.rev) guess(0); }};
+  };
+  const guess = dir => {
+    const q=st.seq[st.k], va=P[q.a][q.k], vb=P[q.b][q.k], ok = dir!==0 && (vb===va || (dir>0 ? vb>va : vb<va));
+    st.rev={ok}; render();
+    setTimeout(()=>{
+      st.rev=null; st.k++;
+      if(local){ if(!ok){ st.alive[st.turn]=false; const a=pls.map((p,i)=>i).filter(i=>st.alive[i]); if(a.length<=1){ st.over=true; render(); PARTY.playing=false; award(a); const last=PARTY.r===PARTY.rounds-1;
+            showSheet(a.length?"ok":"bad", `<span class="sh-ic">✓</span><div class="sh-tx"><b>Punto para ${a.map(i=>esc(pls[i].n)).join(" y ")}</b><small>Último en pie</small></div><button class="btn" id="shgo">${last?"Ver clasificación":"Siguiente ronda"}</button>`); document.getElementById("shgo").onclick=nextRound; armNext(); return; } }
+        const n=pls.length; for(let j=1;j<=n;j++){ const x=(st.turn+j)%n; if(st.alive[x]){ st.turn=x; break; } }
+        if(st.k>=st.seq.length){ st.seq=st.seq.concat(mmSeq(30)); }
+        return render(); }
+      if(ok){ st.score++; if(st.score>rec()&&!onl) store.set("rec:mm", st.score); }
+      const fin = !ok || st.k>=st.seq.length;
+      if(fin) st.k--; /* al terminar se queda a la vista la pregunta fallada (o la última), no la siguiente */
+      if(onl && typeof onlSendProg==="function") onlSendProg({filled:st.score, left:0, done:fin});
+      if(fin){ st.over=true; st.cap=ok; render(); bumpStreak(id, dly ? st.score>=GOAL : ok); return; }
+      render();
+    }, 1300);
+  };
+  start(); render();
+}
+/* ---------- El mote ---------- */
+const MOTES = [
+ ["El Bicho","p",["Cristiano Ronaldo"]],["La Pulga","p",["Lionel Messi"]],["El Fenómeno","p",["Ronaldo Nazário"]],["La Pantera Negra","p",["Eusébio"]],["La Araña","p",["Julián Álvarez"]],
+ ["El Búfalo","p",["Asier Villalibre"]],["El Niño","p",["Fernando Torres"]],["El Guaje","p",["David Villa"]],["El Pipita","p",["Gonzalo Higuaín"]],["El Kun","p",["Sergio Agüero"]],
+ ["El Apache","p",["Carlos Tevez"]],["El Matador","p",["Edinson Cavani","Marcelo Salas"]],["El Pistolero","p",["Luis Suárez"]],["El Príncipe","p",["Enzo Francescoli","Diego Milito","Fernando Redondo"]],["El Fideo","p",["Ángel Di María"]],
+ ["El Jefecito","p",["Javier Mascherano"]],["El Cholo","p",["Diego Simeone"]],["El Pibe de Oro","p",["Diego Maradona"]],["Batigol","p",["Gabriel Batistuta"]],["La Brujita","p",["Juan Sebastián Verón"]],
+ ["El Burrito","p",["Ariel Ortega"]],["El Mago","p",["David Silva"]],["El Káiser","p",["Franz Beckenbauer"]],["Der Bomber","p",["Gerd Müller"]],["Il Divin Codino","p",["Roberto Baggio"]],
+ ["Er Pupone","p",["Francesco Totti"]],["Pinturicchio","p",["Alessandro Del Piero"]],["Superpippo","p",["Filippo Inzaghi"]],["L'Imperatore","p",["Adriano"]],["Ibracadabra","p",["Zlatan Ibrahimović"]],
+ ["King Kenny","p",["Kenny Dalglish"]],["El Niño Maravilla","p",["Alexis Sánchez"]],["El Tigre","p",["Radamel Falcao"]],["Chicharito","p",["Javier Hernández"]],["La Saeta Rubia","p",["Alfredo Di Stéfano"]],
+ ["El Buitre","p",["Emilio Butragueño"]],["O Rei","p",["Pelé"]],["San Iker","p",["Iker Casillas"]],["Tarzán","p",["Carles Puyol"]],["Zizou","p",["Zinedine Zidane"]],
+ ["Titi","p",["Thierry Henry"]],["El Faraón","p",["Mohamed Salah","Diego Godín"]],["El Arquitecto","p",["Andrea Pirlo"]],["Gigi","p",["Gianluigi Buffon"]],["El Tulipán Negro","p",["Ruud Gullit"]],
+ ["El Cisne de Utrecht","p",["Marco van Basten"]],["El Flaco","p",["Johan Cruyff","Javier Pastore"]],["El Holandés No Volador","p",["Dennis Bergkamp"]],["Wazza","p",["Wayne Rooney"]],["Super Frank","p",["Frank Lampard"]],
+ ["Becks","p",["David Beckham"]],["Hugol","p",["Hugo Sánchez"]],["Don Andrés","p",["Andrés Iniesta"]],["Lewy","p",["Robert Lewandowski"]],["El Principito","p",["Antoine Griezmann"]],
+ ["La Furia Checa","p",["Pavel Nedvěd"]],["Sheva","p",["Andriy Shevchenko"]],["El Maradona de los Cárpatos","p",["Gheorghe Hagi"]],["El Káiser de Michoacán","p",["Rafael Márquez"]],["El Cuau","p",["Cuauhtémoc Blanco"]],
+ ["Pablito","p",["Paolo Rossi"]],["King Eric","p",["Eric Cantona"]],["O Baixinho","p",["Romário"]],["Dinho","p",["Ronaldinho"]],["Cañoncito Pum","p",["Ferenc Puskás"]],
+ ["El Rey León","p",["Gabriel Batistuta"]],["El Cruyff de los Balcanes","p",["Luka Modrić"]],["Bobby","p",["Roberto Firmino"]],["El Príncipe de las Bateas","p",["Iago Aspas"]],
+ ["El Hombre Bala","p",["Roberto Carlos"]],["Stevie G","p",["Steven Gerrard"]],["La Alegría del Pueblo","p",["Garrincha"]],["El Pájaro","p",["Claudio Caniggia"]],["Bam Bam","p",["Iván Zamorano"]],
+ ["El Santo","p",["Iker Casillas"]],["El Topo","p",["Iker Casillas"]],["Ter Statuen","p",["Marc-André ter Stegen"]],["Pelopo","p",["Xavi Hernández"]],["El Cerebro","p",["Andrés Iniesta"]],
+ ["Bart Simpson","p",["Iker Muniain"]],["Tarzán de Camas","p",["Sergio Ramos"]],["Ringhio","p",["Gennaro Gattuso"]],["La Momia","p",["Jaap Stam"]],
+ ["Karate Kid","p",["Steve McManaman"]],["El Gladiador","p",["Roberto Carlos"]],["Barrilete Cósmico","p",["Diego Maradona"]],["El Mosquito","p",["Ousmane Dembélé"]],["El Androide","p",["Erling Haaland"]],
+ ["El Comandante","p",["Cristiano Ronaldo"]],["The Gold Pearl","p",["Henrik Larsson"]],
+ ["La Xavineta","c",["fcb"]],["Blaugranas","c",["fcb"]],["Vikingos","c",["rma"]],["Los Indios","c",["atm"]],
+ ["La Scaloneta","n",["ARG"]],
+ ["O Gordo","p",["Ronaldo Nazário"]],["El Hijo de la Paqui","p",["Sergio Ramos"]],["Pelo Cenicero","p",["Xavi Hernández"]],["Ronalpinho","p",["Ronaldinho"]],["Penaldo","p",["Cristiano Ronaldo"]],["Pessi","p",["Lionel Messi"]],["Pelusa","p",["Diego Maradona"]],["Sukerman","p",["Davor Šuker"]],["Tonigol","p",["Luca Toni"]],["Le Président","p",["Laurent Blanc"]],["Le Roi","p",["Michel Platini"]],["El Elefante","p",["Didier Drogba"]],["La Serpiente de Lomé","p",["Emmanuel Adebayor"]],["El Conejo","p",["Javier Saviola"]],["La Pantera","p",["Patrick Kluivert"]],["D'Artagnan","p",["Robert Pirès"]],["Torpedo","p",["Gerd Müller"]],["Big Rom","p",["Romelu Lukaku"]],["El Toro","p",["Lautaro Martínez"]],["La Joya","p",["Paulo Dybala"]],["El Dibu","p",["Emiliano Martínez"]],["El Cuti","p",["Cristian Romero"]],["El Papu","p",["Alejandro Gómez"]],["El Motorcito","p",["Rodrigo De Paul"]],["El Pocho","p",["Ezequiel Lavezzi"]],["El Expreso de Cardiff","p",["Gareth Bale"]],["Pedri Potter","p",["Pedri"]],["Goldenballs","p",["David Beckham"]],["Shrek","p",["Wayne Rooney"]],["El Hombre de Cristal","p",["Arjen Robben"]],["The Flying Dutchman","p",["Robin van Persie"]],["Superman","p",["Gianluigi Buffon"]],["Il Muro di Berlino","p",["Fabio Cannavaro"]],["Il Pendolino","p",["Cafu"]],["El Caníbal","p",["Luis Suárez"]],["El Duende de los Palacios","p",["Jesús Navas"]],["Hurrikane","p",["Harry Kane"]],["Il Faraone","p",["Stephan El Shaarawy"]],["Pateti","c",["atm"]],["Ciervos","c",["rma"]],["Los Blancos","c",["rma"]],["Rojiblancos","c",["atm","ath"]],["Azulones","c",["get"]],["Boquerones","c",["mal"]],["Pericos","c",["esp"]],["The Eagles","c",["cry"]],["The Seagulls","c",["bri"]],["The Bees","c",["bre"]],["The Cherries","c",["bou"]],["The Saints","c",["sou"]],["Wolves","c",["wol"]],["The Cottagers","c",["ful"]],
+ ["El Tiburón","p",["Carles Puyol"]],["Raumdeuter","p",["Thomas Müller"]],["El Pelé Blanco","p",["Zico"]],["The Welsh Wizard","p",["Ryan Giggs"]],["Pedrito","p",["Pedro Rodríguez"]],["Piquenbauer","p",["Gerard Piqué"]],["O Monstro","p",["Thiago Silva"]],["El Diamante de Bosnia","p",["Edin Džeko"]],["Kaiser Franck","p",["Franck Ribéry"]],["El Búlgaro","p",["Hristo Stoichkov"]],["El Rey Arturo","p",["Arturo Vidal"]],["Ginger Prince","p",["Paul Scholes"]],["El Titán","p",["Martín Palermo"]],["Schweini","p",["Bastian Schweinsteiger"]],["Valdanito","p",["Hernán Crespo"]],["King Kahn","p",["Oliver Kahn"]],["Van the Man","p",["Ruud van Nistelrooy"]],["Trezegol","p",["David Trezeguet"]],["Prinz Poldi","p",["Lukas Podolski"]],["Le Sulk","p",["Nicolas Anelka"]],["The Great Dane","p",["Peter Schmeichel"]],["Cachavacha","p",["Diego Forlán"]],["Pupi","p",["Javier Zanetti"]],["Cuchu","p",["Esteban Cambiasso"]],["El Moro","p",["Fernando Morientes"]],["Sonny","p",["Son Heung-min"]],["Bobo","p",["Christian Vieri"]],["King George","p",["George Weah"]],
+ ["Scarface","p",["Franck Ribéry"]],["9️⃣ Hermanito 🔥⚔️","p",["Karim Benzema"]],["El Gato","p",["Karim Benzema"]],["Monsieur","p",["Karim Benzema"]],["El Ángel de Madrid","p",["Raúl González"]],["El Eterno Capitán","p",["Raúl González"]],["Il Capitano","p",["Paolo Maldini"]],["El Hijo de Dios","p",["Kaká"]],["Il Bambino d'Oro","p",["Kaká"]],["The Prince","p",["Kevin De Bruyne"]],["KDB","p",["Kevin De Bruyne"]],["Judas","p",["Luís Figo"]],["Iceman","p",["Toni Kroos"]],["El Profesor","p",["Xabi Alonso"]],["El Pulpo","p",["Sergio Busquets"]],["Big Al","p",["Alan Shearer"]],
+ ["La Tortuga","p",["Kylian Mbappé"]],["Kyky","p",["Kylian Mbappé"]],["O Príncipe","p",["Neymar"]],
+ ["El Pajarito","p",["Federico Valverde"]],["El Halcón","p",["Federico Valverde"]],
+ ["Colchoneros","c",["atm"]],["Merengues","c",["rma"]],["Culés","c",["fcb"]],["Red Devils","c",["mun"]],["Citizens","c",["mci"]],
+ ["Gunners","c",["ars"]],["Reds","c",["liv"]],["Blues","c",["che"]],["Spurs","c",["tot"]],["Toffees","c",["eve"]],
+ ["Magpies","c",["new"]],["Hammers","c",["whu"]],["Foxes","c",["lei"]],["Villans","c",["avl"]],["Rossoneri","c",["mil"]],
+ ["Nerazzurri","c",["int"]],["La Vecchia Signora","c",["juv"]],["Giallorossi","c",["rom"]],["Biancocelesti","c",["laz"]],["La Viola","c",["fio"]],
+ ["Partenopei","c",["nap"]],["Los Leones","c",["ath"]],["Txuri-urdin","c",["rso"]],["Los Che","c",["val"]],["El Submarino Amarillo","c",["vil"]],
+ ["Verdiblancos","c",["bet"]],["Pucela","c",["vll"]],["Los Bávaros","c",["bay"]],["Die Schwarzgelben","c",["bvb"]],
+ ["Les Phocéens","c",["om"]],["Les Gones","c",["oly"]],["Les Canaris","c",["nan"]],["Los Dragones","c",["por"]],["Os Encarnados","c",["ben"]],
+ ["Os Leões","c",["scp"]],["Xeneizes","c",["boc"]],["Millonarios","c",["riv"]],["The Bhoys","c",["clt"]],["Die Königsblauen","c",["s04"]],
+ ["Die Werkself","c",["b04"]],["Die Fohlen","c",["bmg"]],["Cimbom","c",["gal"]],["Los Canarios Amarillos","c",["fen"]],
+ ["La Roja","n",["ESP","CHI"]],["La Albiceleste","n",["ARG"]],["La Canarinha","n",["BRA"]],["Les Bleus","n",["FRA"]],["Gli Azzurri","n",["ITA"]],
+ ["La Oranje","n",["NED"]],["Die Mannschaft","n",["GER"]],["Three Lions","n",["ENG"]],["Los Diablos Rojos","n",["BEL"]],["La Celeste","n",["URU"]],
+ ["El Tri","n",["MEX"]],["Leones Indomables","n",["CMR"]],["Los Elefantes","n",["CIV"]],["Los Faraones","n",["EGY"]],["Leones de la Teranga","n",["SEN"]],
+ ["Super Eagles","n",["NGA"]],["Vatreni","n",["CRO"]],["Samurai Blue","n",["JPN"]],["Leones del Atlas","n",["MAR"]],["La Tricolor","n",["COL"]]
+];
+const MOTE_PEOPLE = [...new Set(MOTES.filter(m=>m[1]==="p").flatMap(m=>m[2]))];
+const moteOk = (m, v) => { if(m[1]==="p"){ const set=new Set(m[2].map(qn)); if(v.startsWith("x:")) return set.has(qn(v.slice(2))); const p=P[+v.slice(2)]; return !!p && p._k.some(k=>set.has(k)); } return m[2].includes(v.slice(2)); };
+const moteAns = m => m[2].map(x=>m[1]==="p"?x:qLabel((m[1]==="n"?"n:":"c:")+x)).join(" / ");
+function mote(){
+  const id="mote", lim=()=>partyNoLimit(id)?999:1; let st;
+  const gen = () => ({m:MOTES[deckIdx("mote", MOTES.length)], tries:[], done:false});
+  const Q = {p:"¿Qué jugador es?", c:"¿Qué equipo es?", n:"¿Qué selección es?"};
+  const render = () => {
+    const m=st.m;
+    app.innerHTML = top("El mote", streakPill(id)) + `
+      <div class="board qtop"><p class="qk">${Q[m[1]]}</p><h2 class="qt mote">«${esc(m[0])}»</h2>${st.done?`<p class="mans">${esc(moteAns(m))}</p>`:""}</div>
+      <p class="rule">${lim()>1?"Sin límite de intentos.":"Un solo intento."}</p>
+      <div id="res"></div><div id="srch"></div>
+      <ul class="tries">${st.tries.map(t=>t.v==null?`<li class="to">${TO_TXT}</li>`:`<li class="${t.ok?"ok":""}">${esc(qLabel(t.v))}</li>`).join("")}</ul>
+      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn surr" id="give">✕ Me rindo</button>`}</div>`;
+    bindBack();
+    if(st.done) document.getElementById("res").innerHTML=resBox(st.win, st.win?"¡Correcto!":"Era "+esc(moteAns(m)), "");
+    else qdmSearch(document.getElementById("srch"), {ty:m[1]}, pick, new Set(st.tries.map(t=>t.v)));
+    on("next",()=>{ st=uniq(gen); render(); });
+    on("give",()=>{ st.done=true; st.win=false; bumpStreak(id,false); render(); });
+    GAME={id, timeout(){ if(st.done) return; st.tries.push({v:null, ok:false}); if(st.tries.length>=lim()){ st.done=true; st.win=false; bumpStreak(id,false); } render(); }, reveal(){ if(!st.done){ st.done=true; st.win=false; render(); } }};
+  };
+  const pick = v => { const ok=moteOk(st.m, v); st.tries.push({v, ok});
+    if(ok){ st.done=true; st.win=true; bumpStreak(id,true); } else if(st.tries.length>=lim()){ st.done=true; st.win=false; bumpStreak(id,false); }
+    render(); };
+  st=uniq(gen); render();
+}
+/* ---------- Cartas: 5 cartas de un solo uso; en cada tema eliges cuál juegas ---------- */
+const CD_CATS = [
+  {k:"g",   t:"Goles",                  v:p=>p.g},
+  {k:"t",   t:"Títulos",                v:p=>p.t},
+  {k:"pj",  t:"Partidos",               v:p=>p.pj},
+  {k:"nt",  t:"Goles con su selección", v:p=>p.nt||0},
+  {k:"ucl", t:"Goles en Champions",     v:p=>p.ucl||0},
+  {k:"cl",  t:"Clubes en su carrera",   v:p=>nClubs(p)||p.c.length},
+  {k:"r",   t:"Rojas en clubes",        v:p=>p.r},
+  {k:"old", t:"Más veterano",           v:p=>-p.b, s:p=>`nacido en ${p.b}`}
+];
+const CD_N = 5, CD_SEC = 30;
+const cdCat = k => CD_CATS.find(c=>c.k===k);
+const cdShow = (k,i) => { const c=cdCat(k), p=P[i]; return c.s ? c.s(p) : `${c.v(p)}`; };
+/* reparte 5 cartas distintas a cada uno y elige los 5 temas de la partida */
+function cdDeal(n, rng=Math.random){
+  const pool=FAM.filter(i=>P[i].t!=null&&P[i].r!=null); for(let j=pool.length-1;j>0;j--){ const x=Math.floor(rng()*(j+1)); [pool[j],pool[x]]=[pool[x],pool[j]]; }
+  const cats=CD_CATS.map(c=>c.k); for(let j=cats.length-1;j>0;j--){ const x=Math.floor(rng()*(j+1)); [cats[j],cats[x]]=[cats[x],cats[j]]; }
+  return {hands:Array.from({length:n},(_,h)=>pool.slice(h*CD_N,(h+1)*CD_N)), cats:cats.slice(0,CD_N)};
+}
+/* gana la ronda quien tenga el valor más alto (empate: puntúan todos los empatados) */
+const cdWinners = (k, plays) => { const vs=plays.map(i=>i==null?-Infinity:cdCat(k).v(P[i])), mx=Math.max(...vs); return mx===-Infinity?[]:vs.map((v,j)=>v===mx?j:-1).filter(j=>j>=0); };
+/* Formidabot: casi siempre juega su carta más fuerte para el tema, a veces se la guarda */
+const cdCpuPick = (hand, used, k, rng=Math.random) => { const av=hand.filter(i=>!used.includes(i)).sort((a,b)=>cdCat(k).v(P[b])-cdCat(k).v(P[a])); return rng()<.7||av.length<2?av[0]:av[1+Math.floor(rng()*(av.length-1))]; };
+function cdView(o){
+  const cur=o.cats[o.round];
+  return top("Versus", o.pill) + `
+    <div class="cdcats">${o.cats.map((k,j)=>`<span class="${j<o.round?"done":j===o.round?"on":""}">${esc(cdCat(k).t)}</span>`).join("")}</div>
+    ${o.score?`<div class="chal">${o.score.map(x=>`<span class="${x.me?"now":""}">${esc(x.n)} <b>${x.s}</b></span>`).join("")}</div>`:""}
+    ${cur&&!o.over?`<div class="mmq"><small>Ronda ${o.round+1} de ${CD_N} · gana quien tenga más…</small><b>${esc(cdCat(cur).t)}</b></div>`:""}
+    ${o.msg?`<div class="qstart">${o.msg}</div>`:""}
+    ${o.reveal?`<div class="cdrev">${o.reveal.map(x=>`<div class="cdc ${x.win?"win":""}"><small>${esc(x.n)}</small><b>${x.i==null?"—":esc(P[x.i].n)}</b><span class="cdv">${x.i==null?"—":esc(cdShow(o.reveal.k||cur,x.i))}</span></div>`).join("")}</div>`:""}
+    ${o.btn?`<div class="row" style="margin-top:12px">${o.btn}</div>`:""}
+    ${o.hand?`<p class="cap">${o.canPick?"Elige la carta que juegas en este tema (cada carta solo se usa una vez):":"Tus cartas:"}</p>
+      <div class="cdhand">${o.hand.map(i=>{ const u=o.used.includes(i); return `<button class="cdcard ${u?"used":""}" data-c="${i}" ${u||!o.canPick?"disabled":""}><span class="flag">${(D.nats[P[i].nat]||{}).f||""}</span><b>${esc(P[i].n)}</b><small>${POS[P[i].pos]}</small></button>`; }).join("")}</div>`:""}
+    ${o.over?`<div id="res"></div>`:""}`;
+}
+/* cuenta atrás de 7 s en el botón de «Siguiente tema» */
+const cdAuto = () => { clearInterval(window.CDT); const b=document.getElementById("go"); if(!b) return; const base=b.textContent; let n=7; b.textContent=`${base} (${n})`;
+  window.CDT=setInterval(()=>{ const x=document.getElementById("go"); if(!x){ clearInterval(window.CDT); return; } n--; if(n<=0){ clearInterval(window.CDT); x.click(); } else x.textContent=`${base} (${n})`; }, 1000); };
+function cartas(){
+  const id="cartas", local=partyOn()&&PARTY.playing&&PARTY.order[PARTY.r]===id;
+  return local ? cartasLocal() : cartasSolo();
+}
+function cartasSolo(){
+  const id="cartas"; let st;
+  const start = () => { const d=cdDeal(2); st={hands:d.hands, cats:d.cats, used:[[],[]], round:0, sc:[0,0], rev:null, over:false}; };
+  const render = () => {
+    const k=st.cats[st.round];
+    const reveal = st.rev ? Object.assign(st.rev.plays.map((i,j)=>({n:j?"Formidabot":"Tú", i, win:st.rev.w.includes(j)})), {k:st.rev.k}) : null;
+    app.innerHTML = cdView({cats:st.cats, round:st.over?CD_N:st.round, over:st.over, pill:streakPill(id), score:[{n:"Tú",s:st.sc[0],me:1},{n:"Formidabot",s:st.sc[1]}],
+      reveal, msg:st.rev?(st.rev.w.length===2?"Empate: punto para los dos":st.rev.w[0]===0?"¡Ronda para ti!":"Ronda para Formidabot"):null,
+      hand:st.over?null:st.hands[0], used:st.used[0], canPick:!st.rev&&!st.over,
+      btn: st.over?`<button class="btn" id="next">Otra partida</button>`:st.rev?`<button class="btn" id="go">${st.round>=CD_N-1?"Ver resultado":"Siguiente tema"}</button>`:""});
+    bindBack();
+    app.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{ const i=+b.dataset.c, cpu=cdCpuPick(st.hands[1], st.used[1], k);
+      st.used[0].push(i); st.used[1].push(cpu); const w=cdWinners(k,[i,cpu]); w.forEach(j=>st.sc[j]++); st.rev={plays:[i,cpu], w, k}; render(); });
+    on("go",()=>{ clearInterval(window.CDT); st.rev=null; st.round++; if(st.round>=CD_N){ st.over=true; bumpStreak(id, st.sc[0]>st.sc[1]); } render(); });
+    if(st.rev) cdAuto();
+    on("next",()=>{ start(); render(); });
+    if(st.over) document.getElementById("res").innerHTML=resBox(st.sc[0]>st.sc[1], st.sc[0]>st.sc[1]?"¡Ganaste a Formidabot!":st.sc[0]===st.sc[1]?"Empate":"Gana Formidabot", `${st.sc[0]} – ${st.sc[1]}`);
+    GAME={id, timeout(){}};
+  };
+  start(); render();
+}
+/* local: cada uno elige a escondidas pasándose el móvil; luego se destapan todas a la vez */
+function cartasLocal(){
+  const pls=PARTY.players, n=pls.length, d=cdDeal(n);
+  const st={hands:d.hands, cats:d.cats, used:pls.map(()=>[]), round:0, sc:pls.map(()=>0), who:0, show:false, plays:[], rev:null, over:false};
+  const render = () => {
+    const k=st.cats[st.round], score=pls.map((p,j)=>({n:p.n, s:st.sc[j], me:!st.rev&&!st.over&&j===st.who}));
+    let o={cats:st.cats, round:st.over?CD_N:st.round, over:false, score, pill:`Ronda <em>${PARTY.r+1}</em>/${PARTY.rounds}`};
+    if(st.rev) o={...o, reveal:Object.assign(st.rev.plays.map((i,j)=>({n:pls[j].n, i, win:st.rev.w.includes(j)})),{k:st.rev.k}),
+      msg:st.rev.w.length===n?"Empate entre todos":`Ronda para ${st.rev.w.map(j=>`<b>${esc(pls[j].n)}</b>`).join(" y ")}`,
+      btn:`<button class="btn" id="go">${st.round>=CD_N-1?"Ver resultado":"Siguiente tema"}</button>`};
+    else if(!st.show) o={...o, msg:`Pasa el móvil a <b>${esc(pls[st.who].n)}</b>; que los demás no miren`, btn:`<button class="btn" id="see">Soy ${esc(pls[st.who].n)}: ver mis cartas</button>`};
+    else o={...o, msg:`Turno de <b>${esc(pls[st.who].n)}</b>`, hand:st.hands[st.who], used:st.used[st.who], canPick:true};
+    app.innerHTML = cdView(o) + `<div class="row" style="margin-top:8px"><button class="btn surr" id="cdend">Terminar ronda</button></div>`;
+    bindBack();
+    on("see",()=>{ st.show=true; render(); });
+    app.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{ const i=+b.dataset.c; st.plays[st.who]=i; st.used[st.who].push(i); st.show=false;
+      if(st.who<n-1){ st.who++; return render(); }
+      const w=cdWinners(k, st.plays); w.forEach(j=>st.sc[j]++); st.rev={plays:st.plays.slice(), w, k}; render(); });
+    on("go",()=>{ clearInterval(window.CDT); st.rev=null; st.plays=[]; st.who=0; st.round++; if(st.round>=CD_N) return finish(); render(); });
+    if(st.rev) cdAuto();
+    on("cdend",()=>askEnd(()=>finish(true)));
+    GAME={id:"cartas", timeout(){}};
+  };
+  const finish = (abort) => {
+    st.over=true; const mx=Math.max(...st.sc), w=abort?[]:st.sc.map((s,j)=>s===mx?j:-1).filter(j=>j>=0);
+    PARTY.playing=false; award(w); const last=PARTY.r===PARTY.rounds-1;
+    app.innerHTML = cdView({cats:st.cats, round:CD_N, over:false, score:pls.map((p,j)=>({n:p.n, s:st.sc[j]})), pill:`Ronda <em>${PARTY.r+1}</em>/${PARTY.rounds}`}); bindBack();
+    showSheet(w.length?"ok":"bad", `<span class="sh-ic">${w.length?"✓":"✕"}</span><div class="sh-tx"><b>${w.length?`Punto para ${w.map(j=>esc(pls[j].n)).join(" y ")}`:"Nadie puntúa"}</b><small>${pls.map((p,j)=>`${esc(p.n)} ${st.sc[j]}`).join(" · ")}</small></div><button class="btn" id="shgo">${last?"Ver clasificación":"Siguiente ronda"}</button>`);
+    document.getElementById("shgo").onclick=nextRound; armNext();
+  };
+  render();
+}
+/* ---------- 3: reto 1000 ---------- */
+const SLOTS = [
+  {k:"ESP", t:"LaLiga", d:"Goles en clubes españoles"},
+  {k:"ENG", t:"Premier", d:"Goles en clubes ingleses"},
+  {k:"ITA", t:"Serie A", d:"Goles en clubes italianos"},
+  {k:"FRA", t:"Ligue 1", d:"Goles en clubes franceses"},
+  {k:"GER", t:"Bundesliga", d:"Goles en clubes alemanes"},
+  {k:"UCL", t:"Champions", d:"Goles en Champions / Copa de Europa"},
+  {k:"CLUB", t:"Club", d:"Goles en toda su trayectoria en clubes"},
+  {k:"CLUB", t:"Club", d:"Goles en toda su trayectoria en clubes"},
+  {k:"CLUB", t:"Club", d:"Goles en toda su trayectoria en clubes"},
+  {k:"NT", t:"Selección", d:"Goles con su selección"},
+  {k:"NT", t:"Selección", d:"Goles con su selección"},
+  {k:"TOT", t:"Carrera", d:"Todos sus goles: clubes + selección"}
+];
+const SLOT_SYM = {ESP:"🇪🇸",ENG:"🏴\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}",ITA:"🇮🇹",FRA:"🇫🇷",GER:"🇩🇪"};
+const SLOT_SVG = {
+  UCL:'<path d="M24 6l3.6 7.4 8.1 1.2-5.9 5.7 1.4 8.1L24 24.6l-7.2 3.8 1.4-8.1-5.9-5.7 8.1-1.2z"/><path d="M10 34l1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5zM38 34l1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5z"/>',
+  CLUB:'<path d="M16 7l5-2c1 3 5 3 6 0l5 2 9 7-4 7-4-2v22H15V19l-4 2-4-7z"/>',
+  NT:'<path d="M12 6v38"/><path d="M12 8c8-4 14 4 24 0v18c-10 4-16-4-24 0"/>',
+  TOT:'<circle cx="24" cy="24" r="17"/><path d="M24 16l7 5-2.7 8h-8.6L17 21z"/><path d="M24 16V7M31 21l8-3M28.3 29l5 7M19.7 29l-5 7M17 21l-8-3"/>'
+};
+const slotSym = k => SLOT_SYM[k] ? `<span class="sy flag" aria-hidden="true">${SLOT_SYM[k]}</span>` : `<svg class="sy" viewBox="0 0 48 48" aria-hidden="true">${SLOT_SVG[k]}</svg>`;
+const slotVal = (p,k) => k==="UCL"?p.ucl : k==="NT"?p.nt : k==="CLUB"?p.g-p.nt : k==="TOT"?p.g : (p.gl[k]||0);
+const LEVELS_1000 = [
+  {t:1000, min:0, k:1, d:"Cualquier jugador de la base, uno por turno."},
+  {t:2000, min:150, k:1, d:"Solo jugadores con 150+ goles, uno por turno."},
+  {t:3000, min:250, k:2, d:"Jugadores con 250+ goles. Cada turno eliges entre 2."},
+  {t:4000, min:300, k:4, d:"Jugadores con 300+ goles. Cada turno eliges entre 4."}
+];
+/* máximo de goles posible con estos turnos: asignación óptima (húngaro) turno→casilla,
+   donde cada turno aporta el mejor de sus candidatos para esa casilla */
+function retoBest(pool, k){
+  const n=SLOTS.length, w=[];
+  for(let g=0;g<n;g++){ const cs=pool.slice(g*k, g*k+k); w.push(SLOTS.map(s=>Math.max(0,...cs.map(i=>slotVal(P[i],s.k))))); }
+  const INF=1e9, u=Array(n+1).fill(0), v=Array(n+1).fill(0), p=Array(n+1).fill(0), way=Array(n+1).fill(0);
+  for(let i=1;i<=n;i++){ p[0]=i; let j0=0; const minv=Array(n+1).fill(INF), used=Array(n+1).fill(false);
+    do{ used[j0]=true; const i0=p[j0]; let d=INF, j1=0;
+      for(let j=1;j<=n;j++) if(!used[j]){ const c=-w[i0-1][j-1]-u[i0]-v[j]; if(c<minv[j]){ minv[j]=c; way[j]=j0; } if(minv[j]<d){ d=minv[j]; j1=j; } }
+      for(let j=0;j<=n;j++){ if(used[j]){ u[p[j]]+=d; v[j]-=d; } else minv[j]-=d; } j0=j1; } while(p[j0]!==0);
+    do{ const j1=way[j0]; p[j0]=p[j1]; j0=j1; } while(j0); }
+  let s=0; for(let j=1;j<=n;j++) s+=w[p[j]-1][j-1]; return s;
+}
+function reto(){
+  const onl = typeof ONL!=="undefined" && !!ONL && ONL.kind==="reto" && ONL.game==="reto-1000" && (ONL.playing||!ONL.over);
+  const dly = !onl && typeof dailyOnFor==="function" && dailyOnFor("reto-1000");
+  let st, lv = onl ? ONL.retoLv : dly ? Math.floor(Math.random()*LEVELS_1000.length) : store.get("reto:lv", 0);
+  const fresh = () => { const L=LEVELS_1000[lv], base=P.map((p,i)=>i).filter(i=>P[i].g>=L.min&&!P[i].ap); let pool;
+    for(let t=0;t<60;t++){ pool=shuffle(base); if(retoBest(pool, L.k)>=L.t*1.05) break; }
+    return {L, pool, k:0, fill:SLOTS.map(()=>null), total:0, cand:null, sel:null}; };
+  const deal = () => { st.cand = st.pool.splice(0, st.L.k); st.sel = st.L.k===1 ? st.cand[0] : null; };
+  const render = anim => {
+    const L=st.L, id=dly?"reto-1000":"reto-"+L.t, done = st.k>=SLOTS.length||st.gave||(onl&&onlPuntos()&&st.total>=L.t), win = !st.gave&&st.total>=L.t;
+    if(!done && !st.cand) deal();
+    const started = st.k>0;
+    app.innerHTML = top("Reto "+L.t, streakPill(id)) +
+      `${onl||dly?"":`<div class="seg modeseg" role="group" aria-label="Objetivo">${LEVELS_1000.map((x,j)=>`<button class="${j===lv?"on":""}" data-lv="${j}">${x.t}</button>`).join("")}</div>`}
+      <p class="rule">${L.d} Pon cada jugador en una casilla (solo cuentan esos goles) y suma <b>${L.t}+</b>.</p>
+      <div class="board rb"><div class="rtop">${!done&&L.k===1?(()=>{const c=P[st.sel];return `<div class="rp fresh"><div class="pname one" style="--full:${c.n.length}">${esc(c.n)}</div><div class="nat">${natTxt(c.nat)} · ${POS[c.pos]}</div></div>`;})():`<div class="rp"><p class="cap">${done?"Final":`Jugador ${st.k+1}/${SLOTS.length}: ${st.sel==null?"elige uno":"elige casilla"}`}</p></div>`}
+        <div class="score"><span class="big" id="tot">${anim?anim.from:st.total}</span><span class="of">/${L.t}</span></div></div>
+      <div class="bar"><i style="width:${Math.min(100,st.total/L.t*100)}%"></i></div>
+      ${!done&&L.k>1?`<div class="opts" id="cand">${st.cand.map(i=>`<button class="opt ${st.sel===i?"ok":""}" data-i="${i}">${esc(P[i].n)}<small>${natTxt(P[i].nat)} · ${POS[P[i].pos]}</small></button>`).join("")}</div>`:""}
+      ${!done&&L.k===1?`<p class="cap rk">Jugador ${st.k+1} de ${SLOTS.length} · ¿dónde lo pones?</p>`:""}</div>
+      ${done?resBox(win, win?"¡Reto superado!":st.gave?"Te rendiste":"Te quedaste corto", win?`Sumaste ${st.total} goles.`:`Llevabas ${st.total} de ${L.t} goles.`):""}
+      <div class="opts" id="slots">${SLOTS.map((s,j)=>{ const f=st.fill[j];
+        return f ? `<div class="opt sl sl-${s.k} filled${f.v>0?"":" zero"}${f.n?" new":""}">${slotSym(s.k)}<span class="st">${s.t}</span><b>${f.v}</b><small>${esc(P[f.i].n.split(" ").slice(-1)[0])}</small></div>`
+          : `<button class="opt sl sl-${s.k}" data-j="${j}" ${done||st.sel==null?"disabled":""} title="${s.d}">${slotSym(s.k)}<span class="st">${s.t}</span></button>`; }).join("")}</div>
+      ${done&&!onl&&!dly?`<div class="row" style="margin-top:14px"><button class="btn" id="again">Otra vez</button></div>`:""}${!done&&!onl?`<div class="row" style="margin-top:14px"><button class="btn surr" id="give">✕ Me rindo</button></div>`:""}`;
+    bindBack();
+    app.querySelectorAll("[data-lv]").forEach(b=>b.onclick=()=>{ lv=+b.dataset.lv; store.set("reto:lv",lv); st=fresh(); render(); });
+    app.querySelectorAll("#cand button").forEach(b=>b.onclick=()=>{ st.sel=+b.dataset.i; render(); });
+    app.querySelectorAll("#slots button").forEach(b=>b.onclick=()=>{
+      if(st.sel==null) return;
+      const j=+b.dataset.j, i=st.sel, v=slotVal(P[i],SLOTS[j].k), from=st.total;
+      st.fill.forEach(f=>f&&(f.n=false)); st.fill[j]={i,v,n:true}; st.total+=v; st.k++; st.cand=null; st.sel=null;
+      if(onl && typeof onlRetoProg==="function") onlRetoProg(st);
+      if(st.k>=SLOTS.length||(onl&&onlPuntos()&&st.total>=L.t)) bumpStreak(id, st.total>=L.t);
+      render({from});
+    });
+    on("again",()=>{ st=fresh(); render(); });
+    on("give",()=>askSheet("¿Te rindes en este reto?","Me rindo",()=>{ st.gave=true; st.cand=null; st.sel=null; bumpStreak(id,false); render(); }),true);
+    if(anim) countUp(document.getElementById("tot"), anim.from, st.total);
+  };
+  st=fresh(); render();
+}
+function countUp(el, from, to){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches){ el.textContent=to; return; }
+  const t0=performance.now(), dur=700;
+  const step = t => { const k=Math.min(1,(t-t0)/dur); el.textContent=Math.round(from+(to-from)*(1-(1-k)**3)); if(k<1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+
+/* ---------- 4: goles exactos ---------- */
+function exacto(){
+  const id="exacto"; let st;
+  const scorers = P.map((p,i)=>i).filter(i=>P[i].g>0);
+  const gen = () => {
+    for(;;){
+      const k=3+Math.floor(Math.random()*3), sol=shuffle(scorers).slice(0,k), tot=sol.reduce((s,i)=>s+P[i].g,0);
+      if(tot>=300 && tot<=1200) return {target:tot, left:tot, sol, tries:[], done:false};
+    }
+  };
+  const render = () => {
+    const best = store.get("best:exacto",null), used=st.tries.filter(t=>t.ok).length, fails=st.tries.length-used;
+    const exactN = scorers.filter(i=>P[i].g===st.left && !st.tries.some(t=>t.i===i)).length;
+    app.innerHTML = top("Goles exactos", best?`Récord <em>${best}</em> jug.`:"") +
+      `<p class="rule">Di jugadores y se irán restando sus goles. Llega a <b>0 exacto</b> con el menor número de jugadores. Si uno se pasa, sale en rojo y no cuenta.</p>
+      <div class="board"><p class="cap">${st.done?"¡Clavado!":"Te faltan"}</p><div class="big-n" id="left">${st.left}</div>
+      <p class="cap">Objetivo ${st.target} · ${used} jugador${used===1?"":"es"} · ${fails} fallo${fails===1?"":"s"}</p>
+      ${!st.done&&st.left>0?`<p class="hint">${exactN?`En la base hay ${exactN} jugador${exactN===1?"":"es"} con exactamente ${st.left} goles.`:`Nadie en la base tiene exactamente ${st.left} goles: necesitarás más de uno.`}</p>`:""}
+      <div class="bar" style="margin-top:12px"><i style="width:${100-st.left/st.target*100}%"></i></div></div>
+      <div id="res"></div><div id="srch"></div>
+      <ul class="tries">${st.tries.slice().reverse().map(t=>`<li class="${t.ok?"ok":""}">${esc(P[t.i].n)} <small>${t.ok?`−${P[t.i].g} goles`:(P[t.i].g===0?"0 goles: no resta nada":`<b class="ov"><span>${P[t.i].g} goles: te pasas</span><i>no cuenta</i></b>`)}</small></li>`).join("")}</ul>
+      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Nuevo número</button>`:`<button class="btn surr" id="give">✕ Me rindo</button>`}</div>`;
+    bindBack();
+    if(st.done){
+      document.getElementById("res").innerHTML = st.win ? resBox(true,`En ${used} jugadores`, `Con ${fails} fallo${fails===1?"":"s"}. Una solución posible era: ${st.sol.map(i=>`${esc(P[i].n)} (${P[i].g})`).join(" + ")}.`)
+        : resBox(false,"Te rendiste", `Una solución posible: ${st.sol.map(i=>`${esc(P[i].n)} (${P[i].g})`).join(" + ")}.`);
+    } else playerSearch(document.getElementById("srch"), pick, new Set(st.tries.map(t=>t.i)));
+    on("next",()=>{ st=uniq(gen); render(); });
+    on("give",()=>{ st.done=true; st.win=false; bumpStreak("exacto",false); render(); });
+  };
+  const pick = i => {
+    const g=P[i].g, ok = g<=st.left && g>0;
+    st.tries.push({i, ok});
+    if(ok){ st.left-=g; if(st.left===0){ st.done=true; st.win=true; const n=st.tries.filter(t=>t.ok).length; const b=store.get("best:exacto",null); if(!b||n<b) store.set("best:exacto",n); bumpStreak("exacto",true); } }
+    render();
+  };
+  st=uniq(gen); render();
+}
+
+/* ---------- datos derivados de las trayectorias ---------- */
+const trOf = p => p.tr||[];
+const isActive = p => { const t=trOf(p); return !!t.length && (!!p.fa || t.some(s=>s[2]==null)); };
+const nClubs = p => new Set(trOf(p).map(s=>s[0])).size;
+const cameBack = p => { const t=trOf(p).map(s=>s[0]); return t.some((c,i)=>t.indexOf(c)<i-1 || (t.indexOf(c)<i && t[i-1]!==c)); };
+const debutY = p => { const t=trOf(p); return t.length?Math.min(...t.map(s=>s[1])):null; };
+const lastY = p => { const t=trOf(p); return !t.length||isActive(p)?null:Math.max(...t.map(s=>s[2])); };
+/* ---------- motor común para adivinar un jugador secreto ---------- */
+function guessGame(cfg){
+  let st;
+  const fresh = () => ({ti: cfg.pickTarget(), tries:[], done:false, win:false, ...(cfg.init?cfg.init():{})});
+  const render = () => {
+    const tp = P[st.ti];
+    app.innerHTML = top(cfg.title, streakPill(cfg.id)) + `<p class="rule">${cfg.rule}</p>${cfg.head?cfg.head():""}
+      <div class="board" id="clue">${cfg.clues(st)}</div>
+      <div id="res"></div><div id="srch"></div>${triesList(st.tries,false,cfg.id.startsWith("pistas")?0:cfg.max,st.done)}
+      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn surr" id="give">✕ Me rindo</button>`}</div>`;
+    bindBack();
+    if(cfg.after) cfg.after(st);
+    if(st.done) document.getElementById("res").innerHTML = resBox(st.win, st.win?`¡Era ${esc(tp.n)}!`:`Era ${esc(tp.n)}`, st.win?`Acertado en el intento ${st.tries.length}.`:"");
+    else playerSearch(document.getElementById("srch"), pick, new Set(st.tries.map(t=>t.i)));
+    on("next",()=>{ st=uniq(fresh); render(); });
+    on("give",()=>{ st.done=true; st.win=false; bumpStreak(cfg.id,false); render(); });
+    GAME = {id:cfg.id, timeout(){ if(st.done) return; st.tries.push({i:-1, ok:false}); if(typeof onlAttempt==="function") onlAttempt(cfg.id, st.tries.length, false); if(st.tries.length>=cfg.max){ st.done=true; st.win=false; bumpStreak(cfg.id,false); } render(); }};
+  };
+  const pick = i => {
+    const ok = i===st.ti; st.tries.push({i, ok}); if(typeof onlAttempt==="function") onlAttempt(cfg.id, st.tries.length, ok);
+    if(ok){ st.done=true; st.win=true; bumpStreak(cfg.id,true); }
+    else if(st.tries.length>=cfg.max){ st.done=true; st.win=false; bumpStreak(cfg.id,false); }
+    render();
+  };
+  st=uniq(fresh); render();
+}
+const fails = st => st.tries.filter(t=>!t.ok).length;
+const famous = minClubs => rnd(FAM.filter(i=>P[i].c.length>=(minClubs||1)));
+
+/* ---------- 5: adivina por pistas ---------- */
+/* submodo Nicho: cualquiera de la base, solo si lo eliges tú (nunca en el diario ni por defecto en salas) */
+const NICHE = ["pistas-nicho"];
+function pistas(niche){
+  const id = niche ? "pistas-nicho" : "pistas";
+  const solo = !partyNoLimit(id) && !(typeof ONL!=="undefined"&&ONL&&ONL.playing) && !(typeof dailyOnFor==="function"&&dailyOnFor("pistas"));
+  guessGame({ id, title:"Por pistas", max:6,
+    rule: niche ? "Sale cualquier jugador de la base. Cada fallo, una pista nueva. 6 intentos." : "Cada fallo desbloquea una pista nueva. Tienes 6 intentos.",
+    head: () => solo ? `<div class="seg modeseg" style="margin-top:10px"><button class="${niche?"":"on"}" data-pm="pistas">Normal</button><button class="${niche?"on":""}" data-pm="pistas-nicho">Experto</button></div>` : "",
+    after: () => app.querySelectorAll("[data-pm]").forEach(b=>b.onclick=()=>{ location.hash=b.dataset.pm; }),
+    pickTarget: () => niche ? rnd(P.map((p,i)=>i).filter(i=>P[i].c.length>=1&&trOf(P[i]).length>=2)) : famous(2),
+    init: () => ({list:null}),
+    clues: st => {
+      const p=P[st.ti];
+      if(!st.list){
+        const t=trOf(p), stints=shuffle(t.filter(s=>D.clubs[s[0]])), ls=leaguesOf(p).map(ligaN);
+        const yrs = s => s[1]===s[2]?`en ${s[1]}`:s[2]==null?`desde ${s[1]}`:`de ${s[1]} a ${s[2]}`;
+        /* pistas de la más vaga a la más clara; varias versiones para que no se repitan siempre igual */
+        const vague = shuffle([
+          `${p.g} goles en su carrera`,
+          p.t!=null?`${p.t} títulos en su carrera`:`${p.pj} partidos oficiales`,
+          p.nt?`${p.nt} goles con su selección`:`${p.pj} partidos oficiales`,
+          t.length?(isActive(p)?(p.fa?`Sigue en activo (sin equipo ahora mismo)`:`Sigue en activo`):`Retirado en ${lastY(p)}`):`${p.pj} partidos oficiales`,
+          t.length?`Debutó como profesional en ${debutY(p)}`:`Nacido en ${p.b}`,
+          nClubs(p)>=2?`${isActive(p)?"Ha pasado":"Pasó"} por ${nClubs(p)} clubes${cameBack(p)?", y volvió a uno de ellos":""}`:`Un solo club en su carrera`
+        ]).slice(0,2);
+        const cur = s => s[2]==null;
+        const club1 = stints[0]?(cur(stints[0])?`Juega en ${esc(clubN(stints[0][0]))} desde ${stints[0][1]}`:`Jugó en ${esc(clubN(stints[0][0]))} ${yrs(stints[0])}`):`Jugó en ${esc(clubN(p.c[0]))}`;
+        const club2 = stints[1]?(cur(stints[1])?`Ahora juega en ${esc(clubN(stints[1][0]))} desde ${stints[1][1]}`:`También jugó en ${esc(clubN(stints[1][0]))} ${yrs(stints[1])}`):(p.c[1]?`También jugó en ${esc(clubN(p.c[1]))}`:`${POS[p.pos]}, nacido en ${p.b}`);
+        st.list=[vague[0], club1, vague[1], `${POS[p.pos]}, nacido en ${p.b}`, club2, `Nacionalidad: ${natTxt(p.nat)} · ha jugado en ${ls.map(esc).join(", ")||"ligas fuera del top 5"}`];
+      }
+      const list=st.list;
+      const shown = st.done ? list.length : Math.min(list.length, fails(st)+1);
+      return `<ul class="clues cl6">${list.map((c,k)=>k<shown?`<li class="${k===shown-1&&!st.done?"new":""}"><i>${k+1}</i><span>${c}</span></li>`:`<li class="hid"><i>${k+1}</i><span>Se desbloquea si fallas</span></li>`).join("")}</ul>`;
+    }
+  });
+}
+
+/* ---------- 6: impostor ---------- */
+function impostor(){
+  const id="impostor"; let st;
+  const fam = new Set(FAM), ALL = P.map((p,i)=>i);
+  const plays = (p,l) => leaguesOf(p).includes(l);
+  /* criterios futboleros, con peso: clubes y ligas salen más */
+  const NUMS = [
+    {w:1, mk:()=>{ const x=rnd([200,250,300,400]); return {label:`Todos tienen más de ${x} goles`, t:p=>p.g>x, out:p=>p.g<x*0.6, v:p=>`${p.g} goles`}; }},
+    {w:1, mk:()=>({label:"Todos tienen 100 o más asistencias", t:p=>p.a!=null&&p.a>=100, out:p=>p.a!=null&&p.a<50, v:p=>p.a==null?"sin dato":`${p.a} asist.`})},
+    {w:1, mk:()=>({label:"Todos tienen 20 o más títulos", t:p=>p.t!=null&&p.t>=20, out:p=>p.t!=null&&p.t<=8, v:p=>p.t==null?"sin dato":`${p.t} títulos`})},
+    {w:1, mk:()=>({label:"Todos tienen 6 o más rojas en clubes", t:p=>p.r!=null&&p.r>=6, out:p=>p.r!=null&&p.r<=1, v:p=>p.r==null?"sin dato":`${p.r} rojas`})},
+    {w:1, mk:()=>({label:"Todos superan los 800 partidos", t:p=>p.pj>=800, out:p=>p.pj<500, v:p=>`${p.pj} partidos`})},
+    {w:1, mk:()=>({label:"Todos siguen en activo", t:p=>trOf(p).length&&isActive(p), out:p=>trOf(p).length&&!isActive(p), v:p=>isActive(p)?"En activo":`Retirado en ${lastY(p)}`})},
+    {w:1, mk:()=>({label:"Todos se han retirado ya", t:p=>trOf(p).length&&!isActive(p), out:p=>isActive(p), v:p=>isActive(p)?"Sigue en activo":`Retirado en ${lastY(p)}`})},
+    {w:1, mk:()=>({label:"Todos han pasado por 6 o más clubes", t:p=>nClubs(p)>=6, out:p=>trOf(p).length&&nClubs(p)<=3, v:p=>`${nClubs(p)} clubes`})},
+    {w:1, mk:()=>({label:"Todos volvieron a un club en el que ya habían jugado", t:p=>cameBack(p), out:p=>trOf(p).length>=3&&!cameBack(p), v:p=>cameBack(p)?"Volvió":"Nunca volvió"})},
+    {w:1, mk:()=>({label:"Todos tienen 40 o más goles con su selección", t:p=>(p.nt||0)>=40, out:p=>(p.nt||0)<15, v:p=>`${p.nt||0} con su selección`})},
+    {w:1, mk:()=>({label:"Todos tienen 30 o más goles en Champions", t:p=>(p.ucl||0)>=30, out:p=>p.ucl!=null&&p.ucl<8, v:p=>p.ucl==null?"sin dato":`${p.ucl} en Champions`})},
+    {w:2, mk:()=>{ /* compañeros de una misma temporada; el impostor también pasó por el club, pero en otra época */
+      for(let n=0;n<40;n++){ const sq=rnd(CH_SQ), c=sq[0], y=sq[1]; const inn=P.filter(p=>chInSeason(p,c,y)).length, outs=P.filter(p=>p.c.includes(c)&&!chInSeason(p,c,y)&&!trOf(p).some(s=>s[0]===c&&s[1]<=y+1&&(s[2]==null||s[2]>=y-2))).length; if(inn<5||outs<1) continue;
+        return {label:`Todos jugaron en ${clubDe(c)} ${chSeason(y)}`, t:p=>chInSeason(p,c,y), out:p=>p.c.includes(c)&&!trOf(p).some(s=>s[0]===c&&s[1]<=y+1&&(s[2]==null||s[2]>=y-2)),
+          v:p=>{ const st=trOf(p).filter(s=>s[0]===c).map(s=>s[1]===s[2]?s[1]:`${s[1]}–${s[2]==null?"hoy":s[2]}`); return st.length?`${esc(clubN(c))} ${st.join(", ")}`:"—"; }}; }
+      return {label:"Todos superan los 800 partidos", t:p=>p.pj>=800, out:p=>p.pj<500, v:p=>`${p.pj} partidos`}; }}
+  ];
+  const KINDS = [
+    {w:4, mk:()=>{ const k=rnd(Object.keys(byClub).filter(k=>byClub[k].size>=8 && TOP5.includes(D.clubs[k].l)));
+      return {label:`Todos han pasado por ${clubN(k)}`, t:p=>p.c.includes(k), out:p=>plays(p,D.clubs[k].l)&&!inC(p,k), v:p=>esc(inC(p,k)?clubN(k):`Nunca en ${clubN(k)}`)}; }},
+    {w:3, mk:()=>{ const l=rnd(TOP5); return {label:`Todos han jugado en la ${ligaN(l)}`, t:p=>plays(p,l), v:p=>esc(plays(p,l)?"Sí":`Nunca en la ${ligaN(l)}`)}; }},
+    {w:3, mk:()=>{ const n=rnd(Object.keys(D.nats).filter(n=>P.filter(p=>p.nat===n).length>=10));
+      return {label:`Todos son de ${D.nats[n].n}`, t:p=>p.nat===n, v:p=>natTxt(p.nat)}; }},
+    {w:2, mk:()=>{ const x=rnd(["DEF","MED","DEL"]); return {label:`Todos son ${POS[x].toLowerCase()}s`, t:p=>p.pos===x, v:p=>POS[p.pos]}; }},
+    ...NUMS
+  ];
+  const pickKind = () => { const tot=KINDS.reduce((s,k)=>s+k.w,0); let r=Math.random()*tot; for(const k of KINDS){ if((r-=k.w)<0) return k.mk(); } return KINDS[0].mk(); };
+  /* otro criterio que también deje a uno solo fuera haría el reto ambiguo */
+  const ambiguous = (six, odd) => {
+    const tests = [];
+    new Set(six.flatMap(i=>P[i].c)).forEach(k=>tests.push(p=>p.c.includes(k)));
+    TOP5.forEach(l=>tests.push(p=>plays(p,l)));
+    new Set(six.map(i=>P[i].nat)).forEach(n=>tests.push(p=>p.nat===n));
+    ["POR","DEF","MED","DEL"].forEach(x=>tests.push(p=>p.pos===x));
+    return tests.some(t=>{ const outs=six.filter(i=>!t(P[i])); return outs.length===1 && outs[0]!==odd; });
+  };
+  const gen = () => {
+    for(let t=0;t<400;t++){
+      const c = pickKind();
+      const inn = shuffle(ALL.filter(i=>c.t(P[i])&&fam.has(i)));
+      const outs = ALL.filter(i=>!c.t(P[i]) && (c.out?c.out(P[i]):true) && fam.has(i));
+      if(inn.length<5 || !outs.length) continue;
+      const five = inn.slice(0,5), odd = rnd(outs), six=[...five, odd];
+      if(ambiguous(six, odd)) continue;
+      return {c, odd, opts:shuffle(six), pick:null};
+    }
+  };
+  const render = () => {
+    const done = st.pick!=null, win = st.pick===st.odd;
+    app.innerHTML = top("Impostor", streakPill(id)) +
+      `<p class="rule">Cinco de estos jugadores comparten algo. Toca al que <b>no</b> encaja. Un solo intento.</p>
+      <div class="opts" id="imp">${st.opts.map(i=>{ const p=P[i]; const cls = done ? (i===st.odd?"ok":(i===st.pick?"bad":"")) : "";
+        return `<button class="opt ${cls}" data-i="${i}" ${done?"disabled":""}>${esc(p.n)}<small>${done?st.c.v(p):flagOf(p)}</small></button>`; }).join("")}</div>
+      <div style="margin-top:14px">${done?resBox(win, win?"¡Pillado!":(st.rev?"Te lo han pisado":"Ese no era"), `${esc(st.c.label)}… menos ${esc(P[st.odd].n)}.`):""}</div>
+      <div class="row">${done?`<button class="btn" id="next">Siguiente</button>`:""}</div>`;
+    bindBack();
+    app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{ st.pick=+b.dataset.i; LAST_PICK=(b.childNodes[0]&&b.childNodes[0].textContent||b.textContent||"").trim(); bumpStreak(id, st.pick===st.odd); render(); });
+    on("next",()=>{ st=uniq(gen); render(); });
+    GAME = {id, reveal(){ if(st.pick==null){ st.pick=-1; st.rev=true; render(); } }};
+  };
+  st=uniq(gen); render();
+}
+
+/* ---------- 7: comparador ---------- */
+function comparador(){
+  const id="comparador"; let st;
+  const fresh = () => ({ti:rnd(FAM), tries:[], done:false, win:false});
+  const num = (label, gv, tv, unit) => {
+    if(gv==null||tv==null) return `<div class="cell n"><small>${label}</small>${gv==null?"?":gv} ${unit}</div>`;
+    const cls = gv===tv ? "g" : (Math.abs(gv-tv) <= Math.max(2, tv*0.1) ? "o" : "");
+    const arr = gv===tv ? "" : (tv>gv ? " ▲" : " ▼");
+    return `<div class="cell ${cls}"><small>${label}</small>${gv} ${unit}${arr}</div>`;
+  };
+  const setCell = (label, gs, ts, nameFn) => {
+    const inter = gs.filter(x=>ts.includes(x));
+    const same = inter.length===gs.length && gs.length===ts.length;
+    const cls = same ? "g" : (inter.length ? "o" : "");
+    return `<div class="cell ${cls}"><small>${label}</small>${inter.length?inter.map(x=>esc(nameFn(x))).join(", "):"Ninguno"}</div>`;
+  };
+  const row = gi => {
+    const g=P[gi], t=P[st.ti];
+    const by = g.b===t.b ? "g" : (Math.abs(g.b-t.b)<=2 ? "o" : "");
+    return `<li><b>${esc(g.n)} ${flagOf(g)}</b><div class="cells">
+      <div class="cell ${g.nat===t.nat?"g":""}"><small>Nacionalidad</small>${esc(D.nats[g.nat].n)}</div>
+      <div class="cell ${g.pos===t.pos?"g":""}"><small>Posición</small>${POS[g.pos]}</div>
+      <div class="cell ${by}"><small>Nacimiento</small>${g.b}${g.b===t.b?"":(t.b>g.b?" ▲":" ▼")}</div>
+      ${setCell("Ligas en común", leaguesOf(g), leaguesOf(t), ligaN)}
+      ${setCell("Clubes en común", g.c, t.c, clubN)}
+      ${num("Títulos", g.t, t.t, "")}
+      ${num("Goles", g.g, t.g, "")}
+      ${num("Asistencias", g.a, t.a, "")}
+      ${num("Partidos", g.pj, t.pj, "")}
+    </div></li>`;
+  };
+  const render = () => {
+    const t=P[st.ti];
+    const kc=[...new Set(st.tries.flatMap(i=>P[i].c.filter(c=>t.c.includes(c))))], kl=[...new Set(st.tries.flatMap(i=>leaguesOf(P[i]).filter(l=>leaguesOf(t).includes(l))))];
+    app.innerHTML = top("Comparador", streakPill(id)) +
+      `<p class="rule">Di un jugador y verás qué comparte con el secreto. <b>Verde</b> igual, <b>naranja</b> cerca o en parte, <b>rojo</b> no. ▲ el secreto tiene más (o nació después), ▼ menos.</p>
+      <div class="board"><div class="player">${st.done?photo(t):`<div class="photo hueco"><span>?</span></div>`}${st.done?pn(t):pn(null,"¿Quién es?")}</div>
+      <p class="known">Clubes confirmados: <b>${kc.length?kc.map(c=>esc(clubN(c))).join(", "):"—"}</b><br>Ligas confirmadas: <b>${kl.length?kl.map(l=>esc(ligaN(l))).join(", "):"—"}</b></p></div>
+      <div id="res">${st.done?resBox(st.win, st.win?`¡Era ${esc(t.n)}!`:`Era ${esc(t.n)}`, st.win?`En ${st.tries.length} intento${st.tries.length===1?"":"s"}.`:""):""}</div>
+      <div id="srch"></div><ul class="cmp">${st.tries.slice().reverse().map(row).join("")}</ul>
+      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn surr" id="give">✕ Me rindo</button>`}</div>`;
+    bindBack();
+    if(!st.done) playerSearch(document.getElementById("srch"), i=>{ st.tries.push(i); if(i===st.ti){ st.done=true; st.win=true; bumpStreak(id,true);} render(); }, new Set(st.tries));
+    on("next",()=>{ st=uniq(fresh); render(); });
+    on("give",()=>{ st.done=true; st.win=false; bumpStreak(id,false); render(); });
+  };
+  st=uniq(fresh); render();
+}
+
+/* ---------- imagen pixelada (cuando haya foto) ---------- */
+function drawPixel(cv, url, cells, tiles){
+  const img=new Image(); img.onload=()=>{
+    const W=cv.width, H=cv.height, x=cv.getContext("2d");
+    const sw2=Math.max(1,Math.round(cells)), sh=Math.max(1,Math.round(cells*H/W));
+    const tmp=document.createElement("canvas"); tmp.width=sw2; tmp.height=sh;
+    tmp.getContext("2d").drawImage(img,0,0,sw2,sh);
+    x.imageSmoothingEnabled=false; x.drawImage(tmp,0,0,W,H);
+    if(tiles){ tiles.forEach(k=>{ const tx=(k%3)*W/3, ty=Math.floor(k/3)*H/3; x.drawImage(img, img.width*(k%3)/3, img.height*Math.floor(k/3)/3, img.width/3, img.height/3, tx, ty, W/3, H/3); }); }
+  }; img.src=url;
+}
+
+/* ---------- 8: jugador oculto ---------- */
+function oculto(){
+  const LEVELS=[5,8,12,18,28,44];
+  guessGame({ id:"oculto", title:"Jugador oculto", max:6,
+    rule:"Adivina el jugador. Cada fallo destapa más. Tienes 6 intentos.",
+    pickTarget: () => famous(1),
+    init: () => ({ord:null}),
+    clues: st => {
+      const p=P[st.ti], f=fails(st);
+      if(fotoDe(p)) return `<canvas class="cv" id="cv" width="200" height="240"></canvas>`;
+      if(!st.ord) st.ord=shuffle([...p.n].map((ch,k)=>k).filter(k=>/[\p{L}\p{N}]/u.test(p.n[k])));
+      const show = st.done ? st.ord.length : Math.round(st.ord.length*[0,.15,.3,.45,.6,.72][Math.min(f,5)]);
+      const vis=new Set(st.ord.slice(0,show));
+      const mask=[...p.n].map((ch,k)=>/[\p{L}\p{N}]/u.test(ch)?(vis.has(k)?esc(ch.toUpperCase()):"_"):(ch===" "?" ":esc(ch))).join("");
+      const facts=[POS[p.pos]]; if(f>=1||st.done) facts.push(natTxt(p.nat)); if(!st.club) st.club=rnd(p.c); if(f>=3||st.done) facts.push(esc(clubN(st.club))); if(f>=4||st.done) facts.push(`Nacido en ${p.b}`);
+      return `<div class="mask" aria-label="Nombre oculto">${mask}</div><div class="facts">${facts.map(x=>`<span>${x}</span>`).join("")}</div>`;
+    },
+    after: st => { const p=P[st.ti], cv=document.getElementById("cv"); if(cv&&fotoDe(p)) drawPixel(cv, fotoDe(p), st.done?200:LEVELS[Math.min(fails(st),5)]); }
+  });
+}
+
+/* ---------- 9: cuadrícula 3x3 (cruces de club / nacionalidad) ---------- */
+function cuadKit(){
+  const bigClubs = Object.keys(byClub).filter(k=>byClub[k].size>=12);
+  const bigNats = Object.keys(D.nats).filter(n=>P.filter(p=>p.nat===n).length>=15);
+  const mkClub = k => ({key:"c:"+k, t:p=>p.c.includes(k), v:p=>inC(p,k), h:`<span class="kitc" style="${kitStyle(k)}">${esc(clubN(k))}</span>`, txt:clubN(k)});
+  const mkNat = n => ({key:"n:"+n, t:p=>p.nat===n, h:`<span class="fl flag">${D.nats[n].f}</span><span>${esc(D.nats[n].n)}</span>`, txt:D.nats[n].n});
+  const STATS = [
+    {key:"s:g300", ic:"⚽", txt:"300+ goles", t:p=>p.g>=300},
+    {key:"s:t20", ic:"🏆", txt:"20+ títulos", t:p=>p.t!=null&&p.t>=20},
+    {key:"s:nt30", ic:"🎯", txt:"30+ goles con su selección", t:p=>(p.nt||0)>=30},
+    {key:"s:act", ic:"🟢", txt:"En activo", t:p=>trOf(p).length&&isActive(p)},
+    {key:"s:ret", ic:"🏁", txt:"Retirado", t:p=>trOf(p).length&&!isActive(p)},
+    {key:"s:6cl", ic:"🧳", txt:"6+ clubes", t:p=>nClubs(p)>=6},
+    {key:"s:back", ic:"🔁", txt:"Volvió a un club", t:p=>cameBack(p)},
+    {key:"s:def", ic:"🛡️", txt:"Defensa", t:p=>p.pos==="DEF"},
+    {key:"s:del", ic:"🥅", txt:"Delantero", t:p=>p.pos==="DEL"}
+  ].map(x=>({...x, h:`<span class="fl">${x.ic}</span><span>${esc(x.txt)}</span>`}));
+  const answers = (r,c) => P.map((p,i)=>i).filter(i=>r.t(P[i])&&c.t(P[i]));
+  const gen = () => {
+    for(let t=0;t<3000;t++){
+      /* clubes grandes y, como mucho, uno de nicho; nunca un nicho cruzado con un dato (6+ clubes, 300+ goles…) */
+      const big1 = shuffle(bigClubs.filter(k=>CLUB_T1.has(k))), nich = shuffle(bigClubs.filter(k=>!CLUB_T1.has(k)));
+      const nNat = Math.floor(Math.random()*3); /* 0-2 filas de nacionalidad */
+      const nStat = nNat<2 && Math.random()<.45 ? 1 : 0; /* a veces, una fila de dato (goles, títulos, en activo…) */
+      const colK = big1.slice(0,3), rowK = big1.slice(3, 3+(3-nNat-nStat));
+      if(nich.length && Math.random()<.6){ const onCol = nStat ? false : (rowK.length ? Math.random()<.5 : true); if(onCol) colK[Math.floor(Math.random()*3)]=nich[0]; else if(rowK.length) rowK[Math.floor(Math.random()*rowK.length)]=nich[0]; }
+      const cols = colK.map(mkClub), rowClubs = rowK.map(mkClub);
+      const rows = shuffle([...rowClubs, ...shuffle(bigNats).slice(0,nNat).map(mkNat), ...shuffle(STATS).slice(0,nStat)]);
+      const ans = rows.map(r=>cols.map(c=>answers(r,c)));
+      if(ans.every(row=>row.every(a=>a.length>=2))) return {rows, cols, ans, cell:Array(9).fill(null), left:12, sel:null, done:false};
+    }
+  };
+  return {gen};
+}
+const cuadGenSeeded = seed => { const o=Math.random; Math.random=mulberry(seed); try{ return cuadKit().gen(); } finally { Math.random=o; } };
+function cuadricula(){
+  const id="cuadricula"; let st;
+  const {gen} = cuadKit();
+  const render = () => {
+    const filled = st.cell.filter(x=>x!=null).length;
+    app.innerHTML = top("Cuadrícula 3x3", streakPill(id)) +
+      `<p class="rule">Rellena cada casilla con un jugador que cumpla su fila <b>y</b> su columna. No puedes repetir jugadores. Tienes <b>12 intentos</b> para las 9 casillas (puedes fallar 3). Ganas si la completas.</p>
+      <div class="xg">
+        <div class="xh xc"><b>${st.done?filled+"/9":st.left}</b><small>${st.done?"aciertos":"intentos"}</small></div>
+        ${st.cols.map(c=>`<div class="xh">${c.h}</div>`).join("")}
+        ${st.rows.map((r,ri)=>`<div class="xh">${r.h}</div>`+st.cols.map((c,ci)=>{ const k=ri*3+ci, v=st.cell[k];
+          if(v!=null) return `<div class="xcell ok${k===st.last?" new":""}">${esc(P[v].n)}</div>`;
+          if(st.done) return `<div class="xcell miss"><small>p.ej.</small>${esc(P[st.ans[ri][ci][0]].n)}</div>`;
+          return `<button class="xcell ${st.sel===k?"sel":""}" data-k="${k}" aria-label="${esc(r.txt)} y ${esc(c.txt)}">${st.sel===k?"Elige…":"+"}</button>`; }).join("")).join("")}
+      </div>
+      <div id="res">${st.done?resBox(filled===9, filled===9?"¡Cuadrícula completa!":`${filled} de 9`, filled===9?"":"Las casillas vacías muestran una respuesta posible."):""}</div>
+      <div id="srch">${!st.done&&st.sel==null?`<p class="cap">Toca una casilla para rellenarla.</p>`:""}</div>
+      <p class="hint" id="msg"></p>
+      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Nueva cuadrícula</button>`:`<button class="btn surr" id="give">Terminar</button>`}</div>`;
+    bindBack();
+    app.querySelectorAll(".xcell[data-k]").forEach(b=>b.onclick=()=>{ st.sel=+b.dataset.k; render(); });
+    if(!st.done && st.sel!=null){
+      const used=new Set(st.cell.filter(x=>x!=null));
+      playerSearch(document.getElementById("srch"), i=>{
+        const k=st.sel, r=st.rows[Math.floor(k/3)], c=st.cols[k%3], ok=(r.v||r.t)(P[i])&&(c.v||c.t)(P[i]);
+        st.left--; let msg="";
+        if(ok){ st.cell[k]=i; st.last=k; st.sel=null; } else { st.last=null; msg=`${P[i].n} no cumple ${!(r.v||r.t)(P[i])?r.txt:c.txt}.`; }
+        if(st.left<=0 || st.cell.every(x=>x!=null)) st.done=true;
+        if(typeof onlCuadProg==="function") onlCuadProg(st);
+        if(st.done) bumpStreak(id, st.cell.every(x=>x!=null));
+        render(); if(msg) document.getElementById("msg").textContent=msg;
+      }, used).focus({preventScroll:true});
+    }
+    on("next",()=>{ st=uniq(gen); render(); });
+    on("give",()=>{ st.done=true; if(typeof onlCuadProg==="function") onlCuadProg(st); bumpStreak(id,false); render(); });
+    GAME = {id, timeout(){ if(st.done) return; st.left--; st.sel=null; if(st.left<=0) st.done=true; if(typeof onlCuadProg==="function") onlCuadProg(st); if(st.done) bumpStreak(id, false); render(); }};
+  };
+  st=uniq(gen); render();
+}
+
+/* ---------- 10: colores ---------- */
+let SHN=0;
+const shield = (k, cls) => { const cs=D.clubs[k].col, id="sh"+(++SHN), w=100/cs.length;
+  return `<svg class="${cls||"shd"}" viewBox="0 0 100 118" aria-hidden="true"><defs><clipPath id="${id}"><path d="M50 3 92 14v40c0 30-18 50-42 61C26 104 8 84 8 54V14z"/></clipPath></defs><g clip-path="url(#${id})">${cs.map((c,j)=>`<rect x="${j*w}" y="0" width="${w+.5}" height="118" fill="${COL[c]||"#888"}"/>`).join("")}</g><path d="M50 3 92 14v40c0 30-18 50-42 61C26 104 8 84 8 54V14z" fill="none" stroke="#17140f" stroke-width="4"/></svg>`; };
+
+function colores(){
+  const id="colores"; let st;
+  const pool = CK.filter(k=>TOP5.includes(D.clubs[k].l) && baseCols(k).length>=2);
+  const soloCol = k => D.clubs[k].solo ? (BASE[D.clubs[k].solo]||D.clubs[k].solo) : null;
+  const soloPool = CK.filter(k=>TOP5.includes(D.clubs[k].l) && D.clubs[k].solo);
+  const gen = () => {
+    if(Math.random()<0.3){
+      const c = soloCol(rnd(soloPool));
+      return {cs:[c], one:true, ans:new Set(CK.filter(k=>soloCol(k)===c)), tries:[], done:false};
+    }
+    const k=rnd(pool), cs=shuffle(baseCols(k)).slice(0,2);
+    const ans = CK.filter(c=>{ const b=matchCols(c); return cs.every(x=>b.includes(x)); });
+    return {cs, one:false, ans:new Set(ans), tries:[], done:false};
+  };
+  const render = () => {
+    app.innerHTML = top("Colores", streakPill(id)) +
+      `<p class="rule">${st.one?"Un solo color: di un equipo que se identifique <b>solo con este color</b> (como el Liverpool con el rojo).":"Di un equipo que tenga <b>estos dos colores</b> como seña de identidad."} Cuenta el color base: celeste vale como azul. Tres intentos.</p>
+      <div class="board"><div class="colors" style="${st.one?"grid-template-columns:minmax(0,1fr)":""}">${st.cs.map(c=>`<div style="background:${COL[c]};color:${["blanco","amarillo","rosa"].includes(c)?"#111":"#fff"}">${c[0].toUpperCase()+c.slice(1)}</div>`).join("")}</div></div>
+      <div id="res"></div><div id="srch"></div>
+      <ul class="ctries">${st.tries.map((t,j)=>{ if(t.k==null) return `<li class="bad to"><span></span><div><b>${TO_TXT}</b></div><span class="cmark">✗</span></li>`; const cols=baseCols(t.k), solo=soloCol(t.k);
+        const light=c=>["blanco","amarillo","rosa","celeste","dorado"].includes(c);
+        const seg=(c,hit,label)=>`<i class="${hit?"hit":"miss"}" style="background:${COL[c]||"#888"};color:${light(c)?"#111":"#fff"}"><em>${label}</em><u>${hit?"✓":"✕"}</u></i>`;
+        const chips = `<span class="scarf">${st.one ? (solo?seg(solo,solo===st.cs[0],"Solo "+solo):cols.map(c=>seg(c,false,c)).join("")) : cols.map(c=>seg(c,colHit(t.k,c,st.cs),c)).join("")}</span>${st.one&&!solo?`<span class="scnote">Sin color único</span>`:""}`;
+        return `<li class="${t.ok?"ok":"bad"}${j===st.tries.length-1?" new":""}">${shield(t.k)}<div><b>${esc(clubN(t.k))}</b>${chips}</div><span class="cmark">${t.ok?"✓":"✗"}</span></li>`; }).join("")}</ul>
+      <div class="row" style="margin-top:14px">${st.done?`<button class="btn" id="next">Siguiente</button>`:`<button class="btn surr" id="give">✕ Me rindo</button>`}</div>`;
+    bindBack();
+    if(st.done){ const o=shuffle([...st.ans].filter(k=>!st.tries.some(t=>t.k===k))); document.getElementById("res").innerHTML = resBox(st.win, st.win?"¡Bien visto!":"Fallado", st.win?"":(o.length?`Por ejemplo, valía ${esc(clubN(o[0]))}.`:"")); }
+    else clubSearch(document.getElementById("srch"), k=>{ const ok=st.ans.has(k); st.tries.push({k,ok}); if(ok){st.done=true;st.win=true;bumpStreak(id,true);} else if(st.tries.length>=3){st.done=true;st.win=false;bumpStreak(id,false);} render(); }, new Set(st.tries.map(t=>t.k).filter(Boolean)));
+    on("next",()=>{ st=uniq(gen); render(); });
+    on("give",()=>{ st.done=true; st.win=false; bumpStreak(id,false); render(); });
+    GAME = {id, timeout(){ if(st.done) return; st.tries.push({k:null, ok:false}); if(st.tries.length>=3){ st.done=true; st.win=false; bumpStreak(id,false); } render(); }};
+  };
+  st=uniq(gen); render();
+}
+
+/* ---------- router ---------- */
+/* ---------- multijugador local ----------
+   · "En voz alta": todos ven la misma pantalla, quien lo sabe lo dice y lo escribe; si el juego lo da por bueno, se elige quién se lleva el punto.
+   · "Duelo por turnos" (Goles exactos): todas las partidas a la vez, una junto a otra, y turnos alternos. Gana quien clave el 0 en menos jugadores. */
+const SHOUT = ["conexion","conexion3","compatriota","companeros","trayectoria","oculto","pistas","pistas-nicho","colores","impostor","comparador","top5","mote"];
+const SHOUT_DEF = SHOUT.filter(x=>!NICHE.includes(x));
+const DUEL = ["exacto"];
+let PARTY = store.get("party", null);
+if(PARTY && !PARTY.v2) PARTY = null;
+const saveParty = () => store.set("party", PARTY);
+const partyOn = () => PARTY && PARTY.active;
+const famOf = id => /^reto-/.test(id)?"reto":/^cuad-/.test(id)?"cuad":id;
+const MODE_GAP = 15;
+function mkOrder(pool, rounds){
+  const fams={}; pool.forEach(id=>(fams[famOf(id)]=fams[famOf(id)]||[]).push(id));
+  const F=Object.keys(fams), multi=f=>fams[f].length>1, last={}, lastId={}, order=[]; let bag=[];
+  const ok=(f,r)=>!multi(f)||last[f]==null||r-last[f]>=MODE_GAP;
+  for(let r=0;r<rounds;r++){
+    if(!bag.length) bag=shuffle(F.slice());
+    let i=bag.findIndex(f=>ok(f,r));
+    if(i<0){ bag=shuffle(F.slice()); i=bag.findIndex(f=>ok(f,r)); }
+    if(i<0){ i=0; bag.forEach((f,k)=>{ if((last[f]??-1)<(last[bag[i]]??-1)) i=k; }); }
+    const f=bag.splice(i,1)[0], ms=fams[f].filter(x=>x!==lastId[f]), id=(ms.length?ms:fams[f])[Math.floor(Math.random()*(ms.length||fams[f].length))];
+    if(multi(f)) bag=bag.filter(x=>x!==f);
+    last[f]=r; lastId[f]=id; order.push(id);
+  }
+  return order;
+}
+const LRETO = ["reto-1000","reto-2000","reto-3000","reto-4000"], BIDG = ["qdm"], TURNG = ["pingpong","letra","mina","mm","cartas"];
+const SHOUT_G = () => SHOUT.map(id=>{ const c=GAMES.find(x=>x.id==="conexion"); return id==="conexion"?{...c,t:"Conexión · 2 equipos"}:id==="conexion3"?{...c,id,t:"Conexión · 3 equipos"}:id==="pistas-nicho"?{...GAMES.find(x=>x.id==="pistas"),id,t:"Por pistas · Experto"}:GAMES.find(x=>x.id===id); }).filter(Boolean);
+const partyGame = id => { if(id==="conexion3") return {...GAMES.find(x=>x.id==="conexion"), id, kit:id, t:"Conexión · 3 equipos"}; if(id==="pistas-nicho") return {...GAMES.find(x=>x.id==="pistas"), id, kit:id, t:"Por pistas · Experto"}; if(LRETO.includes(id)){ const g=GAMES.find(x=>x.id==="reto-1000"); const t=LEVELS_1000[LRETO.indexOf(id)].t; return {...g, id, kit:"reto-1000", t:"Reto "+t, s:"Por turnos · gana quien lo supere con más goles"}; } const g=GAMES.find(x=>x.id===id); return g?{...g, kit:id}:null; };
+const curGame = () => partyGame(PARTY.order[PARTY.r]);
+const sheetOff = () => { const s=document.getElementById("sheet"); if(s) s.remove(); document.body.classList.remove("pdone"); };
+const PZ_ICON = '<svg class="pzi" viewBox="0 0 20 20" aria-hidden="true"><rect x="4.5" y="3.5" width="4" height="13" rx="1.6"/><rect x="11.5" y="3.5" width="4" height="13" rx="1.6"/></svg>';
+const armNext = () => {
+  const b=document.getElementById("shgo"); if(!b) return; clearInterval(window.LNX); let left=5;
+  b.insertAdjacentHTML("beforeend", ` <span class="cdn">${left}</span>`);
+  const wrap=document.createElement("div"); wrap.className="nx"; b.parentNode.insertBefore(wrap,b); wrap.appendChild(b);
+  const pz=document.createElement("button"); pz.className="btn ghost pz"; pz.innerHTML=PZ_ICON; pz.setAttribute("aria-label","Pausar"); wrap.appendChild(pz);
+  window.LNX=setInterval(()=>{ left--; const c=b.querySelector(".cdn"); if(c) c.textContent=left; if(left<=0){ clearInterval(window.LNX); b.click(); } }, 1000);
+  pz.onclick=()=>{ clearInterval(window.LNX); const c=b.querySelector(".cdn"); if(c) c.remove(); pz.disabled=true; pz.classList.add("on"); pz.innerHTML=PZ_ICON+"En pausa"; };
+};
+const nextRound = () => { clearInterval(window.LNX); sheetOff(); PARTY.r++; PARTY.playing=false; saveParty(); location.hash = PARTY.r>=PARTY.rounds ? "fiesta-fin" : "fiesta-turno"; };
+const showSheet = (cls, html) => { sheetOff(); document.body.classList.add("pdone"); const d=document.createElement("div"); d.id="sheet"; d.className="sheet "+cls; d.innerHTML=`<div class="sh-bg"></div><div class="sh-in">${html}</div>`; document.body.appendChild(d); return d; };
+/* confirmación dentro de la web (no el aviso del sistema del móvil) */
+const askSheet = (msg, ok, onOk, okCls="") => { let d=document.getElementById("ask"); if(d) d.remove(); d=document.createElement("div"); d.id="ask";
+  d.innerHTML=`<div class="ask-bg"></div><div class="ask-in"><p>${msg}</p><div class="row"><button class="btn ghost" data-a="no">Cancelar</button><button class="btn ${okCls}" data-a="ok">${ok}</button></div></div>`;
+  document.body.appendChild(d); const close=()=>d.remove();
+  d.querySelector('[data-a="no"]').onclick=close; d.querySelector(".ask-bg").onclick=close;
+  d.querySelector('[data-a="ok"]').onclick=()=>{ close(); onOk(); }; };
+const askEnd = fn => askSheet("¿Terminar la ronda sin puntos?", "Terminar ronda", fn, "liar");
+const award = (idxs) => { idxs.forEach(i=>{ PARTY.players[i].s++; }); PARTY.players.forEach((p,i)=>p.h.push(idxs.includes(i)?1:0)); saveParty(); };
+const partyResult = (id, win) => {
+  if(!partyOn() || !PARTY.playing || id!==PARTY.order[PARTY.r] || LRETO.includes(id)) return false;
+  PARTY.playing=false; saveParty();
+  const last = PARTY.r===PARTY.rounds-1, nxt = last?"Ver clasificación":"Siguiente ronda";
+  setTimeout(()=>{
+    if(win){
+      const d=showSheet("ok", `<span class="sh-ic">✓</span><div class="sh-tx"><b>¡Correcto!</b><small>¿Quién lo ha dicho primero?</small></div>
+        <div class="who">${PARTY.players.map((p,i)=>`<button data-w="${i}">${esc(p.n)}</button>`).join("")}</div>`);
+      d.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{ award([+b.dataset.w]); const p=PARTY.players[+b.dataset.w];
+        showSheet("ok", `<span class="sh-ic">✓</span><div class="sh-tx"><b>Punto para ${esc(p.n)}</b><small>${p.s} punto${p.s===1?"":"s"}</small></div><button class="btn" id="shgo">${nxt}</button>`);
+        document.getElementById("shgo").onclick=nextRound; armNext(); });
+    } else {
+      award([]);
+      showSheet("bad", `<span class="sh-ic">✕</span><div class="sh-tx"><b>Nadie puntúa</b><small>Esta ronda queda desierta</small></div><button class="btn" id="shgo">${nxt}</button>`);
+      document.getElementById("shgo").onclick=nextRound; armNext();
+    }
+  }, 250);
+  return true;
+};
+/* ---------- Partida mixta (1 jugador): X rondas de juegos elegidos al azar ---------- */
+let MIX = store.get("mix", null);
+const saveMix = () => store.set("mix", MIX);
+const mixOn = () => !!(MIX && MIX.active);
+const MIXG = () => [...GAMES.filter(g=>g.id!=="reto-1000").flatMap(g=>g.id==="pistas"?["pistas","pistas-nicho"]:[g.id]), ...LRETO];
+const mixHash = id => LRETO.includes(id) ? "reto-1000" : id;
+const mixCur = () => MIX.order[MIX.r];
+/* ---------- Páginas legales ---------- */
+function legalPage(kind){
+  const en=LANG==="en", who=esc(SITE.owner||SITE.name), mail=esc(SITE.email||""), dom=esc(SITE.domain||location.host), mailLi=mail?`<li>${en?"Contact":"Contacto"}: <a href="mailto:${mail}">${mail}</a></li>`:"";
+  const T={
+    legal: en ? ["Legal notice", `<p>${who} is an independent personal project.</p><ul><li>Website: ${dom}</li>${mailLi}</ul>
+      <h3>Purpose</h3><p>${esc(SITE.name)} is a free, unofficial football trivia game. It is funded by advertising and voluntary donations.</p>
+      <h3>Intellectual property</h3><p>The code, design and texts of this website belong to its owner. Player and club names are used only as factual information. This site has no relationship with any club, league, federation or player, and uses no crests, logos or photos.</p>
+      <h3>Card album</h3><p>The album cards and packs are free and are earned only by playing or by voluntarily watching an ad. They cannot be bought, sold or exchanged for money and have no economic value. Players appear with invented names that parody real ones.</p>
+      <h3>Data sources</h3><p>Figures and careers come from Wikipedia (CC BY-SA 4.0 licence) and Wikidata (CC0), reviewed and updated weekly.</p>
+      <h3>Liability</h3><p>Data may contain errors. The owner is not responsible for decisions taken based on it, nor for the content of external sites linked from here.</p>`]
+    : ["Aviso legal", `<p>${who} es un proyecto personal independiente.</p><ul><li>Web: ${dom}</li>${mailLi}</ul>
+      <h3>Objeto</h3><p>${esc(SITE.name)} es un juego gratuito y no oficial de preguntas de fútbol. Se financia con publicidad y donaciones voluntarias.</p>
+      <h3>Propiedad intelectual</h3><p>El código, el diseño y los textos de esta web pertenecen a su titular. Los nombres de futbolistas y clubes se usan solo como datos informativos. Esta web no tiene relación con ningún club, liga, federación ni jugador, y no usa escudos, logotipos ni fotos.</p>
+      <h3>Álbum de cartas</h3><p>Las cartas y los sobres del álbum son gratuitos y solo se consiguen jugando o viendo voluntariamente un anuncio. No se pueden comprar, vender ni cambiar por dinero, y no tienen valor económico. Los jugadores aparecen con nombres inventados que parodian a los reales.</p>
+      <h3>Fuentes de los datos</h3><p>Las cifras y trayectorias proceden de Wikipedia (licencia CC BY-SA 4.0) y Wikidata (CC0), revisadas y actualizadas cada semana.</p>
+      <h3>Responsabilidad</h3><p>Los datos pueden contener errores. El titular no se hace responsable de decisiones tomadas a partir de ellos ni del contenido de webs externas enlazadas.</p>`],
+    privacidad: en ? ["Privacy policy", `<p><b>Controller:</b> ${who}${mail?` (${mail})`:""}.</p>
+      <h3>What we store</h3><p>This website has no user accounts and does not ask for your personal data. Your progress, streaks, settings and language are saved only on your device (local storage) and are never sent to us.</p>
+      <h3>Online games</h3><p>To play online, the nickname you type and your moves are sent, encrypted with the room code, through public messaging servers (EMQX, HiveMQ, Eclipse Mosquitto). Only people with the code can read them, and we keep nothing.</p>
+      <h3>Hosting</h3><p>The hosting provider may record technical data such as your IP address to serve the site and protect it from attacks.</p>
+      <h3>Advertising</h3><p>We show ads through Google AdSense. With your consent, Google may use cookies or identifiers to personalise ads; without it, ads are not personalised. You can change your choice at any time from the consent message. More information: <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">how Google uses data</a>.</p>
+      <h3>Donations</h3><p>Donations are handled by Ko-fi and its payment providers under their own policies; we only receive what they show to creators.</p>
+      <h3>Your rights</h3><p>You can request access, rectification or deletion of any data at ${mail}, and complain to the Spanish Data Protection Agency (aepd.es).</p>`]
+    : ["Política de privacidad", `<p><b>Responsable:</b> ${who}${mail?` (${mail})`:""}.</p>
+      <h3>Qué guardamos</h3><p>Esta web no tiene cuentas de usuario ni te pide datos personales. Tu progreso, rachas, ajustes e idioma se guardan solo en tu dispositivo (almacenamiento local) y nunca se nos envían.</p>
+      <h3>Juego online</h3><p>Para jugar online, el apodo que escribes y tus jugadas se envían cifrados con el código de sala a través de servidores públicos de mensajería (EMQX, HiveMQ, Eclipse Mosquitto). Solo quien tiene el código puede leerlos, y nosotros no guardamos nada.</p>
+      <h3>Alojamiento</h3><p>El proveedor de alojamiento puede registrar datos técnicos como tu dirección IP para servir la web y protegerla de ataques.</p>
+      <h3>Publicidad</h3><p>Mostramos anuncios mediante Google AdSense. Con tu consentimiento, Google puede usar cookies o identificadores para personalizar los anuncios; sin él, los anuncios no se personalizan. Puedes cambiar tu elección cuando quieras desde el mensaje de consentimiento. Más información: <a href="https://policies.google.com/technologies/partner-sites?hl=es" target="_blank" rel="noopener">cómo usa Google los datos</a>.</p>
+      <h3>Donaciones</h3><p>Las donaciones las gestionan Ko-fi y sus proveedores de pago con sus propias políticas; solo recibimos lo que muestran a los creadores.</p>
+      <h3>Tus derechos</h3><p>Puedes pedir acceso, rectificación o supresión de tus datos en ${mail}, y reclamar ante la Agencia Española de Protección de Datos (aepd.es).</p>`],
+    cookies: en ? ["Cookie policy", `<h3>Our own storage</h3><p>We use your browser's local storage only for things you ask for: progress, streaks, dark mode and language. This is technically necessary and needs no consent.</p>
+      <h3>Advertising cookies</h3><p>Google AdSense may set cookies to show, measure and, with your consent, personalise ads. Before any of them are used, a consent message managed by Google (a certified consent platform) lets you accept, reject or choose.</p>
+      <h3>How to change your choice</h3><p>Use the privacy and cookies link that the consent message leaves at the bottom of the page once ads are active, or delete this site's data from your browser settings.</p>`]
+    : ["Política de cookies", `<h3>Almacenamiento propio</h3><p>Usamos el almacenamiento local del navegador solo para lo que tú pides: progreso, rachas, modo noche e idioma. Es técnicamente necesario y no requiere consentimiento.</p>
+      <h3>Cookies de publicidad</h3><p>Google AdSense puede usar cookies para mostrar, medir y, si lo aceptas, personalizar anuncios. Antes de usarlas, un mensaje de consentimiento gestionado por Google (plataforma de consentimiento certificada) te deja aceptar, rechazar o elegir.</p>
+      <h3>Cómo cambiar tu elección</h3><p>Usa el enlace de privacidad y cookies que deja el mensaje de consentimiento al pie de la página cuando los anuncios están activos, o borra los datos de esta web desde los ajustes de tu navegador.</p>`]
+  }[kind];
+  app.innerHTML = top(T[0], "") + `<article class="legal" data-noi18n>${T[1]}</article>${siteFoot()}`;
+  bindBack();
+}
+/* ---------- Reto diario: 5 minijuegos iguales para todos cada día ---------- */
+const DAILY_POOL = ["conexion","compatriota","mote","trayectoria","companeros","oculto","pistas","impostor","colores","comparador","top5","exacto"];
+const DAILY_POOL2 = DAILY_POOL.concat(["cuadricula","mm","reto-1000"]), DAILY_POOL2_FROM = "2026-12-10";
+const DAILY_START = "2026-12-02";   // primer reto diario (los días anteriores no existían)
+const DAILY_KEEP = 3; // aciertos mínimos para mantener la racha
+const madridDate = (d=new Date()) => new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Madrid"}).format(d);
+const dayShift = (ds, n) => madridDate(new Date(Date.parse(ds+"T12:00:00Z")+n*864e5));
+const dayNum = ds => Math.round((Date.parse(ds+"T12:00:00Z")-Date.parse(DAILY_START+"T12:00:00Z"))/864e5)+1;
+const strHash = str => { let h=2166136261; for(const ch of str){ h^=ch.charCodeAt(0); h=Math.imul(h,16777619); } return h>>>0; };
+const DAILY_REV = {"2026-12-15":3}; /* si se rehace el reto de un día, sube aquí su número */
+const makeDay = d => { const r=mulberry(strHash("ffut-dia-"+d)), pool=(d>=DAILY_POOL2_FROM?DAILY_POOL2:DAILY_POOL).slice();
+  for(let i=pool.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [pool[i],pool[j]]=[pool[j],pool[i]]; }
+  return {date:d, order:pool.slice(0,5), r:0, res:[], playing:false, done:false, rev:DAILY_REV[d]||1}; };
+let DAILY = store.get("daily", null), ARC = store.get("daily-arc", null), DTAB = "hoy", DLAST = null;
+if(DAILY && (DAILY.rev||1)!==(DAILY_REV[DAILY.date]||1)){ try{
+  const st=store.get("daily-streak", null), score=(DAILY.res||[]).filter(Boolean).length;
+  if(DAILY.done && st && st.last===DAILY.date){ const prev = score>=DAILY_KEEP ? Math.max(0,(st.n||0)-1) : (st.lost||0);
+    st.n=prev; st.lost=0; st.last = prev>0 ? dayShift(DAILY.date,-1) : null; store.set("daily-streak", st); }
+  const h=store.get("daily-hist", {}); delete h[DAILY.date]; store.set("daily-hist", h);
+  DAILY=null; store.set("daily", null);
+}catch(e){ DAILY=null; } }
+const saveDaily = () => { store.set("daily", DAILY); store.set("daily-arc", ARC); };
+const dailyToday = () => { const d=madridDate(); if(!DAILY||DAILY.date!==d){ DAILY=makeDay(d); saveDaily(); } return DAILY; };
+const curSess = () => (ARC && ARC.playing && !ARC.done) ? ARC : DAILY;
+const dailyOnFor = h => { const S=curSess(); return !!(S && S.playing && !S.done && h===S.order[S.r] && (S!==DAILY || S.date===madridDate())); };
+const dailySeed = () => { const S=curSess(); return strHash(`ffut-dia-${S.date}-${S.r}-${S.order[S.r]}`); };
+const emojiOf = res => res.map(x=>x?"🟩":"🟥").join("");
+const dailyHist = () => store.get("daily-hist", {});
+const dailyStreak = () => store.get("daily-streak", {last:null, n:0, best:0});
+const dailyStreakNow = () => { const s=dailyStreak(), t=madridDate(); return (s.last===t||s.last===dayShift(t,-1)) ? s.n : 0; };
+function dailyGo(S){
+  if(partyOn()&&PARTY.playing){ PARTY.playing=false; saveParty(); }
+  if(typeof MIX!=="undefined"&&MIX&&MIX.playing){ MIX.playing=false; saveMix(); }
+  if(S===DAILY && ARC) ARC.playing=false;
+  if(S!==DAILY && DAILY) DAILY.playing=false;
+  S.playing=true; saveDaily(); const h=S.order[S.r];
+  if(location.hash.slice(1)===h) route(); else location.hash=h;
+}
+function dailyFinish(S){
+  const score=S.res.filter(Boolean).length, h=dailyHist();
+  if(S===DAILY){ const st=dailyStreak();
+    if(st.last!==S.date){ const prevN=(st.last===dayShift(S.date,-1)&&st.n>0)?st.n:0; st.n = score>=DAILY_KEEP ? (prevN ? prevN+1 : 1) : 0; st.lost = score>=DAILY_KEEP ? 0 : prevN; st.best=Math.max(st.best||0, st.n); st.last=S.date; store.set("daily-streak", st); }
+    if(h[S.date]==null){ h[S.date]=score; store.set("daily-hist", h); }
+    if(typeof albOnDaily==="function") try{ albOnDaily(S.date); }catch(e){}
+    DTAB="hoy";
+  } else {
+    if(h[S.date]==null){ h[S.date]=score; store.set("daily-hist", h); const a=store.get("daily-arcres",{}); a[S.date]=S.res; store.set("daily-arcres", a); }
+    DTAB="arc"; DLAST={date:S.date, res:S.res.slice()};
+  }
+  if(S===DAILY && S.ph==null) S.ph=dyPhrase(S); /* la misma frase en pantalla y al compartir */
+  S.done=true; S.playing=false; saveDaily();
+  if(location.hash.slice(1)==="diario") route(); else location.hash="diario";
+}
+const dailyResult = (id, win) => {
+  const S=curSess(); if(!dailyOnFor(location.hash.slice(1)) || id!==S.order[S.r]) return false;
+  S.playing=false; S.res.push(!!win); saveDaily();
+  const last=S.r>=S.order.length-1, tag=S===DAILY?L("Reto diario","Daily challenge"):`#${dayNum(S.date)}`;
+  setTimeout(()=>{ showSheet(win?"ok":"bad", `<span class="sh-ic">${win?"✓":"✕"}</span><div class="sh-tx"><b>${win?"¡Superado!":"Fallado"}</b><small>${tag} ${S.r+1}/${S.order.length} · ${emojiOf(S.res)}</small></div><button class="btn" id="shgo">${last?"Ver resultado":"Siguiente"}</button>`);
+    document.getElementById("shgo").onclick=()=>{ sheetOff(); S.r++; if(S.r>=S.order.length) dailyFinish(S); else { saveDaily(); dailyGo(S); } }; }, 600);
+  return true;
+};
+const untilMidnight = () => { const p=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Madrid",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date()).split(":").map(Number);
+  const left=86400-(p[0]*3600+p[1]*60+p[2]), hh=Math.floor(left/3600), mm=Math.floor(left%3600/60), ss=left%60; return `${String(hh).padStart(2,"0")}:${String(mm).padStart(2,"0")}:${String(ss).padStart(2,"0")}`; };
+const dailyShareText = () => `Formidable.fut · ${L("Reto diario","Daily challenge")} #${dayNum(DAILY.date)}\n${emojiOf(DAILY.res)} ${DAILY.res.filter(Boolean).length}/${DAILY.order.length}${(()=>{ const n=dailyStreakNow(); return `\n🔥 ${L(`Racha de ${n} ${n===1?"día":"días"}`,`${n}-day streak`)}`; })()}\n${location.origin}${location.pathname}`;
+/* imagen para compartir el resultado del diario (1080×1350, se dibuja en el móvil) */
+const DY_PHRASES = {
+  4:["{g} me ha hecho la cobra.","Al palo en {g}, por poco.","{g}, anulado por el VAR.","Casi pleno. {g}, mañana.","Todo perfecto menos {g}.","{g} se me ha atragantado.","Fuera de juego en {g} por un pelo.","Me ha faltado {g} para el pleno.","Póker, pero {g} se resiste.","Ha faltado {g} para la foto perfecta.","Al larguero en {g}. Mañana entra.","{g} me ha pillado a contrapié.","{g} me ha amargado la fiesta.","Una mancha en {g} y adiós al pleno.","Matrícula de honor… salvo en {g}.","{g} ha sido mi talón de Aquiles.","Rozando la perfección. Culpa de {g}.","{g} me ha dejado sin vuelta de honor.","Cuatro de cinco. {g} me debe una.","Fallo en {g} en el último minuto."],
+  3:["Victoria sufrida, pero victoria.","Tres puntos y a casa.","Partido de barro, pero cuenta.","Se gana como se puede.","Sin brillo, pero con los tres puntos.","Aprobado raspado, que cuenta igual.","Gol en el descuento y a casa.","Lo justo para seguir vivo.","Ganar sin jugar bien también es de grandes.","Con lo puesto, pero dentro.","Sufriendo, como a la afición le gusta.","El resultado es lo que cuenta.","Hoy tocaba competir, no brillar.","Tres de cinco y la racha intacta.","Ni para Europa, ni para el descenso."],
+  2:["Empate con sabor a poco.","Hoy tocaba rotaciones.","Ni frío ni calor.","Hoy el balón no quería entrar.","Mal día en la oficina.","Se me ha hecho largo el partido.","A medio gas.","Jugamos como nunca, perdimos como siempre.","Hoy me ha faltado pegada.","Buenas sensaciones, mal resultado.","El árbitro no estaba de mi lado.","Hoy he jugado con el freno de mano.","Dos goles y a esperar el milagro.","Partido de trámite.","Hoy ha faltado el último pase.","Dos de cinco. Toca vídeo y autocrítica.","Me he quedado en tierra de nadie.","Más posesión que ocasiones."],
+  1:["Hoy me quedo en el banquillo.","El gol del honor y gracias.","Me han pintado la cara.","Hoy he jugado en chanclas.","Mejor no ver el resumen.","Partido para olvidar.","El míster me cambia en el descanso.","Al menos he marcado uno.","Hoy ha sido un partido de pretemporada.","Me han pasado por encima.","El de hoy lo borro del currículum.","Uno de cinco. Habrá que hablar con el míster.","Lo mejor del partido ha sido el himno.","He tocado un balón y gracias.","Me han hecho un rondo.","Esto no sale ni en el resumen.","Hoy se me ha olvidado jugar.","Silbidos de la grada y para casa."],
+  0:["Goleada en contra. Mañana más.","Hoy ni el utillero.","Me voy a la ducha antes de tiempo.","Hoy ni he salido del vestuario.","Me he quedado en el autobús.","Cero. Ni un córner a favor.","Esto lo arreglamos mañana.","Me he equivocado de estadio.","Hoy he venido a ver el partido.","Mañana pido el traspaso.","Hoy he jugado con los ojos cerrados.","Lo importante es participar.","Me he dejado las botas en casa.","Ni con el VAR a favor.","Hoy era día de descanso, ¿no?"]};
+const DY_PHRASES_EN = {
+  4:["The {g} gave me the slip.","Hit the post on the {g}.","VAR ruled out my {g}.","So close. I'll get the {g} tomorrow.","Perfect apart from the {g}.","Choked on the {g}.","Offside by a hair on the {g}.","The {g} cost me the perfect score.","Four-goal haul, but the {g} held out.","The {g} photobombed my perfect day.","Crossbar on the {g}. Tomorrow it goes in.","The {g} wrong-footed me.","The {g} spoiled the party.","One slip on the {g} and no perfect score.","Top marks… except the {g}.","The {g} was my Achilles' heel.","So close to perfect. Blame the {g}.","The {g} cost me the lap of honour.","Four of five. The {g} owes me one.","Last-minute miss on the {g}."],
+  3:["Ugly win, but a win.","Three points and home.","Muddy game, still counts.","You win however you can.","No shine, but three points.","Scraped through. Still counts.","Late winner and off home.","Just enough to stay alive.","Winning ugly is what big teams do.","Barely, but we're through.","Suffering, just how the fans like it.","The result is all that matters.","A day to compete, not to shine.","Three of five, streak intact.","Mid-table: no Europe, no relegation."],
+  2:["A draw that feels like a loss.","Rotation day.","Neither here nor there.","The ball wouldn't go in today.","Bad day at the office.","That match felt long.","Running at half speed.","Played better than ever, lost as usual.","Lacked a cutting edge today.","Good feelings, bad result.","The ref wasn't on my side.","Played with the handbrake on.","Two goals and hoping for a miracle.","Just going through the motions.","Missing the final pass today.","Two of five. Time for video analysis.","Stuck in no man's land.","More possession than chances."],
+  1:["Stuck on the bench today.","One consolation goal and that's it.","They ran rings round me.","Played in flip-flops today.","Better skip the highlights.","One to forget.","Subbed off at half-time.","At least I scored one.","Felt like a pre-season friendly.","They ran right over me.","Deleting today from my CV.","One of five. Time to talk to the manager.","The anthem was the highlight.","Touched the ball once, and that's it.","I was piggy in the middle all day.","Won't even make the highlights.","Forgot how to play today.","Booed off by my own fans."],
+  0:["Thrashed. Tomorrow's another day.","Even the kit man did better.","Early bath for me.","Never left the dressing room.","Stayed on the team bus.","Zero. Not even a corner.","We'll sort this out tomorrow.","Went to the wrong stadium.","Came to watch the game today.","Asking for a transfer tomorrow.","Played with my eyes closed today.","It's the taking part that counts.","Left my boots at home.","Not even with VAR on my side.","Today was a rest day, right?"]};
+const dyPhrase = S => { if(S.ph!=null) return S.ph; const ok=S.res.filter(Boolean).length; if(ok>=5) return ""; const set=(LANG==="en"?DY_PHRASES_EN:DY_PHRASES)[ok], k=Math.floor(Math.random()*set.length);
+  const miss=S.order.find((m,i)=>!S.res[i]), g=(GAMES.find(x=>x.id===miss)||{}).t||"";
+  return set[k].replace("{g}", g); };
+const svgImg = (svg) => new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=rej; im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg); });
+const BALL_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><clipPath id="b"><circle cx="50" cy="50" r="50"/></clipPath><circle cx="50" cy="50" r="50" fill="#e2a704"/><g clip-path="url(#b)"><g transform="translate(50 50) scale(1.16) translate(-50 -50)" stroke="#db9d00" stroke-width="4.5" stroke-linejoin="round"><polygon points="34.00,44.80 40.11,63.61 59.89,63.61 66.00,44.80 50.00,33.18" fill="#db9d00"/><polygon points="30.23,77.22 14.23,72.02 14.23,82.41 30.23,94.04 40.11,90.82" fill="#db9d00"/><polygon points="18.01,22.78 8.12,26.00 2.01,44.80 8.12,53.21 18.01,39.60" fill="#db9d00"/><polygon points="85.77,72.02 69.77,77.22 59.89,90.82 69.77,94.04 85.77,82.41" fill="#db9d00"/><polygon points="50.00,16.36 66.00,11.16 59.89,2.75 40.11,2.75 34.00,11.16" fill="#db9d00"/><polygon points="91.88,26.00 81.99,22.78 81.99,39.60 91.88,53.21 97.99,44.80" fill="#db9d00"/><path d="M50 16.36V33.18M66 44.8L82 39.6M59.9 63.6L69.8 77.2M40.1 63.6L30.2 77.2M34 44.8L18 39.6M82 22.8V39.6M85.8 72L91.9 53.2M59.9 90.8H40.1M14.2 72L8.1 53.2M18 22.8L34 11.2M66 11.2L82 22.8" fill="none"/></g></g></svg>';
+async function dailyImage(S, stOv, stTop=true, lostOv, oroOv){
+  /* formato de la vista previa aprobada (tarjeta ancha ~2:1), escala ×2 */
+  try{ await Promise.all(['400 60px "Anton"','600 60px "Inter"','400 60px "Inter"','800 60px "Inter"'].map(f=>document.fonts.load(f))); }catch(e){}
+  const k=2, W=728*k, H=(stTop?292:372)*k, dy=stTop?12*k:0, P=26*k, cv=document.createElement("canvas"); cv.width=W; cv.height=H; const x=cv.getContext("2d");
+  const ok=S.res.filter(Boolean).length, n=S.order.length, perfect=ok===n, gold="#d9a83a";
+  const oro = oroOv!=null ? oroOv : (document.documentElement.dataset.theme==="oro" && goldOK());
+  const T = oro ? {tx:"#2a1a03", mu:"#6b4c12", dim:"#9a7630", ph:"#4a3208", fut:"#6b4c12", on:"#7a4a00", sq:"#6b480f", sqi:"#fbe6a6", big:"#5a3a06"} : {tx:"#f3efe6", mu:"#a59f93", dim:"#6b665e", ph:"#d6d0c4", fut:"#a59f93", on:"#e2a704", sq:gold, sqi:"#3a2604", big:"#e9c46a"};
+  if(oro){ const g0=x.createRadialGradient(W/2,-H*.1,0,W/2,-H*.1,H*3); g0.addColorStop(0,"#fdf0c2"); g0.addColorStop(.3,"#f0cf73"); g0.addColorStop(.62,"#dcae4a"); g0.addColorStop(1,"#b98a2e"); x.fillStyle=g0; } else x.fillStyle="#111214";
+  x.fillRect(0,0,W,H);
+  const failed=ok<DAILY_KEEP;
+  if(oro){ x.strokeStyle="rgba(74,48,6,.28)"; x.lineWidth=1.5*k; x.beginPath(); x.roundRect(9*k,9*k,W-18*k,H-18*k,17*k); x.stroke(); }
+  else if(perfect){ x.strokeStyle=gold; x.lineWidth=2*k; x.beginPath(); x.roundRect(k,k,W-2*k,H-2*k,22*k); x.stroke(); }
+  x.textBaseline="alphabetic";
+  /* logo: FORMIDABLE con el balón como punto, y «fut» pequeño */
+  x.textAlign="left"; x.font=`400 ${26*k}px "Anton"`; x.fillStyle=T.tx;
+  const lw=x.measureText("FORMIDABLE").width, by=54*k; x.fillText("FORMIDABLE",P,by);
+  const bs=Math.round(26*k*.24); try{ const ball=await svgImg(BALL_SVG); x.drawImage(ball,P+lw+2*k,by-bs,bs,bs); }catch(e){ x.fillStyle=gold; x.beginPath(); x.arc(P+lw+2*k+bs/2,by-bs/2,bs/2,0,7); x.fill(); }
+  x.fillStyle=T.fut; x.font=`400 ${14*k}px "Anton"`; x.fillText("FUT",P+lw+bs+5*k,by);
+  x.fillStyle=T.mu; x.font=`400 ${19*k}px "Inter"`; x.textAlign="right"; x.fillText(`#${dayNum(S.date)} · ${fmtDay(S.date)}`,W-P,by);
+  /* cuadrados */
+  const sz=60*k, gap=10*k, tw=n*sz+(n-1)*gap, x0=(W-tw)/2, y0=82*k+dy;
+  for(let i=0;i<n;i++){ const g=GAMES.find(z=>z.id===S.order[i]), c=perfect?T.sq:S.res[i]?"#3f9e5f":"#c9483a", ic=perfect?T.sqi:S.res[i]?"#e4f6ea":"#fde4de";
+    const px=x0+i*(sz+gap); x.fillStyle=c; x.beginPath(); x.roundRect(px,y0,sz,sz,10*k); x.fill();
+    const isz=Math.round(sz*.55);
+    if(g&&ICONS[g.ic]){ try{ const im=await svgImg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="${isz}" height="${isz}"><style>.a{fill:${ic}}</style><g fill="none" stroke="${ic}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" color="${ic}">${ICONS[g.ic].replace(/currentColor/g,ic)}</g></svg>`); x.drawImage(im,px+(sz-isz)/2,y0+(sz-isz)/2,isz,isz); }catch(e){} } }
+  /* resultado y frase */
+  x.textAlign="center";
+  if(perfect){ x.fillStyle=T.big; x.font=`600 ${39*k}px "Inter"`; if("letterSpacing" in x) x.letterSpacing=`${1.6*k}px`; x.fillText("¡FORMIDABLE!",W/2,199*k+dy); if("letterSpacing" in x) x.letterSpacing="0px";
+    x.fillStyle=T.mu; x.font=`400 ${23*k}px "Inter"`; x.fillText(`${ok}/${n}`,W/2,239*k+dy); }
+  else { x.fillStyle=T.tx; x.font=`600 ${40*k}px "Inter"`; x.fillText(`${ok}/${n}`,W/2,207*k+dy);
+    x.fillStyle=T.ph; x.font=`italic 400 ${19*k}px "Inter"`; x.fillText(dyPhrase(S),W/2,243*k+dy); }
+  /* racha: llama + número (abajo, o arriba bajo la fecha) */
+  const isD=stOv!=null||S===DAILY, st=stOv!=null?stOv:S===DAILY?dailyStreakNow():0;
+  const fl=c=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="64" height="64"><path d="M12 10.941c2.333 -3.308 .167 -7.823 -1 -8.941c0 3.395 -2.235 5.299 -3.667 6.706c-1.43 1.408 -2.333 3.621 -2.333 5.588c0 3.704 3.134 6.706 7 6.706s7 -3.002 7 -6.706c0 -1.712 -1.232 -4.403 -2.333 -5.588c-2.084 3.353 -3.257 3.353 -4.667 2.235" fill="none" stroke="${c}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const drawSt=async(cx,cy,fs,ns,align)=>{ const on=st>=3, col=on?T.on:T.dim, txt=String(st);   /* la llama se enciende al 3er día seguido */
+    x.font=`600 ${ns}px "Inter"`; const nw=x.measureText(txt).width, tot=fs+6*k+nw; let sx=align==="right"?cx-tot:cx-tot/2;
+    try{ const f=await svgImg(fl(col)); x.drawImage(f,sx,cy-fs*.62,fs,fs); }catch(e){}
+    x.textAlign="left"; x.fillStyle=on?T.tx:st>0?T.mu:T.dim; x.fillText(txt,sx+fs+6*k,cy+ns*.32); };
+  /* racha perdida (de más de 3 días) */
+  const lost=lostOv!=null?lostOv:(S===DAILY&&failed?(dailyStreak().lost||0):0);
+  if(isD && stTop && st===0 && lost>3){ const cy=54*k-26*k*.32, fs=20*k;
+    const txt=LANG==="en"?`${lost}-day streak broken`:`Racha de ${lost} rota`;
+    x.font=`500 ${17*k}px "Inter"`; const tw2=x.measureText(txt).width, tot=fs+7*k+tw2; let sx=W/2-tot/2;
+    try{ const f=await svgImg(fl("#e0574a")); x.drawImage(f,sx,cy-fs*.62,fs,fs); }catch(e){}
+    x.textAlign="left"; x.fillStyle="#e8877b"; x.fillText(txt,sx+fs+7*k,cy+6*k); }
+  else if(isD && stTop && !(st===0 && lost>3)){ await drawSt(W/2, 54*k-26*k*.32, 24*k, 24*k, "center"); }
+  else if(isD){ x.strokeStyle="#2c2d31"; x.lineWidth=1*k; x.beginPath(); x.moveTo(P,262*k); x.lineTo(W-P,262*k); x.stroke(); await drawSt(W/2, 312*k, 30*k, 33*k, "center"); }
+  return new Promise(r=>cv.toBlob(r,"image/png"));
+}
+window.dailyImage = dailyImage;
+const fmtDay = ds => new Intl.DateTimeFormat(LANG==="en"?"en-GB":"es-ES",{day:"numeric",month:"short",timeZone:"UTC"}).format(new Date(ds+"T12:00:00Z"));
+const FLAME = '<svg class="fl" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 10.941c2.333 -3.308 .167 -7.823 -1 -8.941c0 3.395 -2.235 5.299 -3.667 6.706c-1.43 1.408 -2.333 3.621 -2.333 5.588c0 3.704 3.134 6.706 7 6.706s7 -3.002 7 -6.706c0 -1.712 -1.232 -4.403 -2.333 -5.588c-2.084 3.353 -3.257 3.353 -4.667 2.235"/></svg>';
+const fmdDay = ds => new Intl.DateTimeFormat(LANG==="en"?"en-GB":"es-ES",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"}).format(new Date(ds+"T12:00:00Z")).replace(" de "," ").replace(/ de /," ");
+function dailyTabHoy(){
+  const ok=DAILY.res.filter(Boolean).length, n=DAILY.order.length, perf=DAILY.done&&ok>=n;
+  if(DAILY.done && DAILY.ph==null){ DAILY.ph=dyPhrase(DAILY); saveDaily(); }
+  const list=DAILY.order.map((id,k)=>{ const g=GAMES.find(x=>x.id===id), r=DAILY.res[k], now=k===DAILY.r&&!DAILY.done;
+    return `<li class="${r===true?"ok":r===false?"ko":now?"now":""}"><svg class="gwm" viewBox="0 0 48 48" aria-hidden="true">${ICONS[g.ic]||""}</svg><span class="m">${k+1}</span><span class="n">${esc(g.t)}</span><b>${r===true?"✓":r===false?"✕":now?ARRW:""}</b></li>`; }).join("");
+  const sq=DAILY.order.map((id,k)=>{ const g=GAMES.find(x=>x.id===id); return `<span class="${DAILY.res[k]?"ok":"ko"}" style="--d:${k*90}ms"><svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[g.ic]||""}</svg></span>`; }).join("");
+  const stN=dailyStreakNow(), lost=DAILY.done&&ok<DAILY_KEEP&&stN===0?(dailyStreak().lost||0):0;
+  const res = !DAILY.done ? `<p class="rule">Cinco minijuegos, los mismos para todo el mundo. Un intento al día. Con 3 aciertos o más mantienes la racha.</p>`
+    : `<div class="dyact"><button class="btn start dyshb" id="dyshare"><svg class="lnk" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>Compartir resultado</button>${SITE.kofi?`<a class="dykf" href="https://ko-fi.com/${encodeURIComponent(SITE.kofi)}" target="_blank" rel="noopener" aria-label="Invítame a un café en Ko-fi"><span aria-hidden="true">☕</span></a>`:`<button type="button" class="dykf" data-kofi-soon aria-label="Invítame a un café (muy pronto)"><span aria-hidden="true">☕</span></button>`}</div><div class="dyres${perf?" perf":""}"><div class="dyhd"><span class="dylogo">FORMIDABLE<i class="fball"></i><small>FUT</small></span><span class="dyk">#${dayNum(DAILY.date)} · ${fmdDay(DAILY.date)}</span></div><div class="dysq">${sq}</div>${perf
+      ? `<h2 class="dyform"><span>¡FORMIDABLE!</span></h2><p class="dysc">${ok}/${n}</p>`
+      : `<p class="dysc big">${ok}/${n}</p><p class="dyph">${esc(DAILY.ph||"")}</p>`}</div>`;
+  return `${res}
+    <div class="dystats"><div class="dyrk${stN>=3?" on":""}${lost>3?" lost":""}"><b>${FLAME}${stN}</b><small>${lost>3?(LANG==="en"?`${lost}-day streak broken`:`Racha de ${lost} rota`):"Racha"}</small></div><div><b>${dailyStreak().best||0}</b><small>Mejor racha</small></div><div><b id="dycd">${untilMidnight()}</b><small>Siguiente reto</small></div></div>
+    <ol class="rank dylist">${list}</ol>
+    ${DAILY.done?"":`<div class="row" style="margin-top:16px"><button class="btn start" id="dygo">${DAILY.r>0?`Continuar · ${DAILY.r+1}/${DAILY.order.length}`:"Empezar reto"} ${ARRW}</button></div>`}`;
+}
+function dailyTabArc(){
+  const h=dailyHist(), today=madridDate(), days=[]; for(let d=dayShift(today,-1); d>=DAILY_START && days.length<90; d=dayShift(d,-1)) days.push(d);
+  const pend = ARC && !ARC.done && ARC.r>0 ? `<a class="mp cont" href="javascript:void 0" id="arccont"><span class="mp-ic">${ARRW}</span><span><b>Continuar reto #${dayNum(ARC.date)}</b><small>${ARC.r+1}/${ARC.order.length} · ${fmtDay(ARC.date)}</small></span></a>` : "";
+  const last = DLAST ? `<div class="podium dyarc"><p class="t-k">Reto #${dayNum(DLAST.date)} · ${fmtDay(DLAST.date)}</p><h2 class="fit"><span class="fit-in">${DLAST.res.filter(Boolean).length} de ${DLAST.res.length}</span></h2><p class="dyem">${emojiOf(DLAST.res)}</p></div>` : "";
+  if(!days.length) return `${last}<p class="rule">Todavía no hay retos anteriores. Vuelve mañana.</p>`;
+  return `${last}${pend}<p class="rule">Juega los retos que te perdiste. Cuentan para tus estadísticas la primera vez, pero no para la racha.</p>
+    <div class="arcgrid">${days.map(d=>{ const sc=h[d]; return `<button class="arcd ${sc==null?"new":sc>=DAILY_KEEP?"win":"lose"}" data-day="${d}"><span class="an">#${dayNum(d)}</span><span class="ad2">${fmtDay(d)}</span><b>${sc==null?"Jugar":`${sc}/5`}</b></button>`; }).join("")}</div>`;
+}
+function dailyTabStats(){
+  const h=dailyHist(), vals=Object.values(h), n=vals.length, won=vals.reduce((a,b)=>a+b,0), dist=[0,0,0,0,0,0]; vals.forEach(v=>dist[Math.max(0,Math.min(5,v))]++);
+  const mx=Math.max(1,...dist), keep=vals.filter(v=>v>=DAILY_KEEP).length, todayS=h[madridDate()];
+  return `<div class="dygrid">
+      <div><b>${n}</b><small>Retos jugados</small></div>
+      <div><b>${n?(won/n).toFixed(1).replace(".",LANG==="en"?".":","):"0"}<i>/5</i></b><small>Media por reto</small></div>
+      <div><b>${won}<i>/${n*5}</i></b><small>Juegos ganados</small></div>
+      <div><b>${n?Math.round(won/(n*5)*100):0}<i>%</i></b><small>Acierto</small></div>
+      <div><b>${keep}</b><small>Retos con 3+</small></div>
+      <div><b>${dailyStreakNow()}<i> · ${dailyStreak().best||0}</i></b><small>Racha · mejor</small></div>
+    </div>
+    <h3 class="ph">Aciertos por reto</h3>
+    <div class="dist">${[5,4,3,2,1,0].map(k=>`<div class="dr${k>=DAILY_KEEP?" win":" lose"}${todayS===k?" today":""}"><span class="dk">${k}</span><div class="db"><i class="${dist[k]?"":"z"}" style="width:${dist[k]?Math.max(8,dist[k]/mx*90):0}%"></i><b>${dist[k]}</b></div></div>`).join("")}</div>
+    <p class="foot">Verde: retos con ${DAILY_KEEP} o más aciertos (mantienen la racha). Marcado: el de hoy.</p>
+    <h3 class="ph">${L("Copia de seguridad","Backup")}</h3>
+    <div class="bk"><p>${L("Pasa tu racha e historial a otro móvil u ordenador: copia el código aquí y pégalo en el otro dispositivo.","Move your streak and history to another phone or computer: copy the code here and paste it on the other device.")}</p>
+      <div class="row"><button class="btn ghost" id="bkcopy">${L("Copiar mi código","Copy my code")}</button></div>
+      <textarea id="bkin" rows="3" spellcheck="false" autocomplete="off" placeholder="${L("Pega aquí un código para restaurar","Paste a code here to restore")}"></textarea>
+      <div class="row"><button class="btn ghost" id="bkrestore">${L("Restaurar","Restore")}</button></div></div>`;
+}
+/* ---- copia de seguridad del progreso (racha, historial, récords) ---- */
+const BK_SKIP = /^(party|mix|onl)/;
+function bkExport(){
+  const o={}; try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(!k||k.indexOf("ffut:")!==0) continue; const s=k.slice(5); if(BK_SKIP.test(s)) continue; o[s]=localStorage.getItem(k); } }catch(e){}
+  const u=new TextEncoder().encode(JSON.stringify(o)); let b=""; u.forEach(c=>b+=String.fromCharCode(c));
+  return "FFUT1."+btoa(b).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function bkParse(t){
+  t=String(t||"").replace(/\s+/g,""); if(t.indexOf("FFUT1.")!==0) return null;
+  try{ let b=t.slice(6).replace(/-/g,"+").replace(/_/g,"/"); while(b.length%4) b+="=";
+    const bin=atob(b), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
+    const o=JSON.parse(new TextDecoder().decode(u)), r={};
+    for(const k in o){ if(!/^[a-zA-Z0-9:_-]{1,40}$/.test(k)||BK_SKIP.test(k)||typeof o[k]!=="string"||o[k].length>300000) continue; JSON.parse(o[k]); r[k]=o[k]; }
+    return Object.keys(r).length?r:null;
+  }catch(e){ return null; }
+}
+function bkBind(){
+  on("bkcopy",async()=>{ const c=bkExport();
+    try{ await navigator.clipboard.writeText(c); onlToast(L("Código copiado","Code copied")); }
+    catch(e){ const t=document.getElementById("bkin"); if(t){ t.value=c; t.select(); } onlToast(L("Copia el código del cuadro","Copy the code from the box")); } },true);
+  on("bkrestore",()=>{ const t=document.getElementById("bkin"), r=bkParse(t&&t.value);
+    if(!r){ onlToast(L("Código no válido","Invalid code")); return; }
+    askSheet(L("¿Restaurar? Se sustituirá el progreso de este dispositivo.","Restore? This will replace the progress on this device."), L("Restaurar","Restore"), ()=>{
+      try{ for(const k in r) localStorage.setItem("ffut:"+k, r[k]); }catch(e){}
+      location.reload(); }, "liar"); },true);
+}
+function dailyPage(){
+  dailyToday(); clearInterval(window.DTMR);
+  const tabs=[["hoy","Hoy"],["arc","Anteriores"],["stats","Estadísticas"]];
+  app.innerHTML = top("Reto diario", `#${dayNum(DAILY.date)}`) + `
+    <div class="seg dytabs">${tabs.map(([k,t])=>`<button data-tab="${k}" class="${DTAB===k?"on":""}">${t}</button>`).join("")}</div>
+    ${DTAB==="arc"?dailyTabArc():DTAB==="stats"?dailyTabStats():dailyTabHoy()}
+    <div class="kofi-top">${kofiBox()}</div>${adSlot("daily")}`;
+  bindBack();
+  app.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{ DTAB=b.dataset.tab; if(DTAB!=="arc") DLAST=null; dailyPage(); });
+  on("dygo",()=>dailyGo(DAILY)); bkBind();
+  on("arccont",()=>dailyGo(ARC));
+  app.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>{ DLAST=null; ARC=makeDay(b.dataset.day); dailyGo(ARC); });
+  on("dyshare",async()=>{ const t=dailyShareText();
+    try{ if(navigator.share){
+      let files=null; try{ const b=await dailyImage(DAILY); const f=new File([b],`formidable-${DAILY.date}.png`,{type:"image/png"}); if(navigator.canShare&&navigator.canShare({files:[f]})) files=[f]; }catch(e){}
+      await navigator.share(files?{files, text:t}:{text:t}); return; } }catch(e){ if(e&&e.name==="AbortError") return; }
+    try{ await navigator.clipboard.writeText(t); onlToast(L("Resultado copiado","Result copied")); }catch(e){ onlToast(L("No se pudo copiar","Couldn't copy")); } });
+  if(DTAB==="hoy") window.DTMR=setInterval(()=>{ const el=document.getElementById("dycd"); if(!el){ clearInterval(window.DTMR); return; } el.textContent=untilMidnight(); if(madridDate()!==DAILY.date){ clearInterval(window.DTMR); dailyPage(); } }, 1000);
+  requestAnimationFrame(fitAll);
+}
+function mixGo(){
+  const id=mixCur(); if(LRETO.includes(id)) store.set("reto:lv", LRETO.indexOf(id));
+  if(partyOn()&&PARTY.playing){ PARTY.playing=false; saveParty(); }
+  MIX.playing=true; saveMix(); const h=mixHash(id);
+  if(location.hash.slice(1)===h) route(); else location.hash=h;
+}
+const mixResult = (id, win) => {
+  if(!mixOn() || !MIX.playing || location.hash.slice(1)!==mixHash(mixCur())) return;
+  if(partyOn()&&PARTY.playing&&PARTY.order[PARTY.r]===id) return;
+  if(typeof ONL!=="undefined"&&ONL&&ONL.game===id&&(ONL.playing||!ONL.over)) return;
+  const cur=mixCur(); if(id!==cur && !(LRETO.includes(cur) && /^reto-/.test(id))) return;
+  MIX.playing=false; MIX.res.push(!!win); saveMix();
+  const last=MIX.r>=MIX.rounds-1, ok=MIX.res.filter(Boolean).length;
+  setTimeout(()=>{ showSheet(win?"ok":"bad", `<span class="sh-ic">${win?"✓":"✕"}</span><div class="sh-tx"><b>${win?"¡Superado!":"Fallado"}</b><small>Ronda ${MIX.r+1}/${MIX.rounds} · llevas ${ok}</small></div><button class="btn" id="shgo">${last?"Ver resultado":"Siguiente ronda"}</button>`);
+    document.getElementById("shgo").onclick=()=>{ sheetOff(); MIX.r++; saveMix(); if(MIX.r>=MIX.rounds) location.hash="mezcla-fin"; else mixGo(); }; }, 600);
+};
+function mixSetup(){
+  const prev = store.get("mix-cfg", {games:MIXG(), rounds:10});
+  let games = new Set(prev.games.filter(id=>MIXG().includes(id))), rounds = prev.rounds;
+  const chip = id => { const g=partyGame(id); return `<button data-g="${id}" class="${games.has(id)?"on":""}" style="--cb:${CARD_KIT[g.kit][0]};--cf:${CARD_KIT[g.kit][1]}">${esc(g.t)}</button>`; };
+  const render = () => {
+    app.innerHTML = top("Partida personalizada", "") + `
+      ${mixOn()&&MIX.r<MIX.rounds?`<a class="mp cont" id="mcont" href="javascript:void 0"><span class="mp-ic">${ARRW}</span><span><b>Continuar partida</b><small>Ronda ${MIX.r+1}/${MIX.rounds} · ${esc(partyGame(mixCur()).t)}</small></span></a>`:""}
+      <p class="rule">Elige los juegos y cuántas rondas. Te irán saliendo al azar, uno tras otro.</p>
+      <h3 class="ph">Rondas</h3>
+      <div class="seg">${[5,10,20].map(r=>`<button data-r="${r}" class="${r===rounds?"on":""}">${r}</button>`).join("")}<input class="rcust ${[5,10,20].includes(rounds)?"":"on"}" id="rcust" type="number" inputmode="numeric" min="1" max="99" placeholder="XX" value="${[5,10,20].includes(rounds)?"":rounds}"></div>
+      <div class="allnone"><span>Juegos</span><button id="gall">Todos</button><button id="gnone">Ninguno</button></div>
+      <div class="gpick">${MIXG().map(chip).join("")}</div>
+      <div class="row" style="margin-top:18px"><button class="btn start" id="go" ${games.size?"":"disabled"}>Empezar partida ${ARRW}</button></div>`;
+    bindBack();
+    on("mcont",()=>mixGo());
+    app.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{ rounds=+b.dataset.r; render(); });
+    { const rc=document.getElementById("rcust"); rc.oninput=()=>{ const v=Math.max(1,Math.min(99,parseInt(rc.value,10)||0)); if(!rc.value) return; rounds=v; rc.classList.add("on"); app.querySelectorAll("[data-r]").forEach(b=>b.classList.remove("on")); }; rc.onchange=()=>{ if(rc.value) render(); }; }
+    app.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{ const id=b.dataset.g; games.has(id)?games.delete(id):games.add(id); render(); });
+    on("gall",()=>{ MIXG().forEach(id=>games.add(id)); render(); });
+    on("gnone",()=>{ games.clear(); render(); });
+    on("go",()=>{ if(!games.size) return; store.set("mix-cfg",{games:[...games], rounds});
+      MIX={active:true, rounds, order:mkOrder([...games], rounds), r:0, res:[], playing:false, lv:store.get("reto:lv",0)}; saveMix(); mixGo(); });
+  };
+  render();
+}
+function mixEnd(){
+  sheetOff();
+  if(!MIX){ location.hash=""; return; }
+  const ok=MIX.res.filter(Boolean).length, n=MIX.res.length;
+  app.innerHTML = top("Partida personalizada", "") + `
+    <div class="podium"><p class="t-k">Resultado</p><h2 class="fit"><span class="fit-in">${ok} de ${n}</span></h2><p class="t-k">rondas superadas</p></div>
+    <ol class="rank">${MIX.order.slice(0,n).map((id,k)=>`<li><span class="m">${k+1}</span><span class="n">${esc(partyGame(id).t)}</span><b>${MIX.res[k]?"✓":"✕"}</b></li>`).join("")}</ol>
+    <div class="row" style="margin-top:16px"><button class="btn" id="again">Otra igual</button><button class="btn ghost" id="cfg">Cambiar juegos</button></div>${adSlot("end")}`;
+  bindBack();
+  if(MIX.active){ store.set("reto:lv", MIX.lv||0); MIX.active=false; saveMix(); }
+  on("again",()=>{ const g=[...new Set(MIX.order)]; MIX={active:true, rounds:MIX.rounds, order:mkOrder(g, MIX.rounds), r:0, res:[], playing:false, lv:store.get("reto:lv",0)}; saveMix(); mixGo(); });
+  on("cfg",()=>{ location.hash="mezcla"; });
+}
+function partySetup(){
+  const prev = store.get("party-cfg2", {names:["",""], games:[...SHOUT_DEF,...DUEL], rounds:5});
+  let names = prev.names.slice(), games = new Set(prev.games), rounds = prev.rounds;
+  const chip = g => `<button data-g="${g.id}" class="${games.has(g.id)?"on":""}" style="--cb:${CARD_KIT[g.id][0]};--cf:${CARD_KIT[g.id][1]}">${esc(g.t)}</button>`;
+  const render = () => {
+    app.innerHTML = top("Multijugador", "") + `
+      <h3 class="ph">Jugadores</h3>
+      <div class="plist">${names.map((n,i)=>`<div class="pl"><span class="pn-no">${i+1}</span><input data-i="${i}" maxlength="14" placeholder="Jugador ${i+1}" value="${esc(n)}" autocomplete="off">${names.length>2?`<button class="x" data-x="${i}" aria-label="Quitar">✕</button>`:""}</div>`).join("")}</div>
+      ${names.length<8?`<button class="btn ghost addp" id="addp">+ Añadir jugador</button>`:""}
+      <h3 class="ph">Rondas</h3>
+      <div class="seg">${[3,5,10].map(r=>`<button data-r="${r}" class="${r===rounds?"on":""}">${r}</button>`).join("")}<input class="rcust ${[3,5,10].includes(rounds)?"":"on"}" id="rcust" type="number" inputmode="numeric" min="1" max="99" placeholder="XX" value="${[3,5,10].includes(rounds)?"":rounds}"></div>
+      <div class="allnone"><span>Juegos</span><button id="gall">Todos</button><button id="gnone">Ninguno</button></div>
+      <h3 class="ph">En voz alta <small>quien lo sepa, que lo diga y lo escriba</small></h3>
+      <div class="gpick">${SHOUT_G().map(chip).join("")}</div>
+      <h3 class="ph">Por turnos <small>uno a uno; si fallas o se te acaba el tiempo, fuera</small></h3>
+      <div class="gpick">${GAMES.filter(g=>TURNG.includes(g.id)).map(chip).join("")}</div>
+      <h3 class="ph">¿Quién da más? <small>pujas por turnos; el siguiente sube o dice «¡Mientes!»</small></h3>
+      <div class="gpick">${GAMES.filter(g=>BIDG.includes(g.id)).map(chip).join("")}</div>
+      <h3 class="ph">Duelo por turnos <small>todos a la vez, en pantalla dividida</small></h3>
+      <div class="gpick">${GAMES.filter(g=>DUEL.includes(g.id)).map(chip).join("")}${LRETO.map(id=>{ const g=partyGame(id); return `<button data-g="${id}" class="${games.has(id)?"on":""}" style="--cb:${CARD_KIT["reto-1000"][0]};--cf:${CARD_KIT["reto-1000"][1]}">${esc(g.t)}</button>`; }).join("")}</div>
+      <div class="row" style="margin-top:18px"><button class="btn start" id="go" ${games.size?"":"disabled"}>Empezar partida ${ARRW}</button></div>
+      <h3 class="ph">Jugad juntos <small>una partida normal de 1 jugador para resolverla en equipo, sin puntos</small></h3>
+      <div class="gpick">${["cuadricula","reto-1000","exacto","comparador"].map(id=>{ const g=GAMES.find(x=>x.id===id); return `<a class="gtog" href="#${id}" style="--cb:${CARD_KIT[id][0]};--cf:${CARD_KIT[id][1]}">${esc(g.t)} →</a>`; }).join("")}</div>`;
+    bindBack();
+    app.querySelectorAll(".pl input").forEach(el=>el.oninput=()=>{ names[+el.dataset.i]=el.value; });
+    app.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{ names.splice(+b.dataset.x,1); render(); });
+    on("addp",()=>{ names.push(""); render(); const ins=app.querySelectorAll(".pl input"); ins[ins.length-1].focus({preventScroll:true}); });
+    app.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{ rounds=+b.dataset.r; render(); });
+    { const rc=document.getElementById("rcust"); rc.oninput=()=>{ const v=Math.max(1,Math.min(99,parseInt(rc.value,10)||0)); if(!rc.value) return; rounds=v; rc.classList.add("on"); app.querySelectorAll("[data-r]").forEach(b=>b.classList.remove("on")); }; rc.onchange=()=>{ if(rc.value) render(); }; }
+    app.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{ const id=b.dataset.g; games.has(id)?games.delete(id):games.add(id); render(); });
+    on("gall",()=>{ app.querySelectorAll("[data-g]").forEach(b=>games.add(b.dataset.g)); render(); });
+    on("gnone",()=>{ games.clear(); render(); });
+    on("go",()=>{
+      const pls = names.map((n,i)=>({n:(n.trim()||`Jugador ${i+1}`), s:0, h:[]}));
+      store.set("party-cfg2",{names, games:[...games], rounds});
+      const order=mkOrder([...games], rounds);
+      PARTY={v2:true, active:true, players:pls, rounds, order, r:0, playing:false}; saveParty();
+      location.hash="fiesta-turno";
+    });
+  };
+  render();
+}
+function partyTurn(){
+  sheetOff();
+  if(!partyOn()){ location.hash="fiesta"; return; }
+  if(PARTY.r>=PARTY.rounds){ location.hash="fiesta-fin"; return; }
+  const g=curGame(), [cb,cf]=CARD_KIT[g.kit], isReto=LRETO.includes(g.id), duel=DUEL.includes(g.id)||isReto;
+  app.innerHTML = top("Multijugador", `Ronda <em>${PARTY.r+1}</em>/${PARTY.rounds}`) + `
+    <div class="turn" style="--cb:${cb};--cf:${cf}">
+      <p class="t-k">Ronda ${PARTY.r+1} · ${TURNG.includes(g.id)?"Por turnos":g.id==="qdm"?"Subasta":duel?"Duelo por turnos":"En voz alta"}</p>
+      <div class="t-g big"><svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[g.ic]}</svg><div><b>${esc(g.t)}</b><small>${esc(g.s)}</small></div></div>
+      <p class="t-r">${g.id==="cartas"?"A cada uno le tocan 5 futbolistas. En cada tema, por turnos y sin que miren los demás, elegís qué carta jugáis; luego se destapan. Gana el tema quien tenga más. Cada carta solo se usa una vez.":g.id==="mm"?"Por turnos, cada uno dice si el segundo jugador tiene más o menos. Si fallas, quedas eliminado. Gana el último en pie.":g.id==="mina"?"Por turnos, decid jugadores del tema. Hay minas escondidas: quien pise una queda eliminado y cambia el tema. 30 s por turno. Gana el último en pie.":TURNG.includes(g.id)?"Por turnos, cada uno escribe un jugador del tema en su tiempo (fallar no penaliza). Si se te acaba el tiempo, quedas eliminado. Gana el último en pie.":g.id==="qdm"?"Sale un tema. Por turnos, cada uno dice cuántos sabría decir en 30 segundos, siempre más que el anterior. A quien le toca puede, en vez de pujar, decirle «¡Mientes!» al anterior: ese tendrá que demostrarlo.":isReto?"Cada uno tiene sus propios jugadores y casillas. Por turnos, colocad un jugador cada vez. Gana quien supere el objetivo; si lo superan varios, el que más goles sume.":duel?"Mismo número para todos. Por turnos, cada uno dice un jugador y se restan sus goles. Gana quien clave el 0 con menos jugadores.":"Mirad todos la pantalla. Quien lo sepa, que lo diga y lo escriba. Si es correcto, elegís quién se lleva el punto."}</p>
+      <button class="btn t-go" id="go">¡Vamos!</button>
+    </div>
+    <ol class="mini-rank">${PARTY.players.map(p=>`<li><span>${esc(p.n)}</span><b>${p.s}</b></li>`).join("")}</ol>
+    <div class="row" style="margin-top:14px"><button class="btn surr" id="quit">Terminar partida</button></div>`;
+  bindBack();
+  on("go",()=>{ PARTY.playing=true; saveParty(); location.hash = isReto ? "fiesta-reto" : duel ? "fiesta-duelo" : g.id; });
+  on("quit",()=>{ location.hash="fiesta-fin"; });
+}
+function partyDuel(){
+  sheetOff();
+  if(!partyOn() || PARTY.order[PARTY.r]!=="exacto"){ location.hash = partyOn()?"fiesta-turno":"fiesta"; return; }
+  const scorers = P.map((p,i)=>i).filter(i=>P[i].g>0);
+  let tgt; for(;;){ const k=3+Math.floor(Math.random()*3), sol=shuffle(scorers).slice(0,k); tgt=sol.reduce((s,i)=>s+P[i].g,0); if(tgt>=300&&tgt<=1200) break; }
+  const n=PARTY.players.length, st={tgt, left:Array(n).fill(tgt), tries:PARTY.players.map(()=>[]), turn:0, over:false};
+  const used = new Set();
+  const steps = i => st.tries[i].length;
+  const render = () => {
+    const [cb,cf]=CARD_KIT.exacto;
+    app.innerHTML = top("Duelo · Goles exactos", `Ronda <em>${PARTY.r+1}</em>/${PARTY.rounds}`) + `
+      <p class="rule">Objetivo <b>${st.tgt}</b>. Por turnos: di un jugador y se restan sus goles. Si te pasas, no cuenta pero gastas turno.</p>
+      <div class="duel d${Math.min(n,4)}" style="--cb:${cb};--cf:${cf}">${PARTY.players.map((p,i)=>`
+        <section class="dp ${i===st.turn&&!st.over?"on":""} ${st.left[i]===0?"win":""}">
+          <header><span class="dn">${esc(p.n)}</span><span class="ds">${steps(i)} jug.</span></header>
+          <div class="dl">${st.left[i]}</div>
+          <div class="dbar"><i style="width:${100-st.left[i]/st.tgt*100}%"></i></div>
+          <ol class="dt">${st.tries[i].slice().reverse().map(t=>`<li class="${t.ok?"":"x"}"><span>${esc(P[t.i].n)}</span>${t.ok?`<b>−${P[t.i].g}</b>`:`<b class="ov"><span>${P[t.i].g}</span><i>✕</i></b>`}</li>`).join("")}</ol>
+        </section>`).join("")}</div>
+      ${st.over?"":`<p class="dturn">Turno de <b>${esc(PARTY.players[st.turn].n)}</b></p><div id="srch"></div>
+      <div class="row" style="margin-top:12px"><button class="btn surr" id="give">Terminar duelo</button></div>`}`;
+    bindBack();
+    if(!st.over) playerSearch(document.getElementById("srch"), pick, used);
+    on("give",()=>finish(true));
+  };
+  const finish = (forced) => {
+    st.over=true; render();
+    let winners = PARTY.players.map((_,i)=>i).filter(i=>st.left[i]===0);
+    if(forced && !winners.length){ const m=Math.min(...st.left); winners=PARTY.players.map((_,i)=>i).filter(i=>st.left[i]===m && m<st.tgt); }
+    PARTY.playing=false; award(winners); const last=PARTY.r===PARTY.rounds-1;
+    const names=winners.map(i=>esc(PARTY.players[i].n)).join(" y ");
+    showSheet(winners.length?"ok":"bad", `<span class="sh-ic">${winners.length?"✓":"✕"}</span><div class="sh-tx"><b>${winners.length?`Punto para ${names}`:"Nadie puntúa"}</b><small>${winners.length&&!forced?`Clavado con ${steps(winners[0])} jugador${steps(winners[0])===1?"":"es"}`:winners.length?"El más cerca del 0":"Duelo sin ganador"}</small></div><button class="btn" id="shgo">${last?"Ver clasificación":"Siguiente ronda"}</button>`);
+    document.getElementById("shgo").onclick=nextRound; armNext();
+  };
+  const pick = i => {
+    const t=st.turn, g=P[i].g, ok=g<=st.left[t];
+    used.add(i); st.tries[t].push({i,ok}); if(ok) st.left[t]-=g;
+    // siguiente jugador que no haya terminado; al cerrar la vuelta, si alguien clavó el 0 se acaba
+    const roundDone = PARTY.players.every((_,j)=>st.left[j]===0 || steps(j)>=steps(t));
+    if(roundDone && st.left.some(x=>x===0)) return finish(false);
+    let nx=t; for(let k=0;k<n;k++){ nx=(nx+1)%n; if(st.left[nx]>0) break; }
+    st.turn=nx; render();
+  };
+  render();
+}
+function partyReto(){
+  sheetOff();
+  const id=partyOn()&&PARTY.order[PARTY.r]; if(!id||!LRETO.includes(id)){ location.hash=partyOn()?"fiesta-turno":"fiesta"; return; }
+  const L=LEVELS_1000[LRETO.indexOf(id)], n=PARTY.players.length, [cb,cf]=CARD_KIT["reto-1000"];
+  const ps=PARTY.players.map(()=>({pool:shuffle(P.map((p,i)=>i).filter(i=>P[i].g>=L.min)), fill:SLOTS.map(()=>null), total:0, k:0, cand:null, sel:null}));
+  let turn=0, over=false, lock="";
+  const deal = p => { if(!p.cand){ p.cand=p.pool.splice(0,L.k); p.sel=L.k===1?p.cand[0]:null; } };
+  const finish = () => {
+    over=true; render(); PARTY.playing=false;
+    const ok=ps.map((p,i)=>i).filter(i=>ps[i].total>=L.t); let w=[]; if(ok.length){ const mx=Math.max(...ok.map(i=>ps[i].total)); w=ok.filter(i=>ps[i].total===mx); }
+    award(w); const last=PARTY.r===PARTY.rounds-1;
+    showSheet(w.length?"ok":"bad", `<span class="sh-ic">${w.length?"✓":"✕"}</span><div class="sh-tx"><b>${w.length?`Punto para ${w.map(i=>esc(PARTY.players[i].n)).join(" y ")}`:"Nadie llega al objetivo"}</b><small>${ps.map((p,i)=>`${esc(PARTY.players[i].n)} ${p.total}`).join(" · ")} (objetivo ${L.t})</small></div><button class="btn" id="shgo">${last?"Ver clasificación":"Siguiente ronda"}</button>`);
+    document.getElementById("shgo").onclick=nextRound; armNext();
+  };
+  const render = anim => {
+    const p=ps[turn]; if(!over&&!lock) deal(p);
+    app.innerHTML = top(`Reto ${L.t} · VS`, `Ronda <em>${PARTY.r+1}</em>/${PARTY.rounds}`) + `
+      <div class="rvs">${ps.map((q,i)=>`<div class="rvc ${i===turn&&!over?"on":""}"><b>${esc(PARTY.players[i].n)}</b><span>${q.total}<small>/${L.t}</small></span><div class="dbar"><i style="width:${Math.min(100,q.total/L.t*100)}%"></i></div><small>${q.k}/${SLOTS.length}</small></div>`).join("")}</div>
+      ${over?"":lock?`<p class="dturn"><b>${esc(lock)}</b></p>`:`<p class="dturn">Turno de <b>${esc(PARTY.players[turn].n)}</b> · jugador ${p.k+1} de ${SLOTS.length}</p>`}
+      <div class="board rb" style="--cb:${cb};--cf:${cf}"><div class="rtop">${!over&&!lock&&L.k===1?`<div class="rp fresh"><div class="pname one" style="--full:${P[p.sel].n.length}">${esc(P[p.sel].n)}</div><div class="nat">${natTxt(P[p.sel].nat)} · ${POS[P[p.sel].pos]}</div></div>`:`<div class="rp"><p class="cap">${over?"Final":lock?esc(PARTY.players[turn].n):(p.sel==null?"Elige un jugador":"Elige casilla")}</p></div>`}
+        <div class="score"><span class="big" id="tot">${anim?anim.from:p.total}</span><span class="of">/${L.t}</span></div></div>
+        <div class="bar"><i style="width:${Math.min(100,p.total/L.t*100)}%"></i></div>
+        ${!over&&!lock&&L.k>1?`<div class="opts" id="cand">${p.cand.map(i=>`<button class="opt ${p.sel===i?"ok":""}" data-i="${i}">${esc(P[i].n)}<small>${natTxt(P[i].nat)} · ${POS[P[i].pos]}</small></button>`).join("")}</div>`:""}</div>
+      <div class="opts" id="slots">${SLOTS.map((sl,j)=>{ const f=p.fill[j];
+        return f ? `<div class="opt sl sl-${sl.k} filled${f.v>0?"":" zero"}${f.n?" new":""}">${slotSym(sl.k)}<span class="st">${sl.t}</span><b>${f.v}</b><small>${esc(P[f.i].n.split(" ").slice(-1)[0])}</small></div>`
+          : `<button class="opt sl sl-${sl.k}" data-j="${j}" ${over||lock||p.sel==null?"disabled":""}>${slotSym(sl.k)}<span class="st">${sl.t}</span></button>`; }).join("")}</div>
+      ${over?"":`<div class="row" style="margin-top:14px"><button class="btn surr" id="give">Terminar reto</button></div>`}`;
+    bindBack();
+    app.querySelectorAll("#cand button").forEach(b=>b.onclick=()=>{ p.sel=+b.dataset.i; render(); });
+    app.querySelectorAll("#slots button").forEach(b=>b.onclick=()=>{
+      if(p.sel==null||over||lock) return; const j=+b.dataset.j, i=p.sel, v=slotVal(P[i],SLOTS[j].k), from=p.total;
+      p.fill.forEach(f=>f&&(f.n=false)); p.fill[j]={i,v,n:true}; p.total+=v; p.k++; p.cand=null; p.sel=null;
+      const all=ps.every(q=>q.k>=SLOTS.length);
+      let nx=turn; if(!all) for(let k=0;k<n;k++){ nx=(nx+1)%n; if(ps[nx].k<SLOTS.length) break; }
+      lock = all ? "Fin del reto…" : (nx===turn ? "" : `Pasando a ${PARTY.players[nx].n}…`);
+      render({from}); countUp(document.getElementById("tot"), from, p.total);
+      setTimeout(()=>{ lock=""; if(all) return finish(); turn=nx; render(); }, 2000);
+    });
+    on("give", finish);
+  };
+  render();
+}
+function partyEnd(){
+  sheetOff();
+  if(!PARTY){ location.hash=""; return; }
+  const rk = PARTY.players.map((p,i)=>({...p,i})).sort((a,b)=>b.s-a.s);
+  const medal=["🥇","🥈","🥉"];
+  let place=0; rk.forEach((p,k)=>{ if(k===0||p.s<rk[k-1].s) place=k; p.pl=place; });
+  app.innerHTML = top("Clasificación", "") + `
+    <div class="podium"><p class="t-k">${rk.filter(p=>p.pl===0).length>1?"Empate en cabeza":"Gana"}</p>
+      <h2 class="fit"><span class="fit-in">${rk.filter(p=>p.pl===0).map(p=>esc(p.n)).join(" y ")}</span></h2><p class="t-k">${rk[0].s} punto${rk[0].s===1?"":"s"}</p></div>
+    <ol class="rank">${rk.map(p=>`<li><span class="m">${p.pl<3?`<span class="flag">${medal[p.pl]}</span>`:p.pl+1}</span><span class="n">${esc(p.n)}</span>${roundSq(p.h, PARTY.order)}<b>${p.s}</b></li>`).join("")}</ol>
+    <div class="row" style="margin-top:16px"><button class="btn" id="again">Revancha</button><button class="btn ghost" id="out">Salir</button></div>${adSlot("end")}`;
+  bindBack();
+  on("again",()=>{ PARTY.players.forEach(p=>{p.s=0;p.h=[];}); PARTY.order=mkOrder([...new Set(PARTY.order)], PARTY.order.length); PARTY.r=0; PARTY.active=true; PARTY.playing=false; saveParty(); location.hash="fiesta-turno"; });
+  on("out",()=>{ PARTY=null; store.set("party",null); location.hash=""; });
+  PARTY.active=false; saveParty();
+}
+/* ---------- multijugador ONLINE (P2P cifrado con PeerJS, sala por código) ----------
+   Seguridad: el anfitrión es la autoridad (lleva puntos, turnos y rondas); los invitados solo envían intenciones,
+   que el anfitrión valida (tipo, tamaño, ritmo, turno, ronda). Todo texto ajeno se escapa. WebRTC va cifrado (DTLS). */
+const ONL_ALPHA = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", ONL_PREFIX = "formidablefut-v1-";
+let ONL = null, ONL_SEED = null;
+const mkCode = () => { const a=new Uint32Array(6); crypto.getRandomValues(a); return [...a].map(x=>ONL_ALPHA[x%ONL_ALPHA.length]).join(""); };
+const mkSeed = () => { const a=new Uint32Array(1); crypto.getRandomValues(a); return a[0]; };
+const mulberry = a => () => { a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
+const cleanAns = a => String(a||"").replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g,"").trim().slice(0,48);
+const cleanName = n => String(n||"").replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩]/g,"").trim().slice(0,14);
+const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
+/* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
+   El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
+   servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
+const APP_V="05.26-r";
+/* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
+   que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
+   (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
+let verNew=false;
+const verQuiet = () => { const h=(location.hash||"#").slice(1); return h===""||h==="diario"||h==="album"; };
+const verGo = () => { if(!verNew || !verQuiet()) return; try{ if(sessionStorage.getItem("ffut-rl")===verNew) return; sessionStorage.setItem("ffut-rl",verNew); }catch(e){} location.reload(); };
+let DATA_TAG=null;
+const verCheck = () => fetch("version.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(j&&j.v&&j.v!==APP_V){ verNew=j.v; verGo(); return; }
+  if(DATA_TAG) return fetch("data.json",{method:"HEAD",cache:"no-store"}).then(r=>{ const t=r.ok&&(r.headers.get("etag")||r.headers.get("last-modified")); if(t&&t!==DATA_TAG){ verNew="d:"+t; verGo(); } }); }).catch(()=>{});
+function verWatch(){ verCheck(); let hid=0;
+  document.addEventListener("visibilitychange",()=>{ if(document.hidden) hid=Date.now(); else if(Date.now()-hid>60000) verCheck(); });
+  window.addEventListener("hashchange",()=>{ if(verNew) verGo(); else if((location.hash||"#").slice(1)==="diario") verCheck(); });
+  setInterval(verCheck, 30*60000); }
+if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
+const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
+const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);
+const b64 = u => btoa(String.fromCharCode(...u)), unb64 = s => Uint8Array.from(atob(s), c=>c.charCodeAt(0));
+async function roomCrypto(code){
+  const enc=new TextEncoder(), base=await crypto.subtle.importKey("raw", enc.encode(code), "PBKDF2", false, ["deriveKey","deriveBits"]);
+  const key=await crypto.subtle.deriveKey({name:"PBKDF2", salt:enc.encode("formidablefut/sala/v1"), iterations:150000, hash:"SHA-256"}, base, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
+  const tb=new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode("formidablefut/tema/"+code)));
+  const topic="formidablefut/v1/"+[...tb.slice(0,12)].map(x=>x.toString(16).padStart(2,"0")).join("");
+  return {topic,
+    seal: async obj => { const iv=crypto.getRandomValues(new Uint8Array(12)); const ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM", iv}, key, enc.encode(JSON.stringify(obj)))); const out=new Uint8Array(12+ct.length); out.set(iv); out.set(ct,12); return b64(out); },
+    open: async txt => { try{ const s=String(txt); if(s.length>40000) return null; const u=unb64(s); const pt=await crypto.subtle.decrypt({name:"AES-GCM", iv:u.slice(0,12)}, key, u.slice(12)); return JSON.parse(new TextDecoder().decode(pt)); }catch(e){ return null; } }};
+}
+function mqttConnect(url){
+  return new Promise((res, rej)=>{
+    const id="ff"+Math.random().toString(36).slice(2,12);
+    const c=window.mqtt.connect(url, {clientId:id, clean:true, connectTimeout:7000, reconnectPeriod:2000, keepalive:20, protocolVersion:4});
+    const t=setTimeout(()=>{ try{c.end(true);}catch(e){} rej(new Error("timeout")); }, 8000);
+    c.once("connect", ()=>{ clearTimeout(t); res(c); });
+    c.once("error", ()=>{});
+  });
+}
+const onlStatus = t => { const el=document.getElementById("ostat"); if(el) el.textContent=t; };
+const rid = n => { const a=crypto.getRandomValues(new Uint8Array(n)); return [...a].map(x=>"abcdefghijkmnpqrstuvwxyz23456789"[x%32]).join(""); };
+const onlSend = (conn, m) => { try{ if(conn && conn.open) conn.send(m); }catch(e){} };
+const onlBroadcast = m => { if(!ONL||ONL.role!=="host") return; ONL.pub("/all", m); onlHandle(m, true); };
+const onlPublic = () => ONL.players.map(p=>({n:p.n, s:p.s, on:p.on, h:p.h, ret:!!p.ret}));
+const ATT = ["oculto"];
+const RETO_OG = ["reto-1000","reto-2000","reto-3000","reto-4000"], CUAD_OG = ["cuad-vs","cuad-coop","cuad-coopvs"];
+const OG = (()=>{ const m={};
+  SHOUT.forEach(id=>m[id]={route:id, kind:ATT.includes(id)?"att":"race", t:id==="conexion3"?"Conexión (3 equipos)":id==="pistas-nicho"?"Por pistas (Experto)":(GAMES.find(g=>g.id===id)||{}).t, kit:id});
+  m.exacto={route:"online-duelo", kind:"duel", t:"Goles exactos", kit:"exacto"};
+  m.qdm={route:"online-qdm", kind:"bid", t:"¿Quién da más?", kit:"qdm"};
+  m.top5={route:"top5", kind:"t5", t:"Top 5", kit:"top5"};
+  ["pingpong","letra","mina"].forEach(id=>m[id]={route:"online-chain", kind:"chain", sub:id, t:CH[id].t, kit:id});
+  m.mm={route:"mm", kind:"mmr", t:"Mayor o menor", kit:"mm"};
+  m.cartas={route:"online-cartas", kind:"cards", t:"Versus", kit:"cartas"};
+  RETO_OG.forEach((id,lv)=>m[id]={route:"reto-1000", kind:"reto", lv, t:"Reto "+LEVELS_1000[lv].t, chip:String(LEVELS_1000[lv].t), kit:"reto-1000"});
+  m["cuad-vs"]={route:"cuadricula", kind:"cvs", t:"Cuadrícula VS", chip:"VS", kit:"cuadricula"};
+  m["cuad-coop"]={route:"online-coop", kind:"coop", t:"Cuadrícula Coop", chip:"Coop", kit:"cuadricula"};
+  m["cuad-coopvs"]={route:"online-coop", kind:"coopvs", t:"Cuadrícula Coop VS", chip:"Coop VS", kit:"cuadricula"};
+  return m; })();
+const onlActive = i => { const p=ONL.players[i]; return p && p.on && !p.ret; };
+function onlLeave(msg){
+  if(ONL){ try{ if(ONL.role==="host") ONL.pub("/all",{t:"closed"}); else if(ONL.conn) ONL.conn.send({t:"bye"}); }catch(e){}
+    const c=ONL.client, tm=ONL.timer; clearInterval(tm); setTimeout(()=>{ try{ c&&c.end(true); }catch(e){} }, 300); }
+  ONL=null; chatSync(); document.body.classList.remove("inparty"); sheetOff(); const gb=document.getElementById("ogave"); if(gb) gb.remove();
+  if(msg) store.set("onl-msg", msg);
+  if(location.hash==="#online") route(); else location.hash="online";
+}
+/* ---- anfitrión ---- */
+async function onlHost(name){ try{ await onlHost2(name); }catch(e){ onlLeave("Error al crear la sala: "+(e&&e.message||e)); } }
+async function onlHost2(name){
+  onlStatus("Conectando con el servidor…");
+  let client=null, url=null;
+  for(const u of BROKERS){ try{ client=await mqttConnect(u); url=u; break; }catch(e){} }
+  if(!client) return onlLeave("No hay conexión con el servidor de salas. Inténtalo en un momento.");
+  let code; do{ code=mkCode(); }while(brokerOf(code)!==url);
+  const cr=await roomCrypto(code);
+  ONL={role:"host", code, me:0, players:[{n:name, s:0, on:true, h:[]}], conns:new Map(), byGid:new Map(), cfg:store.get("onl-cfg",{rounds:5, games:[...SHOUT_DEF,...DUEL]}), r:-1, started:false, rate:new Map(), client, sig:true};
+  ONL.pub = async (sub, m) => { try{ client.publish(cr.topic+sub, await cr.seal(m)); }catch(e){} };
+  client.subscribe(cr.topic+"/h");
+  client.on("message", async (topic, payload)=>{
+    if(!ONL||ONL.client!==client||topic!==cr.topic+"/h") return;
+    const o=await cr.open(payload.toString()); if(!o||typeof o.g!=="string"||!/^[a-z0-9]{8,24}$/.test(o.g)||!o.m) return;
+    let conn=ONL.byGid.get(o.g);
+    if(!conn){ if(o.m.t!=="hello") return; conn={gid:o.g, open:true, seen:Date.now(), send:m=>ONL.pub("/g/"+o.g, m), close(){ if(!this.open) return; this.open=false; onlGone(this); }}; ONL.byGid.set(o.g, conn); }
+    if(!conn.open) return;
+    conn.seen=Date.now(); if(o.m.t==="ping") return;
+    onlHostRecv(conn, o.m);
+  });
+  client.on("offline", ()=>{ if(ONL&&ONL.client===client){ ONL.sig=false; if(location.hash==="#online-sala") onlineLobby(); } });
+  client.on("connect", ()=>{ if(ONL&&ONL.client===client&&ONL.sig===false){ ONL.sig=true; if(location.hash==="#online-sala") onlineLobby(); } });
+  ONL.timer=setInterval(()=>{ if(!ONL) return; ONL.pub("/all",{t:"ping"}); const now=Date.now(); ONL.byGid.forEach(c=>{ if(c.open&&now-c.seen>30000) c.close(); }); }, 4000);
+  onlKeepAwake(); location.hash="online-sala";
+}
+function onlGone(conn){
+  if(!ONL) return; const i=conn._pidx;
+  if(i!=null && ONL.players[i]){ ONL.players[i].on=false; ONL.conns.delete(i); onlBroadcast({t:"lobby", players:onlPublic(), cfg:ONL.cfg}); onlCheckRaceEnd(); onlDuelSkip(); }
+}
+function onlHostRecv(conn, m){
+  if(!ONL || typeof m!=="object" || !m || typeof m.t!=="string") return;
+  const now=Date.now(), b=ONL.rate.get(conn)||[]; const recent=b.filter(x=>now-x<10000); recent.push(now); ONL.rate.set(conn,recent);
+  if(recent.length>40) { onlSend(conn,{t:"closed", why:"Demasiados mensajes"}); return conn.close(); }
+  if(m.t==="hello"){
+    if(conn._pidx!=null) return;
+    if(ONL.started) { onlSend(conn,{t:"closed", why:"La partida ya ha empezado"}); return setTimeout(()=>conn.close(),300); }
+    if(m.sig!==DATA_SIG()) { onlSend(conn,{t:"closed", why:"Versión distinta: recarga la página"}); return setTimeout(()=>conn.close(),300); }
+    if(ONL.players.filter(p=>p.on).length>=8) { onlSend(conn,{t:"closed", why:"La sala está llena"}); return setTimeout(()=>conn.close(),300); }
+    let n=cleanName(m.name)||"Jugador"; const taken=new Set(ONL.players.map(p=>p.n.toLowerCase())); let k=2, base=n; while(taken.has(n.toLowerCase())) n=(base.slice(0,11)+" "+k++);
+    const idx=ONL.players.push({n, s:0, on:true, h:[]})-1; conn._pidx=idx; ONL.conns.set(idx, conn);
+    onlSend(conn,{t:"welcome", you:idx, code:ONL.code});
+    onlSend(conn,{t:"lobby", players:onlPublic(), cfg:ONL.cfg});
+    onlBroadcast({t:"lobby", players:onlPublic(), cfg:ONL.cfg});
+    return;
+  }
+  const i=conn._pidx; if(i==null) return;
+  if(m.t==="chat") return onlChatIn(i, m);
+  if(m.t==="win"||m.t==="out") return onlRaceEvent(i, m.t, m.r, cleanAns(m.a));
+  if(m.t==="pick") return onlDuelPick(i, m.r, m.i);
+  if(m.t==="qbid"||m.t==="qliar"||m.t==="qpk"||m.t==="qgive") return onlQdmEvent(i, m);
+  if(m.t==="chk"||m.t==="chgive") return onlChEvent(i, m);
+  if(m.t==="cdp") return onlCdEvent(i, m);
+  if(m.t==="try") return onlAttemptEvent(i, m.r, m.n, !!m.ok, cleanAns(m.a));
+  if(m.t==="prog") return onlProgEvent(i, m.r, m.d);
+  if(m.t==="csel") return onlCoopSel(i, m.r, m.k);
+  if(m.t==="cpick") return onlCoopPick(i, m.r, m.k, m.i);
+  if(m.t==="surr") return onlDuelSurrender(i, m.r);
+  if(m.t==="quit") return onlRetire(i);
+  if(m.t==="flag"){ if(ONL.round&&m.r===ONL.round.r&&!ONL.round.over) onlBroadcast({t:"gaveup", r:m.r, by:i, quit:!!m.quit}); return; }
+  if(m.t==="bye") return conn.close();
+}
+function onlStart(){
+  if(!ONL||ONL.role!=="host") return;
+  const pool=ONL.cfg.games.slice(); if(!pool.length) return;
+  ONL.order=mkOrder(pool, ONL.cfg.rounds);
+  ONL.started=true; ONL.players.forEach(p=>{p.s=0;p.h=[];});
+  onlNextRound(0);
+}
+function onlNextRound(r){
+  if(r>=ONL.cfg.rounds) return onlBroadcast({t:"final", players:onlPublic()});
+  const game=ONL.order[r], seed=mkSeed(), M=OG[game]||{kind:"race"};
+  ONL.round={r, game, kind:M.kind, t0:Date.now(), prog:{}, out:new Set(ONL.players.map((p,i)=>p.ret?i:-1).filter(i=>i>=0)), over:false, att:{}};
+  if(M.kind==="coop"||M.kind==="coopvs"){
+    const n=ONL.players.filter((p,i)=>onlActive(i)).length;
+    ONL.coop={r, seed, grid:cuadGenSeeded(seed), cells:Array(9).fill(null), left:12+3*Math.max(0,n-1), sel:{}, msg:"", over:false};
+    onlBroadcast({t:"round", r, rounds:ONL.cfg.rounds, game, seed, players:onlPublic()});
+    onlBroadcast({t:"coop", c:onlCoopPub()});
+    return;
+  }
+  if(M.kind==="cards"){
+    clearTimeout(ONL.cd&&ONL.cd.to);
+    const d=cdDeal(ONL.players.length);
+    ONL.cd={r, hands:d.hands, cats:d.cats, round:0, plays:ONL.players.map(()=>null), used:ONL.players.map(()=>[]), sc:ONL.players.map(()=>0), rev:null, over:false};
+    onlBroadcast({t:"round", r, rounds:ONL.cfg.rounds, game, seed, players:onlPublic()});
+    cdArm(); return cdBroadcast();
+  }
+  if(M.kind==="chain"){
+    clearTimeout(ONL.ch&&ONL.ch.to);
+    const desc=chDesc(M.sub, Math.random), act=ONL.players.map((p,i)=>i).filter(onlActive);
+    ONL.ch={r, sub:M.sub, desc, T:chTopic(desc), used:[], alive:ONL.players.map((p,i)=>onlActive(i)), turn:act[Math.floor(Math.random()*act.length)], miss:null, ev:{k:"start", n:Date.now(), nt:1}, over:false};
+    onlBroadcast({t:"round", r, rounds:ONL.cfg.rounds, game, seed, players:onlPublic()});
+    chArm(CH_HOLD); return chBroadcast();
+  }
+  if(M.kind==="bid"){
+    const T=qdmTopic(mulberry(seed)); clearTimeout(ONL.qdm&&ONL.qdm.to);
+    const act=ONL.players.map((p,i)=>i).filter(onlActive); const t0=act[Math.floor(Math.random()*act.length)];
+    ONL.qdm={r, seed, T, max:T.ans.length, phase:"bid", turn:t0, bids:[], out:[], bidder:null, caller:null, need:0, found:[], miss:null};
+    onlBroadcast({t:"round", r, rounds:ONL.cfg.rounds, game, seed, players:onlPublic()});
+    return qBroadcast();
+  }
+  if(DUEL.includes(game)){
+    const rng=mulberry(seed), sc=P.map((p,i)=>i).filter(i=>P[i].g>0); let tgt;
+    const sh=a=>{ a=a.slice(); for(let j=a.length-1;j>0;j--){ const k=Math.floor(rng()*(j+1)); [a[j],a[k]]=[a[k],a[j]]; } return a; };
+    for(;;){ const k=3+Math.floor(rng()*3); tgt=sh(sc).slice(0,k).reduce((s,i)=>s+P[i].g,0); if(tgt>=300&&tgt<=1200) break; }
+    const on=ONL.players.map(p=>p.on);
+    const act0=ONL.players.map((p,i)=>onlActive(i));
+    ONL.duel={r, tgt, left:ONL.players.map(()=>tgt), tries:ONL.players.map(()=>[]), used:[], turn:-1, over:false, win:[], gave:ONL.players.map(p=>!!p.ret)};
+    onlBroadcast({t:"round", r, rounds:ONL.cfg.rounds, game, seed, players:onlPublic()});
+    onlBroadcast({t:"duel", d:ONL.duel});
+  } else onlBroadcast({t:"round", r, rounds:ONL.cfg.rounds, game, seed, players:onlPublic()});
+}
+function onlRaceEvent(i, kind, r, a){
+  const R=ONL.round; if(!R || R.over || r!==R.r || DUEL.includes(R.game)) return;
+  if(R.kind!=="race"&&R.kind!=="att"){ if(kind!=="win"){ R.out.add(i); onlCheckRaceEnd(); } return; }
+  if(onlPuntos() && R.kind==="race" && !ATT.includes(R.game)){
+    if(kind==="win" && !(R.pts&&R.pts[i]!=null)){ R.pts=R.pts||{}; R.ans=R.ans||{}; R.pts[i]=100+Math.max(0,Math.round(100-5*(Date.now()-(R.t0||Date.now()))/1000)); R.ans[i]=a||"";
+      if(!R.pto) R.pto=setTimeout(onlPtsEnd, 20000); }
+    R.out.add(i); return onlCheckRaceEnd();
+  }
+  if(kind==="win" && !ATT.includes(R.game)){ R.over=true; onlAward([i]); onlBroadcast({t:"end", r, win:[i], ans:a||"", players:onlPublic()}); }
+  else if(kind!=="win"){ R.out.add(i); onlCheckRaceEnd(); }
+}
+function onlAttemptEvent(i, r, n, ok, a){
+  const R=ONL.round; if(!R || R.over || r!==R.r || !ATT.includes(R.game) || !Number.isInteger(n) || n<1 || n>12) return;
+  const t=R.att[i]||(R.att[i]={n:0, solved:null, a:""}); if(t.solved!=null) return;
+  t.n=Math.max(t.n,n);
+  if(ok){ t.solved=n; t.a=a; const best=Math.min(...Object.values(R.att).filter(x=>x.solved!=null).map(x=>x.solved));
+    if(best===n) onlBroadcast({t:"solved", r, by:i, n}); }
+  onlCheckRaceEnd();
+}
+function onlProgEvent(i, r, d){
+  const R=ONL.round; if(!R||R.over||r!==R.r||!d||typeof d!=="object") return;
+  if(R.kind==="reto"){
+    const picks=Array.isArray(d.picks)?d.picks.slice(0,12).map(x=>Array.isArray(x)?[cleanAns(x[0]).slice(0,30), cleanAns(x[1]).slice(0,16), +x[2]||0]:null).filter(Boolean):[];
+    R.prog[i]={total:Math.max(0,Math.min(99999,+d.total||0)), picks, done:!!d.done};
+  } else if(R.kind==="mmr"){
+    R.prog[i]={filled:Math.max(0,Math.min(15,+d.filled||0)), left:0, done:!!d.done};
+  } else if(R.kind==="t5"){
+    R.prog[i]={filled:Math.max(0,Math.min(5,+d.filled||0)), left:Math.max(0,Math.min(3,+d.left||0)), done:!!d.done};
+    if(R.prog[i].filled===5 && !onlPuntos()){ R.over=true; onlAward([i]); onlBroadcast({t:"prog", r, p:R.prog}); return onlBroadcast({t:"end", r, win:[i], note:`${ONL.players[i].n} ha completado el Top 5`, players:onlPublic()}); }
+  } else if(R.kind==="cvs"){
+    R.prog[i]={filled:Math.max(0,Math.min(9,+d.filled||0)), left:Math.max(0,Math.min(9,+d.left||0)), done:!!d.done};
+    if(R.prog[i].filled===9 && !onlPuntos()){ R.over=true; onlAward([i]); onlBroadcast({t:"prog", r, p:R.prog}); return onlBroadcast({t:"end", r, win:[i], note:`${ONL.players[i].n} ha completado la cuadrícula`, players:onlPublic()}); }
+  } else return;
+  if(R.prog[i].done && !(R.dord||(R.dord=[])).includes(i)){ R.dord.push(i); if(onlPuntos() && !R.pto) R.pto=setTimeout(onlProgPts, 60000); }
+  onlBroadcast({t:"prog", r, p:R.prog});
+  onlCheckRaceEnd();
+}
+function onlCheckRaceEnd(){
+  const R=ONL&&ONL.round; if(!R||R.over||DUEL.includes(R.game)) return;
+  if(R.kind==="coop"||R.kind==="coopvs") return onlCoopCheck();
+  if(R.kind==="bid") return onlQdmCheck();
+  if(R.kind==="chain") return onlChCheck();
+  if(R.kind==="cards") return onlCdCheck();
+  if(R.kind==="reto"||R.kind==="cvs"||R.kind==="t5"||R.kind==="mmr"){
+    const done=ONL.players.every((p,i)=>!onlActive(i)||R.out.has(i)||(R.prog[i]&&R.prog[i].done)); if(!done) return;
+    if(onlPuntos()) return onlProgPts();
+    R.over=true; let w=[], note="";
+    const ids=Object.keys(R.prog).map(Number);
+    if(R.kind==="reto"){ const L=LEVELS_1000[OG[R.game].lv]; const ok=ids.filter(i=>R.prog[i].done&&R.prog[i].total>=L.t);
+      if(ok.length){ const mx=Math.max(...ok.map(i=>R.prog[i].total)); w=ok.filter(i=>R.prog[i].total===mx); }
+      note=ids.map(i=>`${ONL.players[i].n} ${R.prog[i].total}`).join(" · ")+` (objetivo ${L.t})`; }
+    else { const mx=ids.length?Math.max(...ids.map(i=>R.prog[i].filled)):0; if(mx>0) w=ids.filter(i=>R.prog[i].filled===mx);
+      note=ids.map(i=>`${ONL.players[i].n} ${R.prog[i].filled}${R.kind==="mmr"?"":"/"+(R.kind==="t5"?5:9)}`).join(" · ")+(R.kind==="mmr"?" (racha)":""); }
+    onlAward(w); return onlBroadcast({t:"end", r:R.r, win:w, note, players:onlPublic()});
+  }
+  if(ATT.includes(R.game)){
+    const sol=Object.entries(R.att).filter(([,x])=>x.solved!=null), best=sol.length?Math.min(...sol.map(([,x])=>x.solved)):null;
+    const done=ONL.players.every((p,i)=>{ if(!onlActive(i)||R.out.has(i)) return true; const t=R.att[i]; return t && (t.solved!=null || (best!=null && t.n>=best)); });
+    if(!done) return;
+    R.over=true; const w=sol.filter(([,x])=>x.solved===best).map(([k])=>+k); const first=w.length?R.att[w[0]]:null;
+    onlAward(w); onlBroadcast({t:"end", r:R.r, win:w, ans:first?first.a:"", tries:best, players:onlPublic()});
+    return;
+  }
+  if(ONL.players.every((p,i)=>!onlActive(i)||R.out.has(i))){ if(R.pts) return onlPtsEnd(); R.over=true; onlAward([]); onlBroadcast({t:"end", r:R.r, win:[], players:onlPublic()}); }
+}
+const onlCoopPub = () => { const c=ONL.coop; return {r:c.r, seed:c.seed, cells:c.cells, left:c.left, sel:c.sel, msg:c.msg, over:c.over}; };
+function onlCoopSel(i, r, k){ const c=ONL.coop; if(!c||c.over||r!==c.r||!onlActive(i)) return; if(k===-1||k==null) delete c.sel[i]; else if(Number.isInteger(k)&&k>=0&&k<9&&!c.cells[k]) c.sel[i]=k; else return; c.msg=""; onlBroadcast({t:"coop", c:onlCoopPub()}); }
+function onlCoopPick(i, r, k, pi){
+  const c=ONL.coop; if(!c||c.over||r!==c.r||!onlActive(i)) return;
+  if(!Number.isInteger(k)||k<0||k>8||!Number.isInteger(pi)||pi<0||pi>=P.length) return;
+  if(c.cells[k]){ c.msg=`Esa casilla ya la ha rellenado ${ONL.players[c.cells[k].by].n}`; return onlBroadcast({t:"coop", c:onlCoopPub()}); }
+  if(c.cells.some(x=>x&&x.p===pi)) return;
+  const row=c.grid.rows[Math.floor(k/3)], col=c.grid.cols[k%3], ok=row.t(P[pi])&&col.t(P[pi]);
+  c.left--;
+  if(ok){ c.cells[k]={p:pi, by:i}; Object.keys(c.sel).forEach(j=>{ if(c.sel[j]===k) delete c.sel[j]; }); c.msg=`${ONL.players[i].n}: ${P[pi].n} ✓`; }
+  else c.msg=`${ONL.players[i].n}: ${P[pi].n} no cumple ${!row.t(P[pi])?row.txt:col.txt}`;
+  onlBroadcast({t:"coop", c:onlCoopPub()}); onlCoopCheck();
+}
+function onlCoopCheck(){
+  const c=ONL.coop, R=ONL.round; if(!c||c.over||!R||R.over) return;
+  const full=c.cells.every(Boolean), allOut=ONL.players.every((p,i)=>!onlActive(i)||R.out.has(i));
+  if(!full && c.left>0 && !allOut) return;
+  c.over=true; R.over=true;
+  const cnt={}; c.cells.forEach(x=>{ if(x) cnt[x.by]=(cnt[x.by]||0)+1; });
+  let w=[], note=ONL.players.map((p,i)=>`${p.n} ${cnt[i]||0}`).join(" · ")+` · ${c.cells.filter(Boolean).length}/9`;
+  if(R.kind==="coop"){ if(full) w=ONL.players.map((p,i)=>i).filter(onlActive); }
+  else { const mx=Math.max(0,...Object.values(cnt)); if(mx>0) w=Object.keys(cnt).map(Number).filter(i=>cnt[i]===mx); }
+  onlAward(w); onlBroadcast({t:"coop", c:onlCoopPub()}); onlBroadcast({t:"end", r:R.r, win:w, note:(R.kind==="coop"?(full?"¡Cuadrícula completa entre todos! ":"No se completó. "):"")+note, players:onlPublic(), duel:true});
+}
+function onlRetire(i){
+  const p=ONL.players[i]; if(!p||p.ret) return; p.ret=true;
+  if(ONL.round&&!ONL.round.over){ ONL.round.out.add(i); }
+  onlBroadcast({t:"lobby", players:onlPublic(), cfg:ONL.cfg});
+  if(ONL.duel&&!ONL.duel.over&&ONL.round&&ONL.round.kind==="duel") onlDuelSurrender(i, ONL.duel.r); else onlCheckRaceEnd();
+}
+function onlAbort(){
+  if(!ONL||ONL.role!=="host") return;
+  ONL.started=false; ONL.round=null; ONL.duel=null; ONL.r=-1; ONL.players.forEach(p=>{p.s=0;p.h=[];p.ret=false;});
+  onlBroadcast({t:"abort", players:onlPublic(), cfg:ONL.cfg});
+}
+const onlPuntos = () => !!(ONL&&ONL.cfg&&ONL.cfg.score==="puntos");
+const onlAward = (w, pts) => ONL.players.forEach((p,i)=>{ if(w.includes(i)) p.s += pts&&pts[i]!=null ? pts[i] : (onlPuntos()?100:1); p.h.push(w.includes(i)?1:0); });
+/* «Por puntos» en Reto de goles, Cuadrícula VS, Top 5 y Mayor o menor:
+   Reto: completarlo 100 + extra por acabar antes (50/30/15/5) + 10 por cada jugador que te sobre; los fallos no cuentan.
+   Cuadrícula: casillas/9·100 (+ extra por orden si la completas). Top 5: 20 por acierto (+ extra si lo completas). Mayor o menor: 10 por racha. */
+function onlProgPts(){
+  const R=ONL&&ONL.round; if(!R||R.over) return; R.over=true; clearTimeout(R.pto);
+  const BON=[50,30,15,5], ord=R.dord||[], pts={}, ids=Object.keys(R.prog).map(Number);
+  const rankBon = (i, ok) => { const k=ord.filter(ok).indexOf(i); return k<0?0:(BON[k]||5); };
+  if(R.kind==="reto"){ const L=LEVELS_1000[OG[R.game].lv], ok=j=>R.prog[j]&&R.prog[j].done&&R.prog[j].total>=L.t;
+    ids.filter(ok).forEach(i=>{ pts[i]=100+rankBon(i,ok)+10*Math.max(0,SLOTS.length-(R.prog[i].picks||[]).length); }); }
+  else if(R.kind==="cvs"||R.kind==="t5"){ const N=R.kind==="cvs"?9:5, full=j=>R.prog[j]&&R.prog[j].filled===N;
+    ids.forEach(i=>{ const f=R.prog[i].filled; if(f>0) pts[i]=Math.round(f/N*100)+(f===N?rankBon(i,full):0); }); }
+  else ids.forEach(i=>{ if(R.prog[i].filled>0) pts[i]=10*R.prog[i].filled; });
+  const w=Object.keys(pts).map(Number).sort((a,b)=>pts[b]-pts[a]);
+  onlAward(w, pts); onlBroadcast({t:"end", r:R.r, win:w, pts, note:w.map(i=>`${ONL.players[i].n} +${pts[i]}`).join(" · "), players:onlPublic()});
+}
+/* modo «Por puntos»: todos pueden acertar; 100 + bonus por rapidez (hasta 100, baja 5/s); tras el primer acierto quedan 20 s */
+function onlPtsEnd(){ const R=ONL.round; if(!R||R.over) return; R.over=true; clearTimeout(R.pto); const w=Object.keys(R.pts||{}).map(Number).sort((a,b)=>R.pts[b]-R.pts[a]);
+  onlAward(w, R.pts); onlBroadcast({t:"end", r:R.r, win:w, pts:R.pts||{}, ans:w.length?R.ans[w[0]]:"", note:w.map(i=>`${ONL.players[i].n} +${R.pts[i]}`).join(" · "), players:onlPublic()}); }
+function onlDuelPick(i, r, pi){
+  const d=ONL.duel; if(!d||d.over||r!==d.r||!onlActive(i)||d.gave[i]||d.left[i]===0) return;
+  const best=onlDuelBest(d); if(best!=null && d.tries[i].length>=best) return;
+  if(pi===-1){ d.tries[i].push({i:-1, ok:false}); return onlDuelAdvance(); }
+  if(!Number.isInteger(pi)||pi<0||pi>=P.length||d.used.includes(pi)) return;
+  const g=P[pi].g, ok=g<=d.left[i]; d.used.push(pi); d.tries[i].push({i:pi, ok}); if(ok) d.left[i]-=g;
+  if(ok && d.left[i]===0 && best==null) onlBroadcast({t:"solved", r:d.r, by:i, n:d.tries[i].length, kind:"exacto"});
+  onlDuelAdvance();
+}
+function onlDuelSurrender(i, r){
+  const d=ONL.duel; if(!d||d.over||r!==d.r||d.gave[i]) return;
+  d.gave[i]=true;
+  const alive=ONL.players.map((p,j)=>j).filter(j=>onlActive(j)&&!d.gave[j]);
+  if(alive.length===1 && ONL.players.filter((p,j)=>p.on).length>1){ d.over=true; d.win=alive; onlAward(alive); onlBroadcast({t:"duel", d}); return onlBroadcast({t:"end", r:d.r, win:alive, players:onlPublic(), duel:true, why:"rendición"}); }
+  if(!alive.length) return onlDuelFinish(true);
+  onlDuelAdvance();
+}
+/* duelo online simultáneo: gana quien clave el 0 en menos intentos; los demás siguen mientras puedan igualarlo */
+const onlDuelBest = d => { const z=d.left.map((x,j)=>x===0?d.tries[j].length:null).filter(x=>x!=null); return z.length?Math.min(...z):null; };
+function onlDuelAdvance(){
+  const d=ONL.duel, best=onlDuelBest(d);
+  const done = ONL.players.every((p,j)=>!onlActive(j) || d.gave[j] || d.left[j]===0 || (best!=null && d.tries[j].length>=best));
+  if(done) return onlDuelFinish(best==null);
+  onlBroadcast({t:"duel", d});
+}
+function onlDuelSkip(){ const d=ONL&&ONL.duel; if(d&&!d.over) onlDuelAdvance(); }
+function onlDuelFinish(forced){
+  const d=ONL.duel; d.over=true;
+  const best=onlDuelBest(d);
+  let w=best==null?[]:d.left.map((x,j)=>x===0&&d.tries[j].length===best?j:-1).filter(j=>j>=0);
+  if(forced&&!w.length){ const m=Math.min(...d.left); if(m<d.tgt) w=d.left.map((x,j)=>x===m?j:-1).filter(j=>j>=0); }
+  d.win=w; onlAward(w); onlBroadcast({t:"duel", d}); onlBroadcast({t:"end", r:d.r, win:w, players:onlPublic(), duel:true});
+}
+/* ---- ¿Quién da más? online: pujas por turnos, «¡Mientes!» y 30 s para demostrarlo ---- */
+const qPub = () => { const q=ONL.qdm; return {r:q.r, seed:q.seed, phase:q.phase, turn:q.turn, bids:q.bids, out:q.out, bidder:q.bidder, caller:q.caller, need:q.need, found:q.found, miss:q.miss, left:q.phase==="prove"?Math.max(0,q.end-Date.now()):0}; };
+const qNext = from => { const q=ONL.qdm, n=ONL.players.length; for(let k=1;k<=n;k++){ const j=(from+k)%n; if(onlActive(j)&&!q.out.includes(j)) return j; } return -1; };
+function qBroadcast(){ onlBroadcast({t:"qdm", q:qPub()}); }
+function qProve(caller){
+  const q=ONL.qdm, last=q.bids[q.bids.length-1]; if(!last) return;
+  q.phase="prove"; q.bidder=last.i; q.caller=caller; q.need=last.n; q.found=[]; q.miss=null; q.end=Date.now()+QDM_S*1000;
+  clearTimeout(q.to); q.to=setTimeout(()=>qFinish(false), QDM_S*1000+900); qBroadcast();
+}
+function qFinish(ok){
+  const q=ONL.qdm, R=ONL.round; if(!q||q.phase==="over"||!R||R.over) return;
+  clearTimeout(q.to); q.phase="over"; R.over=true;
+  const w = ok ? [q.bidder] : (q.caller!=null&&ONL.players[q.caller] ? [q.caller] : []);
+  const b=ONL.players[q.bidder]; onlAward(w); qBroadcast();
+  onlBroadcast({t:"end", r:q.r, win:w, note: b?`${b.n} ${ok?"dijo":"se quedó en"} ${q.found.length} de ${q.need}`:"", players:onlPublic(), duel:true});
+}
+function onlQdmEvent(i, m){
+  const q=ONL.qdm; if(!q||q.phase==="over"||m.r!==q.r||!onlActive(i)) return;
+  const last=q.bids[q.bids.length-1];
+  if(m.t==="qbid"){ if(q.phase!=="bid"||q.turn!==i||!Number.isInteger(m.n)) return; const lo=last?last.n+1:1; if(m.n<lo||m.n>q.max) return;
+    q.bids.push({i, n:m.n}); const nx=qNext(i); if(nx===i||nx<0) return qProve(null); q.turn=nx; return qBroadcast(); }
+  if(m.t==="qliar"){ if(q.phase!=="bid"||q.turn!==i||!last||last.i===i) return; return qProve(i); }
+  if(m.t==="qpk"){ if(q.phase!=="prove"||q.bidder!==i||typeof m.v!=="string"||m.v.length>64||q.found.includes(m.v)) return;
+    if(Date.now()>q.end+600) return;
+    if(q.T.ok(m.v)){ q.found.push(m.v); q.miss=null; if(q.found.length>=q.need) return qFinish(true); } else q.miss=m.v;
+    return qBroadcast(); }
+  if(m.t==="qgive"){ if(q.phase==="prove"&&q.bidder===i) return qFinish(false);
+    if(q.phase==="bid"&&!q.out.includes(i)){ q.out.push(i); return onlQdmCheck(); } }
+}
+function onlQdmCheck(){
+  const q=ONL.qdm; if(!q||q.phase==="over") return;
+  if(q.phase==="prove"){ if(!onlActive(q.bidder)) qFinish(false); return; }
+  const alive=ONL.players.map((p,j)=>j).filter(j=>onlActive(j)&&!q.out.includes(j)), last=q.bids[q.bids.length-1];
+  if(!alive.length || (alive.length===1 && (!last || last.i===alive[0]))){ if(last) return qProve(null); const R=ONL.round; R.over=true; q.phase="over"; onlAward([]); qBroadcast(); return onlBroadcast({t:"end", r:q.r, win:[], players:onlPublic(), duel:true}); }
+  if(!alive.includes(q.turn)) q.turn=qNext(q.turn);
+  qBroadcast();
+}
+function onlineQdm(){
+  if(!ONL||ONL.kind!=="bid"){ location.hash=ONL?"online-sala":"online"; return; }
+  const q=ONL.qdmState, T=ONL.qdmTopic; if(!q||!T){ app.innerHTML=top("¿Quién da más?","")+`<p class="wait">Preparando…</p>`; return; }
+  const me=ONL.me, N=i=>esc((ONL.players[i]||{n:"?"}).n), last=q.bids[q.bids.length-1], over=q.phase==="over";
+  const qi=document.getElementById("q"), keep=qi?{v:qi.value, f:document.activeElement===qi}:null;
+  const lo=last?last.n+1:1, myTurn=q.phase==="bid"&&q.turn===me&&!q.out.includes(me), canLie=myTurn&&!!last&&last.i!==me;
+  app.innerHTML = top("¿Quién da más?", `Ronda <em>${ONL.r+1}</em>/${ONL.rounds}`) + qdmTopicBox(T) + `
+    <ol class="qbids">${q.bids.map((b,k)=>`<li class="${k===q.bids.length-1?"top":""}"><span>${N(b.i)}</span><b>${b.n}</b></li>`).join("")||`<li class="none">Nadie ha pujado aún</li>`}</ol>
+    ${q.phase==="bid"?`
+      ${myTurn?`<div class="qstart me">${q.bids.length?"Te toca, ":"¿Cuántos haces, "}<b>${N(me)}</b>?</div><p class="rule">Te toca. ${last?`Sube la puja de ${N(last.i)} o dile «¡Mientes!».`:`¿Cuántos sabrías decir en ${QDM_S} s?`}${T.full?"":" Solo cuentan los de nuestra base."}</p>
+        <div class="qbid"><button class="btn ghost" id="mn">−</button><b id="qn">${Math.min(lo,ONL.qN&&ONL.qN>=lo?ONL.qN:lo, q.max||lo)}</b><button class="btn ghost" id="pl">+</button></div>
+        <div class="row" style="margin-top:10px">${lo<=q.max?`<button class="btn" id="bid">Pujar</button>`:""}${canLie?`<button class="btn liar" id="liar">¡Mientes!</button>`:""}</div>`
+      :`<div class="qstart">${q.bids.length?"Le toca a ":"¿Cuántos haces, "}<b>${N(q.turn)}</b>${q.bids.length?"":"?"}</div><p class="dturn">Sube la puja o dice «¡Mientes!»${q.out.includes(me)?" · te has retirado":""}</p>`}`
+    : `<p class="rule">${q.caller!=null?`${N(q.caller)} dice que miente. `:""}<b>${q.bidder===me?"Tú tienes":N(q.bidder)+" tiene"}</b> que decir <b>${q.need}</b> en ${QDM_S} s.</p>
+      ${over?"":QCLK("qclk")}
+      ${q.bidder===me&&!over?`<div id="srch"></div>${q.miss?`<p class="qmiss">✕ ${esc(qLabel(q.miss))} no cuenta</p>`:""}`:(q.miss&&!over?`<p class="qmiss">✕ ${esc(qLabel(q.miss))} no cuenta</p>`:"")}
+      ${qdmFound(q.found, q.need)}`}`;
+  document.getElementById("back").onclick=()=>askSheet("¿Salir de la sala?", "Salir", onlLeave, "liar");
+  const send=m=>{ m.r=q.r; if(ONL.role==="host") onlQdmEvent(0,m); else onlSend(ONL.conn,m); };
+  const nEl=document.getElementById("qn"); let n=nEl?+nEl.textContent:0;
+  on("mn",()=>{ n=Math.max(lo,n-1); ONL.qN=n; nEl.textContent=n; });
+  on("pl",()=>{ n=Math.min(q.max,n+1); ONL.qN=n; nEl.textContent=n; });
+  on("bid",()=>{ document.getElementById("bid").disabled=true; send({t:"qbid", n}); });
+  on("liar",()=>{ document.getElementById("liar").disabled=true; send({t:"qliar"}); });
+  if(q.phase==="prove"&&!over){
+    if(ONL.qEndKey!==q.r+":"+q.bidder){ ONL.qEndKey=q.r+":"+q.bidder; ONL.qEnd=Date.now()+q.left; }
+    qdmClock("qclk", ONL.qEnd, null);
+    if(q.bidder===me){ const s=qdmSearch(document.getElementById("srch"), T, v=>send({t:"qpk", v}), new Set(q.found)); if(keep){ s.value=keep.v; if(keep.v) s.dispatchEvent(new Event("input")); } if(!chatOpen()) s.focus({preventScroll:true}); }
+  } else clearInterval(window.QDMT);
+  if(over) onlBarOff(); else onlBarOn(false);
+}
+/* ---- juegos por turnos online (Ping Pong, Letra, Mina): el anfitrión lleva el turno y el reloj ---- */
+const chPub = () => { const c=ONL.ch; return {r:c.r, sub:c.sub, desc:c.desc, used:c.used, alive:c.alive, turn:c.turn, miss:c.miss, ev:c.ev, over:c.over, left:Math.max(0,c.end-Date.now()), hold:Math.max(0,(c.hold||0)-Date.now())}; };
+function chBroadcast(){ onlBroadcast({t:"ch", c:chPub()}); }
+const chAlive = () => ONL.players.map((p,i)=>i).filter(i=>ONL.ch.alive[i]&&onlActive(i));
+function chArm(hold=0){ const c=ONL.ch; clearTimeout(c.to); c.hold=Date.now()+hold; c.end=c.hold+CH_SEC(c.sub)*1000; c.to=setTimeout(()=>chTimeUp(), hold+CH_SEC(c.sub)*1000+900); }
+function chNext(hold=0){ const c=ONL.ch, n=ONL.players.length; for(let k=1;k<=n;k++){ const j=(c.turn+k)%n; if(c.alive[j]&&onlActive(j)){ c.turn=j; break; } } chArm(hold); }
+function chEnd(w, note){ const c=ONL.ch, R=ONL.round; if(!c||c.over||!R||R.over) return; clearTimeout(c.to); c.over=true; R.over=true; onlAward(w); chBroadcast(); onlBroadcast({t:"end", r:c.r, win:w, note, players:onlPublic(), duel:true}); }
+function chElim(i, ev){ const c=ONL.ch; c.alive[i]=false; c.ev=ev; const a=chAlive(); if(a.length<=1){ c.ending=true; clearTimeout(c.to); chBroadcast(); return setTimeout(()=>chEnd(a, a.length?`${ONL.players[a[0]].n} es el último en pie`:""), CH_FLASH); }
+  if(c.sub==="mina"){ c.desc=chDesc(c.sub, Math.random); c.T=chTopic(c.desc); c.used=[]; ev.nt=1; }
+  const hold=ev.nt?CH_HOLD:CH_FLASH;
+  if(c.turn===i) chNext(hold); else chArm(hold); chBroadcast(); }
+function chTimeUp(){ const c=ONL.ch; if(!c||c.over||c.ending) return; chElim(c.turn, {k:"time", by:c.turn, n:Date.now()}); }
+function onlChEvent(i, m){
+  const c=ONL.ch; if(!c||c.over||c.ending||m.r!==c.r||!onlActive(i)) return;
+  if(m.t==="chgive"){ if(c.alive[i]&&c.turn===i&&Date.now()>=(c.hold||0)-300) chElim(i, {k:"give", by:i, n:Date.now()}); return; }
+  if(m.t!=="chk"||c.turn!==i||typeof m.v!=="string"||m.v.length>64) return;
+  if(Date.now()>c.end+600||Date.now()<(c.hold||0)-300) return;
+  const v=m.v;
+  if(c.used.includes(v)){ c.miss={by:i, v, why:"ya se ha dicho"}; return chBroadcast(); }
+  if(!c.T.ok(v)){ c.miss={by:i, v, why:"no vale"}; return chBroadcast(); }
+  if(c.T.mines.has(v)) return chElim(i, {k:"boom", by:i, v, n:Date.now()});
+  c.used.push(v); c.miss=null; c.ev=null;
+  if(!c.T.ans.some(x=>!c.used.includes(x)&&!c.T.mines.has(x))){
+    if(c.sub==="mina"){ c.desc=chDesc(c.sub, Math.random); c.T=chTopic(c.desc); c.used=[]; c.ev={k:"new", n:Date.now(), nt:1}; chNext(CH_HOLD); return chBroadcast(); }
+    else return chEnd(chAlive(), "No quedan más en la base: punto para los que siguen vivos");
+  }
+  chNext(); chBroadcast();
+}
+function onlChCheck(){ const c=ONL.ch; if(!c||c.over) return; const a=chAlive(); if(a.length<=1) return chEnd(a, a.length?`${ONL.players[a[0]].n} es el último en pie`:""); if(!onlActive(c.turn)) chNext(); chBroadcast(); }
+const chAlive2 = c => c.alive.filter((a,i)=>a&&ONL.players[i]&&ONL.players[i].on&&!ONL.players[i].ret).length;
+function onlineChain(){
+  if(!ONL||ONL.kind!=="chain"){ location.hash=ONL?"online-sala":"online"; return; }
+  const c=ONL.chState; if(!c){ app.innerHTML=top("…","")+`<p class="wait">Preparando…</p>`; return; }
+  const dk=JSON.stringify(c.desc); if(ONL.chKey!==dk){ ONL.chKey=dk; ONL.chT=chTopic(c.desc); }
+  const T=ONL.chT, me=ONL.me, mine=c.turn===me&&!c.over&&c.alive[me];
+  const qi=document.getElementById("q"), keep=qi?{v:qi.value}:null;
+  const [cb,cf]=CARD_KIT[c.sub]; app.style.setProperty("--cb",cb); app.style.setProperty("--cf",cf);
+  document.body.classList.add("chainon");
+  app.innerHTML = chView({kind:c.sub, T, used:c.used, over:c.over, canType:mine, mine, canGive:mine, turnName:c.over?null:ONL.players[c.turn].n,
+    miss:c.miss&&c.miss.by===me?`${qLabel(c.miss.v)} ${c.miss.why}`:null,
+    alive:ONL.players.map((p,i)=>({n:p.n, on:!!c.alive[i]&&p.on&&!p.ret, turn:i===c.turn&&!c.over, dead:!!(c.ev&&c.ev.by===i&&(c.ev.k==="boom"||c.ev.k==="time"))})), pill:`Ronda <em>${ONL.r+1}</em>/${ONL.rounds}`});
+  document.getElementById("back").onclick=()=>askSheet("¿Salir de la sala?", "Salir", onlLeave, "liar");
+  const send=m=>{ m.r=c.r; if(ONL.role==="host") onlChEvent(0,m); else onlSend(ONL.conn,m); };
+  if(!c.over){ const k=c.r+":"+c.turn+":"+c.used.length+":"+dk.length; if(ONL.chClk!==k){ ONL.chClk=k; ONL.chEnd=Date.now()+c.left; } qdmClock("qclk", ONL.chEnd, null, CH_SEC(c.sub)); } else clearInterval(window.QDMT);
+  on("chgive",()=>{ document.getElementById("chgive").disabled=true; send({t:"chgive"}); });
+  if(mine){ const s=chSearch(document.getElementById("srch"), c.sub, v=>send({t:"chk", v}), new Set(c.used), c.desc, T.ty); if(keep&&keep.v){ s.value=keep.v; s.dispatchEvent(new Event("input")); } if(!chatOpen()) s.focus({preventScroll:true}); }
+  if(c.ev && c.ev.n!==ONL.chEv){ ONL.chEv=c.ev.n; const who=ONL.players[c.ev.by]?esc(ONL.players[c.ev.by].n):"", tp=c.ev.nt&&!c.over&&chAlive2(c)>1?T.t:null;
+    if(c.ev.k==="boom"||c.ev.k==="time"||c.ev.k==="give") chFx({bad:true, head:c.ev.by===me?"Has sido <em>ELIMINADO</em>":outH(ONL.players[c.ev.by]?ONL.players[c.ev.by].n:""), topic:tp, newT:true});
+    else if(c.ev.k==="new") chFx({head:"Tema agotado", topic:T.t, newT:true});
+    else if(c.ev.k==="start") chFx({topic:T.t}); }
+  if(c.over) onlBarOff(); else onlBarOn(false);
+}
+/* ---- Cartas online: todos eligen a la vez; el anfitrión destapa cuando han elegido todos (o se acaba el tiempo) ---- */
+const cdPub = () => { const c=ONL.cd; return {r:c.r, hands:c.hands, cats:c.cats, round:c.round, picked:c.plays.map(x=>x!=null), used:c.used, sc:c.sc, rev:c.rev, over:c.over, left:Math.max(0,c.end-Date.now())}; };
+function cdBroadcast(){ onlBroadcast({t:"cd", c:cdPub()}); }
+function cdArm(){ const c=ONL.cd; clearTimeout(c.to); c.end=Date.now()+CD_SEC*1000; c.to=setTimeout(cdResolve, CD_SEC*1000+900); }
+function cdResolve(){
+  const c=ONL.cd; if(!c||c.over||c.rev) return; clearTimeout(c.to);
+  ONL.players.forEach((p,j)=>{ if(c.plays[j]==null && onlActive(j)){ const av=c.hands[j].filter(i=>!c.used[j].includes(i)); c.plays[j]=av[Math.floor(Math.random()*av.length)]; c.used[j].push(c.plays[j]); } });
+  const k=c.cats[c.round], w=cdWinners(k, c.plays.map((x,j)=>onlActive(j)?x:null)); w.forEach(j=>c.sc[j]++);
+  c.rev={plays:c.plays.slice(), w, k}; cdBroadcast();
+  c.to=setTimeout(()=>{ c.round++; c.rev=null; c.plays=ONL.players.map(()=>null);
+    if(c.round>=CD_N){ c.over=true; const R=ONL.round; if(R) R.over=true; const act=ONL.players.map((p,j)=>j).filter(onlActive), mx=Math.max(...act.map(j=>c.sc[j])), win=act.filter(j=>c.sc[j]===mx&&mx>0);
+      onlAward(win); cdBroadcast(); return onlBroadcast({t:"end", r:c.r, win, note:act.map(j=>`${ONL.players[j].n} ${c.sc[j]}`).join(" · "), players:onlPublic(), duel:true}); }
+    cdArm(); cdBroadcast(); }, 4500);
+}
+function onlCdEvent(i, m){
+  const c=ONL.cd; if(!c||c.over||c.rev||m.r!==c.r||m.round!==c.round||!onlActive(i)) return;
+  if(c.plays[i]!=null || !c.hands[i] || !c.hands[i].includes(m.c) || c.used[i].includes(m.c)) return;
+  c.plays[i]=m.c; c.used[i].push(m.c);
+  if(ONL.players.every((p,j)=>!onlActive(j)||c.plays[j]!=null)) return cdResolve();
+  cdBroadcast();
+}
+function onlCdCheck(){ const c=ONL.cd; if(!c||c.over) return; if(!c.rev && ONL.players.every((p,j)=>!onlActive(j)||c.plays[j]!=null)) return cdResolve(); cdBroadcast(); }
+function onlineCartas(){
+  if(!ONL||ONL.kind!=="cards"){ location.hash=ONL?"online-sala":"online"; return; }
+  const c=ONL.cdState; if(!c){ app.innerHTML=top("Versus","")+`<p class="wait">Repartiendo…</p>`; return; }
+  const me=ONL.me, k=c.cats[c.round], N=j=>(ONL.players[j]||{n:"?"}).n;
+  const [cb,cf]=CARD_KIT.cartas; app.style.setProperty("--cb",cb); app.style.setProperty("--cf",cf);
+  const mine=!c.rev&&!c.over&&!c.picked[me];
+  const waiting=ONL.players.map((p,j)=>j).filter(j=>ONL.players[j].on&&!ONL.players[j].ret&&!c.picked[j]&&j!==me).map(N);
+  app.innerHTML = cdView({cats:c.cats, round:c.over?CD_N:c.round, over:false, pill:`Ronda <em>${ONL.r+1}</em>/${ONL.rounds}`,
+    score:ONL.players.map((p,j)=>({n:p.n, s:c.sc[j]||0, me:j===me})).filter((x,j)=>ONL.players[j].on||c.sc[j]),
+    reveal:c.rev?Object.assign(c.rev.plays.map((i,j)=>({n:N(j), i, win:c.rev.w.includes(j)})).filter((x,j)=>x.i!=null),{k:c.rev.k}):null,
+    msg:c.rev?(c.rev.w.length?`Ronda para ${c.rev.w.map(j=>`<b>${esc(N(j))}</b>`).join(" y ")}`:"Nadie puntúa"):(!mine&&!c.over?`Esperando a ${waiting.length?waiting.map(esc).join(", "):"los demás"}…`:null),
+    hand:c.over?null:c.hands[me], used:c.used[me]||[], canPick:mine}) + (mine||(!c.rev&&!c.over)?QCLK("qclk"):"");
+  document.getElementById("back").onclick=()=>askSheet("¿Salir de la sala?", "Salir", onlLeave, "liar");
+  if(!c.rev&&!c.over){ const key=c.r+":"+c.round; if(ONL.cdClk!==key){ ONL.cdClk=key; ONL.cdEnd=Date.now()+c.left; } qdmClock("qclk", ONL.cdEnd, null, CD_SEC); } else clearInterval(window.QDMT);
+  app.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{ app.querySelectorAll("[data-c]").forEach(x=>x.disabled=true); const m={t:"cdp", r:c.r, round:c.round, c:+b.dataset.c}; if(ONL.role==="host") onlCdEvent(0,m); else onlSend(ONL.conn,m); });
+  if(c.over) onlBarOff(); else onlBarOn(false);
+}
+/* ---- invitado ---- */
+async function onlJoin(name, code){ try{ await onlJoin2(name, code); }catch(e){ onlLeave("Error al unirse: "+(e&&e.message||e)); } }
+async function onlJoin2(name, code){
+  onlStatus("Conectando con el servidor…");
+  code=String(code||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);
+  if(code.length!==6 || [...code].some(c=>!ONL_ALPHA.includes(c))) return onlLeave("Ese código no es válido. Son 6 caracteres, sin I, L, O ni 0/1.");
+  let client; try{ client=await mqttConnect(brokerOf(code)); }catch(e){ return onlLeave("No hay conexión con el servidor de salas. Inténtalo en un momento."); }
+  const cr=await roomCrypto(code), gid=rid(12);
+  ONL={role:"guest", code, me:null, players:[], cfg:null, r:-1, client, last:Date.now()};
+  const send = async m => { try{ client.publish(cr.topic+"/h", await cr.seal({g:gid, m})); }catch(e){} };
+  ONL.conn={open:true, send};
+  client.subscribe([cr.topic+"/all", cr.topic+"/g/"+gid]);
+  client.on("message", async (topic, payload)=>{
+    if(!ONL||ONL.client!==client) return;
+    const m=await cr.open(payload.toString()); if(!m||typeof m.t!=="string") return;
+    ONL.last=Date.now();
+    if(m.t==="ping") return;
+    if(m.t==="lobby"&&ONL.me==null) return;
+    onlHandle(m,false);
+  });
+  let tries=0;
+  const hello=()=>{ if(!ONL||ONL.client!==client||ONL.me!=null) return; onlStatus("Buscando la sala "+code+"… ("+(tries+1)+"/15)"); if(++tries>15) return onlLeave("No encuentro la sala "+code+". Comprueba el código y que el anfitrión tenga la sala abierta en pantalla."); send({t:"hello", name, sig:DATA_SIG()}); setTimeout(hello, 2000); };
+  client.on("connect", ()=>{ if(ONL&&ONL.client===client&&ONL.me==null) send({t:"hello", name, sig:DATA_SIG()}); });
+  hello();
+  ONL.timer=setInterval(()=>{ if(!ONL||ONL.client!==client) return; send({t:"ping"}); if(ONL.me!=null && Date.now()-ONL.last>30000) onlLeave("Se ha perdido la conexión con la sala."); }, 4000);
+  onlKeepAwake();
+}
+let WAKE=null;
+const onlKeepAwake = async () => { try{ if(navigator.wakeLock&&!WAKE){ WAKE=await navigator.wakeLock.request("screen"); WAKE.addEventListener("release",()=>{ WAKE=null; }); } }catch(e){} };
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState!=="visible"||!ONL) return; onlKeepAwake(); if(ONL.role==="guest") ONL.last=Date.now(); else ONL.byGid.forEach(c=>{ c.seen=Date.now(); }); try{ if(ONL.client&&!ONL.client.connected) ONL.client.reconnect(); }catch(e){} });
+const alertMsg = t => { store.set("onl-msg", t); route(); };
+/* ---- lo que ven todos (también el anfitrión, en local) ---- */
+function onlHandle(m, local){
+  if(!ONL || !m || typeof m!=="object") return;
+  const okPlayers = a => Array.isArray(a) && a.length<=16 && a.every(p=>p&&typeof p.n==="string"&&Number.isInteger(p.s));
+  switch(m.t){
+    case "welcome": if(Number.isInteger(m.you)) ONL.me=m.you; location.hash="online-sala"; break;
+    case "lobby": if(okPlayers(m.players)) ONL.players=m.players.map(p=>({n:cleanName(p.n),s:p.s,on:!!p.on,ret:!!p.ret,h:Array.isArray(p.h)?p.h:[]})); if(m.cfg&&ONL.role==="guest"&&Array.isArray(m.cfg.games)) ONL.cfg={rounds:Math.max(1,Math.min(99,+m.cfg.rounds||5)), games:m.cfg.games.filter(g=>OG[g]), score:m.cfg.score==="puntos"?"puntos":"rapido"};
+      if(ONL.role==="guest"&&location.hash==="#online-fin"){ ONL.r=-1; ONL.game=null; location.hash="online-sala"; } else if(location.hash==="#online-sala") onlineLobby(); break;
+    case "round": {
+      if(!Number.isInteger(m.r)||!OG[m.game]) return;
+      if(okPlayers(m.players)) ONL.players=m.players.map(p=>({n:cleanName(p.n),s:p.s,on:!!p.on,ret:!!p.ret,h:p.h||[]}));
+      if(m.r===0||!ONL.hist) ONL.hist=[]; ONL.hist[m.r]=m.game; if(m.r>0) tapGuard();
+      const M=OG[m.game]; ONL.gave=[]; onlGaveBadge(); clearInterval(ONL.nxT); ONL.r=m.r; ONL.rounds=m.rounds; ONL.og=m.game; ONL.kind=M.kind; ONL.game=M.route; ONL.retoLv=M.lv; ONL.myDone=false; ONL.prog={}; ONL.mySel=null; ONL.over=false; sheetOff();
+      if(ONL.retired){ ONL.playing=false; if(location.hash==="#online-sala") onlineLobby(); break; }
+      ONL.playing=true;
+      if(M.kind==="cards"){ ONL.cdState=null; if(location.hash==="#online-cartas") route(); else location.hash="online-cartas"; }
+      else if(M.kind==="chain"){ ONL.chState=null; ONL.chKey=null; if(location.hash==="#online-chain") route(); else location.hash="online-chain"; }
+      else if(M.kind==="bid"){ ONL.qdmTopic=qdmTopic(mulberry(m.seed>>>0)); ONL.qdmState=null; ONL.qN=0; if(location.hash==="#online-qdm") route(); else location.hash="online-qdm"; }
+      else if(M.kind==="duel"){ location.hash="online-duelo"; if(location.hash==="#online-duelo") route(); }
+      else if(M.kind==="coop"||M.kind==="coopvs"){ ONL.coopGrid=cuadGenSeeded(m.seed>>>0); ONL.coopState=null; if(location.hash==="#online-coop") route(); else location.hash="online-coop"; }
+      else { ONL_SEED=(M.kind==="reto"? (m.seed+Math.imul((ONL.me||0)+1,2654435761)) : m.seed)>>>0; if(location.hash.slice(1)===M.route) route(); else location.hash=M.route; }
+      break; }
+    case "cd": if(m.c&&m.c.r===ONL.r&&Array.isArray(m.c.hands)&&Array.isArray(m.c.cats)){ ONL.cdState=m.c; if(location.hash==="#online-cartas") onlineCartas(); } break;
+    case "ch": if(m.c&&m.c.r===ONL.r&&Array.isArray(m.c.used)&&m.c.desc&&CH[m.c.sub]){ ONL.chState=m.c; if(location.hash==="#online-chain") onlineChain(); } break;
+    case "qdm": if(m.q&&m.q.r===ONL.r&&Array.isArray(m.q.bids)){ ONL.qdmState=m.q; if(location.hash==="#online-qdm") onlineQdm(); } break;
+    case "duel": if(m.d&&Array.isArray(m.d.left)){ ONL.duelState=m.d; if(location.hash==="#online-duelo") onlineDuel(); } break;
+    case "end": {
+      if(m.r!==ONL.r) return; ONL.playing=false; ONL.over=true; onlBarOff(); tapGuard(); chatClose();
+      if(GAME.reveal && location.hash.slice(1)===ONL.game) GAME.reveal();
+      if(okPlayers(m.players)) ONL.players=m.players.map(p=>({n:cleanName(p.n),s:p.s,on:!!p.on,ret:!!p.ret,h:p.h||[]}));
+      const w=(Array.isArray(m.win)?m.win:[]).filter(i=>ONL.players[i]), names=w.map(i=>esc(ONL.players[i].n)).join(" y ");
+      const mine=w.includes(ONL.me), last=ONL.r>=ONL.rounds-1;
+      setTimeout(()=>{ const d=showSheet(w.length?"ok":"bad", `<span class="sh-ic">${w.length?"✓":"✕"}</span><div class="sh-tx"><b>${w.length?(m.pts?(mine?`¡+${+m.pts[ONL.me]||0} puntos!`:`Acierta${w.length>1?"n":""} ${names}`):(mine&&w.length===1?"¡Punto para ti!":`Punto para ${names}`)):"Nadie puntúa"}</b>${m.ans&&!mine?`<span class="ans">Ha dicho <strong>${esc(cleanAns(m.ans))}</strong></span>`:""}${m.note?`<span class="ans">${esc(String(m.note).slice(0,160))}</span>`:""}<small>${ONL.players.map(p=>`${esc(p.n)} ${p.s}`).join(" · ")}</small></div>
+        ${ONL.role==="host"?`<div class="nx"><button class="btn" id="shgo">${last?"Ver clasificación":"Siguiente ronda"} <span id="cdn">5</span></button><button class="btn ghost pz" id="pz" aria-label="Pausar"><svg class="pzi" viewBox="0 0 20 20" aria-hidden="true"><rect x="4.5" y="3.5" width="4" height="13" rx="1.6"/><rect x="11.5" y="3.5" width="4" height="13" rx="1.6"/></svg></button></div><button class="lnk" id="abort">Terminar partida y volver a la sala</button>`:`<p class="wait" id="gcd">${last?"Clasificación":"Siguiente ronda"} en 5…</p>`}`);
+        clearInterval(ONL.nxT); let left=5;
+        const b=document.getElementById("shgo"), go=()=>{ clearInterval(ONL.nxT); if(b) b.disabled=true; onlNextRound(ONL.r+1); };
+        ONL.nxT=setInterval(()=>{ left--; const c=document.getElementById("cdn"), g=document.getElementById("gcd"); if(c) c.textContent=left; if(g) g.textContent=`${last?"Clasificación":"Siguiente ronda"} en ${Math.max(0,left)}…`; if(left<=0){ clearInterval(ONL.nxT); if(ONL.role==="host") go(); } }, 1000);
+        if(b) b.onclick=go;
+        const ab=document.getElementById("abort"); if(ab) ab.onclick=()=>{ clearInterval(ONL.nxT); askSheet("¿Terminar la partida para todos y volver a la sala?", "Terminar", onlAbort, "liar"); };
+        const pz=document.getElementById("pz"); if(pz) pz.onclick=()=>{ clearInterval(ONL.nxT); const c=document.getElementById("cdn"); if(c) c.textContent=""; pz.disabled=true; pz.classList.add("on"); pz.innerHTML=PZ_ICON+"En pausa"; onlBroadcast({t:"pause"}); };
+      }, m.duel?600:250);
+      break; }
+    case "final": clearInterval(ONL.nxT); ONL.retired=false; ONL.kind=null; onlBarOff(); if(okPlayers(m.players)) ONL.players=m.players.map(p=>({n:cleanName(p.n),s:p.s,on:!!p.on,ret:!!p.ret,h:p.h||[]})); ONL.playing=false; sheetOff(); location.hash="online-fin"; route(); break;
+    case "chat": onlChatGot(m); break;
+    case "muted": if(!local){ ONL.imMuted=!!m.on; chatMuted(); } break;
+    case "prog": if(m.r===ONL.r&&m.p&&typeof m.p==="object"){ ONL.prog=m.p; onlRivals(); } break;
+    case "coop": if(m.c&&Array.isArray(m.c.cells)&&m.c.r===ONL.r){ ONL.coopState=m.c; if(location.hash==="#online-coop") onlineCoop(); } break;
+    case "gaveup": if(m.r===ONL.r && m.by!==ONL.me && ONL.players[m.by]){ ONL.gave=ONL.gave||[]; if(!ONL.gave.includes(m.by)) ONL.gave.push(m.by); onlGaveBadge(); } if(m.r===ONL.r && m.by!==ONL.me && ONL.players[m.by]) onlToast(`${FLAG_SVG}<span>${esc(ONL.players[m.by].n)} ${m.quit?"ha abandonado la partida":"se ha rendido"}</span>`, "flagt"); break;
+    case "solved": if(m.r===ONL.r && m.by!==ONL.me && ONL.players[m.by]) onlToast(`${esc(ONL.players[m.by].n)} ${m.kind==="exacto"?"ha clavado el 0":"lo ha adivinado"} en ${+m.n} intento${+m.n===1?"":"s"}. ¡Iguálalo!`); break;
+    case "pause": { const g=document.getElementById("gcd"); if(g){ clearInterval(ONL.nxT); g.textContent="En pausa: el anfitrión pasará de ronda"; } break; }
+    case "abort": if(okPlayers(m.players)) ONL.players=m.players.map(p=>({n:cleanName(p.n),s:p.s,on:!!p.on,ret:!!p.ret,h:p.h||[]})); clearInterval(ONL.nxT); ONL.r=-1; ONL.game=null; ONL.kind=null; ONL.playing=false; ONL.retired=false; ONL.duelState=null; onlBarOff(); sheetOff(); if(location.hash==="#online-sala") onlineLobby(); else location.hash="online-sala"; break;
+    case "closed": if(!local) onlLeave(typeof m.why==="string"?m.why.slice(0,80):"El anfitrión ha cerrado la sala."); break;
+  }
+}
+/* intento en un juego por intentos (Jugador oculto online) */
+const onlAttempt = (id, n, ok) => {
+  if(!ONL || !ONL.playing || id!==ONL.game || !ATT.includes(id)) return;
+  const a=ok?cleanAns(LAST_PICK):"";
+  if(ONL.role==="host") onlAttemptEvent(0, ONL.r, n, ok, a); else onlSend(ONL.conn,{t:"try", r:ONL.r, n, ok, a});
+};
+/* resultado de un juego "en voz alta" en una ronda online */
+const onlineResult = (id, win) => {
+  if(id && id.startsWith("reto-")) id="reto-1000";
+  if(!ONL || !ONL.playing || id!==ONL.game) return false;
+  ONL.playing=false; onlBarOff();
+  if(ONL.kind==="reto"||ONL.kind==="cvs"||ONL.kind==="t5"||ONL.kind==="mmr"){
+    if(!ONL.myDone){ if(ONL.role==="host") onlRaceEvent(0,"out",ONL.r); else onlSend(ONL.conn,{t:"out", r:ONL.r}); }
+    setTimeout(()=>{ if(ONL&&!ONL.over) showSheet("ok", `<span class="sh-ic">⏳</span><div class="sh-tx"><b>¡Hecho!</b><small>Esperando a que terminen los demás…</small></div>`); }, 600);
+    return true;
+  }
+  const a=win?cleanAns(LAST_PICK):""; if(ONL.role==="host") onlRaceEvent(0, win?"win":"out", ONL.r, a); else onlSend(ONL.conn,{t:win?"win":"out", r:ONL.r, a});
+  if(win && ATT.includes(id)){ setTimeout(()=>{ if(ONL&&!ONL.over) showSheet("ok", `<span class="sh-ic">✓</span><div class="sh-tx"><b>¡Acertado!</b><small>Esperando a ver si alguien lo iguala…</small></div>`); }, 100); return true; }
+  if(!win) setTimeout(()=>{ if(ONL&&!ONL.over) showSheet("bad", `<span class="sh-ic">✕</span><div class="sh-tx"><b>Sin intentos</b><small>Esperando a que acaben los demás…</small></div>`); }, 250);
+  else setTimeout(()=>{ if(ONL&&!ONL.over) showSheet("ok", `<span class="sh-ic">✓</span><div class="sh-tx"><b>¡Correcto!</b><small>${onlPuntos()?"Esperando a que respondan los demás…":"Comprobando quién ha sido el primero…"}</small></div>`); }, 100);
+  return true;
+};
+
+/* ---- progreso propio en Reto y Cuadrícula VS ---- */
+function onlSendProg(d){ if(!ONL||ONL.r<0) return; if(d.done) ONL.myDone=true; if(ONL.role==="host") onlProgEvent(0, ONL.r, d); else onlSend(ONL.conn,{t:"prog", r:ONL.r, d}); }
+const onlRetoProg = st => { if(!ONL||ONL.kind!=="reto") return; onlSendProg({total:st.total, done:st.k>=SLOTS.length||(onlPuntos()&&st.total>=st.L.t), picks:st.fill.map((f,j)=>f?[P[f.i].n, SLOTS[j].t, f.v]:null).filter(Boolean)}); };
+const onlCuadProg = st => { if(!ONL||ONL.kind!=="cvs"||location.hash!=="#cuadricula") return; onlSendProg({filled:st.cell.filter(x=>x!=null).length, left:st.left, done:!!st.done}); };
+function onlRivals(){
+  if(!ONL||(ONL.kind!=="reto"&&ONL.kind!=="cvs"&&ONL.kind!=="t5"&&ONL.kind!=="mmr")||location.hash.slice(1)!==ONL.game) return;
+  let box=document.getElementById("rivals"); if(!box){ box=document.createElement("div"); box.id="rivals"; app.appendChild(box); }
+  const others=Object.keys(ONL.prog||{}).map(Number).filter(i=>i!==ONL.me&&ONL.players[i]);
+  const L=ONL.kind==="reto"?LEVELS_1000[ONL.retoLv]:null;
+  const ae=document.activeElement, keep=ae&&ae.tagName==="INPUT"?{el:ae, s:ae.selectionStart, e:ae.selectionEnd}:null;  // no cerrar el teclado propio cuando juega un rival
+  box.innerHTML = `<h3 class="ph">Rivales</h3>` + (others.length? others.map(i=>{ const p=ONL.prog[i], n=esc(ONL.players[i].n)+`<i class="rxs" data-rx="${i}" data-noi18n></i>`;
+    if(ONL.kind==="mmr") return `<div class="rv"><div class="rvh"><b>${n}</b><span>Racha ${p.filled}${p.done?" · terminado":""}</span></div><div class="dbar"><i style="width:${p.filled/15*100}%"></i></div></div>`;
+    if(ONL.kind==="t5") return `<div class="rv"><div class="rvh"><b>${n}</b><span>${p.filled}/5 · ${p.left} fallos restantes${p.done?" · terminado":""}</span></div><div class="dbar"><i style="width:${p.filled/5*100}%"></i></div></div>`;
+    if(ONL.kind==="cvs") return `<div class="rv"><div class="rvh"><b>${n}</b><span>${p.filled}/9 · ${p.left} intentos${p.done?" · terminado":""}</span></div><div class="dbar"><i style="width:${p.filled/9*100}%"></i></div></div>`;
+    return `<div class="rv"><div class="rvh"><b>${n}</b><span>${p.total}/${L.t}${p.done?" · terminado":""}</span></div><div class="dbar"><i style="width:${Math.min(100,p.total/L.t*100)}%"></i></div>
+      <ol class="rvl">${(p.picks||[]).map(x=>{ const sl=SLOTS.find(z=>z.t===x[1]); return `<li class="${sl?"sl-"+sl.k:""}">${sl?slotSym(sl.k):""}<span class="rc">${esc(x[1])}</span><span>${esc(x[0])}</span><b>${+x[2]}</b></li>`; }).join("")}</ol></div>`; }).join("") : `<p class="wait">Aún no han jugado.</p>`);
+  rxPaint();
+  if(keep&&keep.el.isConnected&&document.activeElement!==keep.el){ try{ keep.el.focus({preventScroll:true}); keep.el.setSelectionRange(keep.s,keep.e); }catch(e){} }
+}
+/* ---- modo de cuadrícula online: cartel arriba y reborde propio ---- */
+const CMODE = {
+  cvs:{cls:"m-vs", t:"VS", d:"Cada uno su cuadrícula · gana quien la complete antes", ic:'<path d="M4 4l7 7M20 4l-7 7M8 14l-4 4 2 2 4-4M16 14l4 4-2 2-4-4M9 13l2-2M15 13l-2-2"/>'},
+  coop:{cls:"m-coop", t:"COOP", d:"La misma cuadrícula entre todos · si la completáis, punto para cada uno", ic:'<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20c.5-3.5 3-5.5 6-5.5s4 1 4 1 1-1 4-1 5.5 2 6 5.5"/>'},
+  coopvs:{cls:"m-coopvs", t:"COOP VS", d:"La misma cuadrícula entre todos · puntúa quien más casillas rellene", ic:'<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20c.5-3.5 3-5.5 6-5.5M22 20c-.5-3.5-3-5.5-6-5.5M10 17l4 4M14 17l-4 4"/>'}};
+const cmodeBanner = k => { const m=CMODE[k]; return m?`<div class="modeb ${m.cls}"><svg viewBox="0 0 24 24" aria-hidden="true">${m.ic}</svg><div><b>Modo ${m.t}</b><small>${m.d}</small></div></div>`:""; };
+/* ---- Cuadrícula cooperativa (Coop y Coop VS) ---- */
+function onlineCoop(){
+  if(!ONL){ location.hash="online"; return; }
+  const c=ONL.coopState, g=ONL.coopGrid; if(!c||!g){ app.innerHTML=top("Cuadrícula","")+`<p class="wait">Conectando…</p>`; return; }
+  const vs=ONL.kind==="coopvs", over=c.over||!ONL.playing;
+  if(ONL.mySel!=null && c.cells[ONL.mySel]) ONL.mySel=null;
+  const selBy={}; Object.entries(c.sel||{}).forEach(([i,k])=>{ if(+i!==ONL.me) (selBy[k]=selBy[k]||[]).push(+i); });
+  const cnt={}; c.cells.forEach(x=>{ if(x) cnt[x.by]=(cnt[x.by]||0)+1; });
+  const live=softRender(top(vs?"Cuadrícula · Coop VS":"Cuadrícula · Coop", `Ronda <em>${ONL.r+1}</em>/${ONL.rounds}`) + `
+    ${cmodeBanner(ONL.kind)}
+    <p class="rule">Ves en directo la casilla que ha elegido tu compañero (marco naranja con su nombre).</p>
+    <div class="xg coop ${CMODE[ONL.kind].cls}">
+      <div class="xh xc"><b>${c.left}</b><small>intentos</small></div>
+      ${g.cols.map(x=>`<div class="xh">${x.h}</div>`).join("")}
+      ${g.rows.map((r,ri)=>`<div class="xh">${r.h}</div>`+g.cols.map((cc,ci)=>{ const k=ri*3+ci, v=c.cells[k];
+        if(v) return `<div class="xcell ok ${v.by===ONL.me?"mine":""}">${esc(P[v.p].n)}<small>${esc((ONL.players[v.by]||{}).n||"")}</small></div>`;
+        const others=(selBy[k]||[]).map(i=>esc(ONL.players[i].n)).join(", ");
+        return `<button class="xcell ${ONL.mySel===k?"sel":""} ${others?"psel":""}" data-k="${k}" ${over?"disabled":""}>${ONL.mySel===k?"Elige…":"+"}${others?`<span class="ptag">${others}</span>`:""}</button>`; }).join("")).join("")}
+    </div>
+    <p class="hint">${esc(c.msg||"")}</p>
+    <div class="coopsc">${ONL.players.map((p,i)=>p.on?`<span class="${i===ONL.me?"me":""}">${esc(p.n)} <b>${cnt[i]||0}</b></span>`:"").join("")}</div>
+    <div id="srch">${!over&&ONL.mySel==null?`<p class="cap">Toca una casilla para rellenarla.</p>`:""}</div>`, !over&&ONL.mySel!=null?"coop:"+c.r+":"+ONL.mySel:null);
+  document.getElementById("back").onclick=()=>askSheet("¿Salir de la sala?", "Salir", onlLeave, "liar");
+  const send=m=>{ if(ONL.role==="host"){ if(m.t==="csel") onlCoopSel(0,m.r,m.k); else onlCoopPick(0,m.r,m.k,m.i); } else onlSend(ONL.conn,m); };
+  app.querySelectorAll(".xcell[data-k]").forEach(b=>b.onclick=()=>{ const k=+b.dataset.k; ONL.mySel = ONL.mySel===k?null:k; send({t:"csel", r:c.r, k:ONL.mySel==null?-1:ONL.mySel}); onlineCoop(); });
+  if(!over && ONL.mySel!=null){ const used=new Set(c.cells.filter(Boolean).map(x=>x.p)); const k=ONL.mySel;
+    if(live) live._items(plItems(used)); else { const q=playerSearch(document.getElementById("srch"), i=>{ send({t:"cpick", r:c.r, k, i}); }, used);
+    if(!chatOpen()) q.focus({preventScroll:true}); } }
+  if(over) onlBarOff(); else onlBarOn(false);
+}
+/* ---- barra de ronda online: tiempo por intento, rendirse, abandonar ---- */
+const TURN_S = window.FFUT_TURN || 45;
+const FLAG_SVG = '<svg class="wflag" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M5 4.5c3-1.6 5.5 1.6 8.5 0s4.5-.8 5.5-.3v8.6c-1 -.5-2.5-1.3-5.5.3s-5.5-1.6-8.5 0z" fill="currentColor"/></svg>';
+const onlFlag = quit => { if(!ONL||ONL.r<0) return; if(ONL.role==="host") onlBroadcast({t:"gaveup", r:ONL.r, by:0, quit:!!quit}); else onlSend(ONL.conn,{t:"flag", r:ONL.r, quit:!!quit}); };
+let OT = {end:0, iv:null};
+function onlBarOn(showTimer=true){
+  let b=document.getElementById("obar");
+  if(!b){ b=document.createElement("div"); b.id="obar"; b.innerHTML=`<span class="ot"><i></i><b>${TURN_S}</b></span><button id="ogive">✕ Rendirse</button><button id="oquit">Abandonar</button>`; document.body.appendChild(b);
+    b.querySelector("#ogive").onclick=onlGiveUp; b.querySelector("#oquit").onclick=onlQuit; }
+  b.classList.toggle("nt", !showTimer);
+}
+function onlBarOff(){ const b=document.getElementById("obar"); if(b) b.remove(); clearInterval(OT.iv); OT.iv=null; }
+function onlTimerReset(){
+  clearInterval(OT.iv); OT.end=Date.now()+TURN_S*1000;
+  const tick=()=>{ const b=document.getElementById("obar"); if(!b){ clearInterval(OT.iv); return; } const left=Math.max(0,OT.end-Date.now());
+    b.querySelector(".ot b").textContent=Math.ceil(left/1000); b.querySelector(".ot i").style.width=(left/(TURN_S*10))+"%"; b.classList.toggle("hurry", left<10000);
+    if(left<=0){ clearInterval(OT.iv); onlTimeout(); } };
+  tick(); OT.iv=setInterval(tick, 250);
+}
+function onlTimeout(){
+  if(!ONL) return;
+  if(location.hash==="#online-duelo"){ const d=ONL.duelState; if(d&&!d.over){ if(ONL.role==="host") onlDuelPick(0, d.r, -1); else onlSend(ONL.conn,{t:"pick", r:d.r, i:-1}); } return; }
+  if(!ONL.playing) return;
+  if(GAME.timeout) GAME.timeout(); else onlGiveUp();
+}
+function onlGiveUp(){
+  if(!ONL) return;
+  onlFlag(false);
+  if(location.hash==="#online-chain"){ const c=ONL.chState; if(!c||c.over||c.turn!==ONL.me) return; if(ONL.role==="host") onlChEvent(0,{t:"chgive", r:c.r}); else onlSend(ONL.conn,{t:"chgive", r:c.r}); return; }
+  if(location.hash==="#online-qdm"){ const q=ONL.qdmState; if(!q||q.phase==="over") return; if(ONL.role==="host") onlQdmEvent(0,{t:"qgive", r:q.r}); else onlSend(ONL.conn,{t:"qgive", r:q.r}); return; }
+  if(location.hash==="#online-duelo"){ const d=ONL.duelState; if(!d||d.over) return; if(ONL.role==="host") onlDuelSurrender(0, d.r); else onlSend(ONL.conn,{t:"surr", r:d.r}); onlBarOff(); return; }
+  if(!ONL.playing) return;
+  if(location.hash==="#online-coop"){ ONL.playing=false; onlBarOff(); if(ONL.role==="host") onlRaceEvent(0,"out",ONL.r); else onlSend(ONL.conn,{t:"out", r:ONL.r}); showSheet("bad", `<span class="sh-ic">✕</span><div class="sh-tx"><b>Te has rendido</b><small>Esperando a los demás…</small></div>`); return; }
+  const g=document.getElementById("give"); if(g) g.click(); else bumpStreak(ONL.game,false);
+}
+function onlQuit(){
+  if(!ONL) return;
+  askSheet(ONL.role==="host"?"¿Terminar la partida para todos y volver a la sala?":"¿Abandonar la partida y volver a la sala?", ONL.role==="host"?"Terminar":"Abandonar", ()=>{
+    if(ONL.role==="host") return onlAbort();
+    onlFlag(true); onlSend(ONL.conn,{t:"quit"}); ONL.retired=true; ONL.playing=false; onlBarOff(); sheetOff(); location.hash="online-sala"; }, "liar");
+}
+function onlGaveBadge(){
+  let b=document.getElementById("ogave");
+  const h=location.hash.slice(1), inRound=ONL&&ONL.r>=0&&(h===ONL.game||h==="online-duelo"||h==="online-coop"||h==="online-chain"||h==="online-cartas");
+  const list=(ONL&&ONL.gave||[]).filter(i=>ONL.players[i]);
+  if(!inRound||!list.length){ if(b) b.remove(); return; }
+  if(!b){ b=document.createElement("div"); b.id="ogave"; document.body.appendChild(b); }
+  b.innerHTML=FLAG_SVG+`<span>${list.map(i=>esc(ONL.players[i].n)).join(", ")} ${list.length>1?"se han rendido":"se ha rendido"}</span>`;
+}
+function onlToast(html, cls){ let t=document.getElementById("otoast"); if(t) t.remove(); t=document.createElement("div"); t.id="otoast"; if(cls) t.className=cls; t.innerHTML=html; document.body.appendChild(t); setTimeout(()=>{ if(t.parentNode) t.remove(); }, 4500); }
+/* ---- Filtro del chat: insultos y palabrotas (es/en) -> «formidable». La lista vive en src/insultos.txt y el build la mete aquí codificada. ---- */
+const BADW = (()=>{ try{ const j=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob("/*INSULTOS*/"),c=>c.charCodeAt(0))));
+  return {w:new Set(j.w), c:j.c, x:new Set(j.x.map(x=>x.replace(/_/g," "))), p:j.p.map(f=>new RegExp("(^|[^a-zñ0-9])(?:"+f.replace(/ /g,"[\\s.,_\\-]+")+")(?![a-zñ0-9])","g"))}; }catch(e){ return {w:new Set(),c:[],x:new Set(),p:[]}; } })();
+const LEET = {"0":"o","1":"i","3":"e","4":"a","5":"s","7":"t","@":"a","$":"s","!":"i","|":"i"}, CYR = {"а":"a","е":"e","о":"o","р":"p","с":"c","у":"y","х":"x","і":"i","к":"k","т":"t","м":"m","в":"b","н":"h"};
+/* minúsculas y sin tildes, carácter a carácter: misma longitud que el original para poder sustituir por posición */
+const badNorm = s => [...s].map(c=>{ let n=c.toLowerCase(); if(n==="ñ") return c.length===1?n:"ñ"; n=n.normalize("NFD").replace(/[\u0300-\u036f]/g,""); n=CYR[n]||n; return n.length===c.length?n:c; }).join("");
+function badWord(t){
+  const W=BADW.w; if(!/[a-zñ]/.test(t)||BADW.x.has(t)) return false;
+  const base=[t, t.replace(/[\d*]+$/,"")]; if(/[0-9@$!|]/.test(t)){ const l=t.replace(/[0-9@$!|]/g,c=>LEET[c]||c); base.push(l, t.replace(/1/g,"l").replace(/[0-9@$!|]/g,c=>LEET[c]||c)); }
+  for(const b of base){ if(!b) continue;
+    const v=[b, b.replace(/(.)\1{2,}/g,"$1"), b.replace(/(.)\1{2,}/g,"$1$1"), b.replace(/([^lrsg])\1+/g,"$1"), b.replace(/([^lrsg])\1+/g,"$1").replace(/(.)\1{2,}/g,"$1$1"), b.replace(/([^lrsg])\1+/g,"$1").replace(/(.)\1{2,}/g,"$1")];
+    for(const z of v){ if(W.has(z)) return z; if(z.length>5&&BADW.c.some(k=>z.includes(k))) return /^hijos/.test(z)?"hijosdeputa":"x"; } }
+  if(t.includes("*")&&t.length>=4&&t.replace(/\*/g,"").length>=2){ const r=new RegExp("^"+t.replace(/[^a-zñ*]/g,"").replace(/\*/g,"[a-zñ]")+"$"); for(const w of W) if(w.length===t.length&&r.test(w)) return w; }
+  return false;
+}
+/* ¿plural? Las que no cambian (gilipollas, cojones…) lo son si lo dice la palabra de delante: «sois gilipollas» */
+const BAD_INV = /^([gj]ilipo(ll|y)as|gilipuertas|cojones|h?ostias|foll[ae]s|chingas|fucks|shits|pisses|jerks|.+(pollas|pelotas|culos))$/, BAD_PL = /^(hijosdeputa|tits|titties|boobs|niggaz|.*[^aeiou]ies)$/;
+const badPl = (w, before) => BAD_INV.test(w) ? /(^|[^a-zñ])(unos|unas|los|las|sois|son|somos|sean|seais|estos|estas|esos|esas|vosotros|vosotras|ustedes|todos|todas|vaya par de|panda de|are|these|those)[^a-zñ]+(todos |todas |muy |unos |unas |mas )?$/.test(before)
+  : BAD_PL.test(w) || (/s$/.test(w) && (BADW.w.has(w.slice(0,-1)) || (/es$/.test(w) && BADW.w.has(w.slice(0,-2)))));
+function cleanBad(s){
+  s=String(s).normalize("NFC"); const n=badNorm(s), hit=[]; let m;
+  const nl=n.replace(/[\p{L}\d@$!|]+/gu, t=>/[a-zñ]/.test(t)?t.replace(/[0-9@$!|]/g,(c,i)=>i===t.length-1&&(c==="!"||c==="|")?c:LEET[c]||c):t);
+  for(const r of BADW.p){ r.lastIndex=0; while((m=r.exec(nl))){ const w=m[0].slice(m[1].length); hit.push([m.index+m[1].length, m.index+m[0].length, /^(sons|(?!chup)[a-zñ]+[oa]s)[^a-zñ]/.test(w)]); } }
+  const re=/[\p{L}\d@$](?:[\p{L}\d@$*!|]*[\p{L}\d@$*])?/gu; while((m=re.exec(n))){ const w=badWord(m[0]); if(w&&![...BADW.x].some(x=>x.includes(" ")&&n.startsWith(x,m.index))) hit.push([m.index, m.index+m[0].length, badPl(w, n.slice(0,m.index))]); }
+  const sp=/(^|[^\p{L}\d])([\p{L}\d@$](?:[\s.\-_*]{1,2}[\p{L}\d@$](?![\p{L}\d])){2,})/gu; while((m=sp.exec(n))){ const w=badWord(m[2].replace(/[\s.\-_*]/g,"")); if(w) hit.push([m.index+m[1].length, m.index+m[0].length, badPl(w, n.slice(0,m.index))]); }
+  if(!hit.length) return s;
+  /* seguidas (o unidas por «de», «del», «de los»…) cuentan como una sola */
+  hit.sort((a,b)=>a[0]-b[0]||b[1]-a[1]); const out=[]; for(const h of hit){ const l=out[out.length-1], g=l?n.slice(l[1],h[0]):"";
+    if(l&&h[0]<l[1]){ l[1]=Math.max(l[1],h[1]); } else if(l&&/^[^\p{L}\d]*$/u.test(g)){ l[1]=h[1]; l[2]=l[2]||h[2]; } else if(l&&/^\s+(de|del|de l[oa]s?)\s+$/.test(g)) l[1]=h[1]; else out.push(h.slice()); }
+  let r="", p=0; for(const [a,b,pl] of out){ const o=s.slice(a,b).replace(/[^\p{L}]/gu,""), up=o.length>1&&o===o.toUpperCase(), cap=o[0]&&o[0]!==o[0].toLowerCase(); r+=s.slice(p,a)+(up?"FORMIDABLE":cap?"Formidable":"formidable")+(pl?up?"S":"s":""); p=b; }
+  return (r+s.slice(p)).replace(/\b(a)n (?=formidable)/gi,"$1 ");
+}
+/* ---- Chat de la sala: botón en la barra de ronda (o flotante en sala y resultados) + panel. No se guarda nada; el anfitrión reenvía y puede silenciar. ---- */
+const CHAT_MAX = 120, CHAT_GAP = 1000;
+/* Reacciones: id fijo, texto es/en y nivel g: 0 = básica (la tiene todo el mundo), 1 = plata, 2 = oro (salen en los sobres).
+   Por la red viaja la posición: las nuevas se añaden SIEMPRE al final. */
+const RX = [
+  {id:"fmd",  es:"¡FORMIDABLE!", en:"FORMIDABLE!", g:2},
+  {id:"gol",  es:"⚽ ¡Golazo!", en:"⚽ Golazo!", g:1},
+  {id:"risa", es:"😂", en:"😂", g:0}, {id:"fuego", es:"🔥", en:"🔥", g:0}, {id:"susto", es:"😱", en:"😱", g:0}, {id:"gg", es:"GG", en:"GG", g:1},
+  {id:"tortuga", es:"🐢 Venga, tortuga", en:"🐢 Any day now...", g:1},
+  {id:"callar",  es:"🤫 Shhhh", en:"🤫 Shhhh", g:2},
+  {id:"campeon", es:"🏆 Campeón", en:"🏆 Champion", g:1},
+  {id:"empate",  es:"🤝 ¿Empate?", en:"🤝 Draw?", g:0},
+  {id:"rindete", es:"🏳️ Ríndete", en:"🏳️ Give up", g:0},
+  {id:"roja",    es:"🟥 ¡Roja!", en:"🟥 Red card!", g:1},
+  {id:"buena",    es:"Buena partida", en:"Good game", g:0},
+  {id:"frio",     es:"🥶", en:"🥶", g:1},
+  {id:"amarilla", es:"🟨 Amarilla", en:"🟨 Yellow card", g:1},
+  {id:"calma",    es:"✋ Calma, calma", en:"✋ Calma, calma", g:1},
+  {id:"miedo",    es:"🐔 ¿Tienes miedo?", en:"🐔 Scared?", g:1},
+  {id:"goat",     es:"🐐 GOAT", en:"🐐 GOAT", g:2},
+  {id:"rey",      es:"👑 El rey ha llegado", en:"👑 The king is here", g:2},
+  {id:"bof",      es:"BOF!", en:"BOF!", g:1},
+  {id:"hola",     es:"👋 ¡Hola!", en:"👋 Hi!", g:0},
+  {id:"aplauso",  es:"👏", en:"👏", g:0},
+  {id:"vamos",    es:"🙌 ¡Vamos!", en:"🙌 Let's go!", g:0},
+  {id:"robado",   es:"🥷 Vaya robo...", en:"🥷 Daylight robbery...", g:1},
+  {id:"derretido",es:"🫠", en:"🫠", g:1},
+  {id:"bueno",    es:"💎 Soy muy bueno...", en:"💎 I'm too good...", g:1},
+  {id:"honor",    es:"Honor", en:"Honour", g:2},
+  {id:"master",   es:"📋 Masterclass", en:"📋 Masterclass", g:2},
+  {id:"lloro",    es:"😭😭😭", en:"😭😭😭", g:2},
+  {id:"jaja",     es:"🫵 JAJA", en:"🫵 HAHA", g:2}];
+const RXG = ["","silver","gold"];
+const rxOwn = k => !RX[k].g || !!((typeof albS==="function"&&albS().rx||{})[RX[k].id]);
+const rxTxt = k => RX[k][LANG==="en"?"en":"es"];
+const rxHtml = k => RX[k].g===2 ? `<em class="fmd">${rxTxt(k)}${RX[k].id==="fmd"?`<i>${BALL_SVG}</i>`:""}</em>` : rxTxt(k);
+/* de las conseguidas en sobres, 3 favoritas van a mano en el chat: huecos del escaparate del álbum (store album.rxs = [id|null ×3]); sin elegir, las primeras, oro delante */
+const RX_MAX = 3;
+const RX_BAS = ["hola","buena","vamos","risa","fuego","susto","aplauso","empate","rindete"].map(id=>RX.findIndex(x=>x.id===id));  // orden de las básicas en el chat
+const rxPrem = () => RX.map((x,k)=>k).filter(k=>RX[k].g&&rxOwn(k)).sort((a,b)=>RX[b].g-RX[a].g||a-b);
+const rxFavs = () => { const o=rxPrem(), l=typeof albS==="function"?albS().rxs:null, f=Array.isArray(l)?l.slice(0,RX_MAX).map(id=>{ const k=RX.findIndex(x=>x.id===id); return o.includes(k)?k:null; }):o.slice(0,RX_MAX); while(f.length<RX_MAX) f.push(null); return f; };
+const rxFavSave = f => { const s=albS(); s.rxs=f.map(k=>k==null?null:RX[k].id); albSave(s); };
+const rxSel = () => rxFavs().filter(k=>k!=null);
+/* en dos filas de ancho parecido; delante del todo, «•••» si tienes más de las que llevas */
+function rxRows(){ const more=rxPrem().length>rxSel().length, ks=[...(more?[-1]:[]), ...rxSel(), ...RX_BAS], R=[[],[]];
+  /* se leen seguidas: se llena la fila de arriba y luego la de abajo, con anchos parecidos */
+  const w=k=>k<0?39:23+[...rxTxt(k)].reduce((a,c)=>a+(c.codePointAt(0)>0x2000?17:7.4),0), half=ks.reduce((a,k)=>a+w(k),0)/2; let x=0;
+  ks.forEach(k=>{ R[x+w(k)/2<=half+10?0:1].push(k); x+=w(k); });
+  const ed=`<button type="button" class="edt" data-rxe="1" aria-label="${L("Todas tus reacciones","All your reactions")}">•••</button>`;
+  return R.map(r=>`<div>${r.map(k=>k<0?ed:`<button type="button" class="${RXG[RX[k].g]}" data-rk="${k}">${rxTxt(k)}</button>`).join("")}</div>`).join(""); }
+/* zona de reacciones del panel: la fila normal o, con «•••», todas las conseguidas para enviar una (el top 3 solo se cambia en el álbum) */
+function chatRx(pick){ if(!chatOpen()) return; const b=CHT.querySelector(".cht-r"); b.classList.toggle("pick",!!pick);
+  b.innerHTML = pick ? `<p><b>${L("Tus reacciones","Your reactions")}</b><button type="button" data-rxe="0">${L("Volver","Back")}</button></p><div>${rxPrem().map(k=>`<button type="button" class="rxc on ${RXG[RX[k].g]}" data-rk="${k}">${rxHtml(k)}</button>`).join("")}</div>` : rxRows(); }
+const cleanMsg = (t, max=CHAT_MAX) => String(t||"").replace(/[\u0000-\u001f\u007f-\u009f\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g," ").replace(/\s+/g," ").trim().slice(0,max);
+const CHAT_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h14a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-7.5L7 20.5V17H5a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 9h8M8 12.5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const MUTE_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+let CHB=null, CHT=null, chVH=0, chLast=0, rxT={};
+const chatOpen = () => !!(CHT&&CHT.isConnected);
+/* anfitrión: valida y reenvía a todos */
+function onlChatIn(i, m){
+  const p=ONL.players[i]; if(!p||!p.on) return;
+  ONL.muted=ONL.muted||new Set(); if(ONL.muted.has(i)) return;
+  ONL.chT=ONL.chT||{}; const now=Date.now(); if(now-(ONL.chT[i]||0)<CHAT_GAP*.7) return; ONL.chT[i]=now;
+  if(m.k!=null){ if(Number.isInteger(m.k)&&RX[m.k]) onlBroadcast({t:"chat", by:i, k:m.k}); return; }
+  const x=cleanBad(cleanMsg(m.x)); if(x) onlBroadcast({t:"chat", by:i, x});
+}
+function chatSend(m){
+  if(!ONL||ONL.me==null||ONL.imMuted||Date.now()-chLast<CHAT_GAP) return false; chLast=Date.now();
+  if(ONL.role==="host") onlChatIn(0, m); else onlSend(ONL.conn, {t:"chat", ...m});
+  if(chatOpen()){ CHT.classList.add("wait"); setTimeout(()=>CHT&&CHT.classList.remove("wait"), CHAT_GAP); }
+  return true;
+}
+/* todos: llega un mensaje */
+function onlChatGot(m){
+  if(ONL.me==null||!Number.isInteger(m.by)||!ONL.players[m.by]) return;
+  const rx=m.k!=null; if(rx&&!(Number.isInteger(m.k)&&RX[m.k])) return; const x=rx?"":cleanBad(cleanMsg(m.x, 600)); if(!rx&&!x) return;
+  ONL.chat=ONL.chat||[]; ONL.chat.push({i:m.by, n:ONL.players[m.by].n, x, k:rx?m.k:null}); if(ONL.chat.length>100) ONL.chat.shift();
+  if(m.by===ONL.me) chatPop(m.by, rx?rxHtml(m.k):esc(x), rx?2000:3500+x.length*35, rx?RXG[RX[m.k].g]:"");
+  if(chatOpen()) return chatList();
+  if(m.by===ONL.me) return;
+  if(rx) rxShow(m.by, m.k); else { chatPop(m.by, esc(x), 3500+x.length*35); ONL.unread=(ONL.unread||0)+1; chatSync(); }
+}
+/* reacción: 2 s junto al nombre en «Rivales» si se ve; si no, un aviso pequeño que no recoge toques */
+function rxShow(i, k){
+  clearTimeout(rxT.t); document.querySelectorAll(".rxs").forEach(e=>e.textContent="");
+  rxT={i, k, t:setTimeout(()=>{ rxT={}; document.querySelectorAll(".rxs").forEach(e=>e.textContent=""); }, 2000)};
+  if(RX[k].g){ rxT.pop=true; return chatPop(i, rxHtml(k), 2000, RXG[RX[k].g]); }
+  const s=app.querySelector(`.rxs[data-rx="${i}"]`), r=s&&s.closest(".rv").getBoundingClientRect();
+  if(r&&r.top>=0&&r.bottom<innerHeight-60) return rxPaint();
+  rxT.pop=true; chatPop(i, rxTxt(k), 2000);
+}
+/* mensajes recién llegados: burbujas translúcidas arriba a la derecha (abajo las taparía el teclado); no recogen toques, máximo 3 a la vez */
+function chatPop(i, html, ms, cls=""){
+  let b=document.getElementById("chpop"); if(!b){ b=document.createElement("div"); b.id="chpop"; b.dataset.noi18n=""; document.body.appendChild(b); }
+  const d=document.createElement("div"); d.innerHTML=`<b>${i===ONL.me?L("Tú","You"):esc(ONL.players[i].n)}</b><span>${html}</span>`; d.className=cls; b.appendChild(d); while(b.children.length>(chatOpen()?1:3)) b.firstChild.remove();
+  chatVV(); setTimeout(()=>{ d.classList.add("out"); setTimeout(()=>{ d.remove(); if(!b.children.length) b.remove(); }, 250); }, ms);
+}
+const popOff = () => { const b=document.getElementById("chpop"); if(b) b.remove(); };
+const rxPaint = () => { if(rxT.i==null||rxT.pop) return; const s=app.querySelector(`.rxs[data-rx="${rxT.i}"]`); if(s) s.textContent=rxTxt(rxT.k); };
+/* el botón: dentro de la barra de ronda cuando la hay (así no tapa el juego), encima del resultado o flotando abajo a la derecha */
+function chatSync(){
+  if(!ONL||ONL.me==null){ if(CHB) CHB.remove(); if(CHT) CHT.remove(); CHT=null; clearTimeout(rxT.t); rxT={}; popOff(); document.body.classList.remove("chatf"); return; }
+  if(!CHB){ CHB=document.createElement("button"); CHB.id="chatb"; CHB.type="button"; CHB.dataset.noi18n=""; CHB.innerHTML=CHAT_IC+"<i></i>"; CHB.onclick=()=>chatOpen()?chatClose():chatShow(); }
+  const bar=document.getElementById("obar"), sh=document.getElementById("sheet"), home=bar&&!sh?bar:document.body;
+  if(CHB.parentNode!==home) home.appendChild(CHB);
+  const n=ONL.unread||0, b=CHB.querySelector("i"), t=n?(n>9?"9+":String(n)):""; if(b.textContent!==t) b.textContent=t;
+  CHB.setAttribute("aria-label", L("Chat de la sala","Room chat")+(n?` (${n})`:""));
+  const fl=home===document.body; CHB.style.bottom=fl&&sh?(sh.offsetHeight+4)+"px":""; document.body.classList.toggle("chatf", fl);
+}
+new MutationObserver(chatSync).observe(document.body,{childList:true});
+function chatList(){
+  const ol=CHT.querySelector(".cht-l"), low=ol.scrollHeight-ol.scrollTop-ol.clientHeight<60, a=ONL.chat||[], host=ONL.role==="host", mu=ONL.muted||new Set();
+  ol.innerHTML = a.length ? a.map((m,j)=>{ const me=m.i===ONL.me, first=!j||a[j-1].i!==m.i;
+    return `<li class="${me?"me":""}${m.k!=null?" rx":""}${m.k!=null?" "+RXG[RX[m.k].g]:""}">${first&&!me?`<span class="nm">${esc(m.n)}${host?`<button type="button" data-mu="${m.i}" class="${mu.has(m.i)?"on":""}" aria-label="${mu.has(m.i)?L("Quitar silencio a","Unmute"):L("Silenciar a","Mute")} ${esc(m.n)}">${MUTE_IC}</button>`:""}</span>`:""}<span class="tx">${m.k!=null?rxHtml(m.k):esc(m.x)}</span></li>`; }).join("")
+    : `<li class="none">${L("Aún no hay mensajes","No messages yet")}</li>`;
+  if(low||(a.length&&a[a.length-1].i===ONL.me)) ol.scrollTop=ol.scrollHeight;
+}
+function chatShow(){
+  if(!ONL||chatOpen()) return; ONL.unread=0; popOff();
+  CHT=document.createElement("div"); CHT.id="chat"; CHT.dataset.noi18n="";
+  CHT.innerHTML=`<div class="cht-bg"></div><section class="cht-in" role="dialog" aria-label="${L("Chat de la sala","Room chat")}"><header><i></i><b>Chat</b><button type="button" class="cht-x" aria-label="${L("Cerrar","Close")}">✕</button></header>
+    <ol class="cht-l" aria-live="polite"></ol><div class="cht-r">${rxRows()}</div>
+    <form><input type="text" maxlength="${CHAT_MAX}" autocomplete="off" enterkeyhint="send"><button type="submit" aria-label="${L("Enviar","Send")}">${ARRW}</button></form></section>`;
+  document.body.appendChild(CHT); const inp=CHT.querySelector("input"), hd=CHT.querySelector("header"), box=CHT.querySelector(".cht-in");
+  inp.value=ONL.draft||""; inp.oninput=()=>{ if(ONL) ONL.draft=inp.value; };
+  CHT.querySelector(".cht-bg").onclick=chatClose; CHT.querySelector(".cht-x").onclick=chatClose;
+  CHT.querySelector("form").onsubmit=e=>{ e.preventDefault(); const x=cleanMsg(inp.value); if(x&&chatSend({x})){ inp.value=""; ONL.draft=""; } };
+  /* sin quitar el foco del campo: el teclado no se cierra al reaccionar o enviar */
+  CHT.querySelectorAll(".cht-r,form button").forEach(b=>b.addEventListener("pointerdown",e=>{ if(document.activeElement===inp&&e.target.closest("button")) e.preventDefault(); }));
+  CHT.querySelector(".cht-r").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; const d=b.dataset;
+    if(d.rk!=null){ if(chatSend({k:+d.rk})&&b.closest(".pick")) chatRx(false); } else if(d.rxe!=null) chatRx(d.rxe==="1"); };
+  /* tocar la zona de mensajes equivale a tocar el campo de texto */
+  CHT.querySelector(".cht-l").onmousedown=e=>{ if(document.activeElement===inp) e.preventDefault(); };
+  CHT.querySelector(".cht-l").onclick=e=>{ const b=e.target.closest("[data-mu]"); if(!b) return inp.focus({preventScroll:true}); if(!ONL||ONL.role!=="host") return; const i=+b.dataset.mu, mu=ONL.muted=ONL.muted||new Set(), p=ONL.players[i]; if(!p) return;
+    const set=on=>{ if(!ONL) return; on?mu.add(i):mu.delete(i); onlSend(ONL.conns.get(i),{t:"muted", on}); if(chatOpen()) chatList(); };
+    if(mu.has(i)) set(false); else askSheet(L(`¿Silenciar a ${esc(p.n)} en el chat?`,`Mute ${esc(p.n)} in the chat?`), L("Silenciar","Mute"), ()=>set(true), "liar"); };
+  let y0=null; hd.onpointerdown=e=>{ if(e.target.closest("button")) return; y0=e.clientY; hd.setPointerCapture(e.pointerId); };
+  hd.onpointermove=e=>{ if(y0!=null) box.style.transform=`translateY(${Math.max(0,e.clientY-y0)}px)`; };
+  hd.onpointerup=hd.onpointercancel=e=>{ if(y0==null) return; const d=e.clientY-y0; y0=null; if(d>60) chatClose(); else box.style.transform=""; };
+  chatMuted(); chatVV(); chatList(); const ol=CHT.querySelector(".cht-l"); ol.scrollTop=ol.scrollHeight; chatSync();
+}
+function chatClose(){ if(CHT){ CHT.remove(); CHT=null; } chatSync(); }
+function chatMuted(){ if(!chatOpen()) return; const m=!!ONL.imMuted, i=CHT.querySelector("input"); CHT.classList.toggle("muted",m); i.disabled=m; i.placeholder=m?L("El anfitrión te ha silenciado","The host has muted you"):L("Escribe un mensaje…","Type a message…"); }
+/* con el teclado abierto, el panel se apoya justo encima */
+function chatVV(){ const v=window.visualViewport; if(!v) return; const pb=document.getElementById("chpop"); if(pb) pb.style.setProperty("--vt", Math.max(0,v.offsetTop)+"px"); if(!chatOpen()) return; const kb=Math.max(0, innerHeight-v.height-v.offsetTop); CHT.style.setProperty("--kb", kb+"px"); CHT.style.setProperty("--ch", Math.round(Math.min(innerHeight*.45, Math.max(220, v.height-96)))+"px"); const ol=CHT.querySelector(".cht-l"); if(ol&&chVH!==v.height){ chVH=v.height; ol.scrollTop=ol.scrollHeight; } }
+if(window.visualViewport) ["resize","scroll"].forEach(k=>visualViewport.addEventListener(k, chatVV));
+/* repinta la pantalla sin tocar el buscador en uso, para que no se cierre el teclado cuando juega otro */
+function softRender(html, key){
+  const old=document.getElementById("srch"), t=document.createElement("div"); t.innerHTML=html; const nw=t.querySelector("#srch");
+  if(!key||!old||old.parentNode!==app||old.dataset.key!==key||!old.querySelector("#q")||!nw||nw.parentNode!==t){ app.innerHTML=html; const s=document.getElementById("srch"); if(s&&key) s.dataset.key=key; return null; }
+  const y=scrollY; [...app.childNodes].forEach(n=>{ if(n!==old) n.remove(); }); let after=false;
+  [...t.childNodes].forEach(n=>{ if(n===nw) after=true; else if(after) app.appendChild(n); else app.insertBefore(n, old); });
+  if(scrollY!==y) scrollTo(0,y); return old.querySelector("#q");
+}
+function onlOnRender(){ const h=location.hash.slice(1); if(ONL && ONL.kind==="cvs" && h==="cuadricula" && ONL.r>=0){ const xg=app.querySelector(".xg"); if(xg&&!app.querySelector(".modeb")){ xg.classList.add("m-vs"); const t=app.querySelector(".top"); if(t) t.insertAdjacentHTML("afterend", cmodeBanner("cvs")); } } if(ONL && ["duel","coop","coopvs","bid","chain","cards"].includes(ONL.kind)) return; if(ONL && ONL.playing && h===ONL.game){ const tm=ONL.kind!=="reto"; onlBarOn(tm); if(tm) onlTimerReset(); else clearInterval(OT.iv); } if(ONL && h===ONL.game && (ONL.kind==="reto"||ONL.kind==="cvs"||ONL.kind==="t5"||ONL.kind==="mmr")) setTimeout(onlRivals,0); }
+/* ---- pantallas ---- */
+function onlineHome(){
+  sheetOff();
+  if(ONL){ location.hash="online-sala"; return; }
+  const msg=store.get("onl-msg",null); store.set("onl-msg",null);
+  const name=store.get("onl-name",""), q=URL_SALA;
+  app.innerHTML = top("Online", "") + (onlAvail()?`
+    ${msg?`<div class="res bad"><span class="ricon">!</span><div><h3>Ups</h3><p>${esc(msg)}</p></div></div>`:""}
+    <p class="rule">Cada uno en su móvil. Crea una sala y pasa el código (o el enlace) a tus amigos.</p>
+    <h3 class="ph">Tu nombre</h3>
+    <div class="pl"><input id="nm" maxlength="14" placeholder="¿Cómo te llamas?" value="${esc(name)}" autocomplete="off"></div>
+    <div class="row" style="margin-top:14px"><button class="btn" id="host">Crear sala</button></div>
+    <h3 class="ph">Unirme con código</h3>
+    <div class="pl"><input id="cd" maxlength="6" placeholder="ABC123" value="${esc(q.toUpperCase().slice(0,6))}" autocomplete="off" autocapitalize="characters" style="letter-spacing:.2em;font-family:var(--meta);font-size:22px;text-transform:uppercase"></div>
+    <div class="row" style="margin-top:10px"><button class="btn ghost" id="join">Unirme</button></div>
+    <p class="wait" id="ostat" aria-live="polite"></p><p class="ver">Versión ${APP_V}</p>`
+    : `<div class="res bad"><span class="ricon">!</span><div><h3>Solo en la web pública</h3><p>El online funciona en la versión publicada en internet de Formidable.fut.</p></div></div>`);
+  bindBack();
+  const nm=()=>{ const n=cleanName(document.getElementById("nm").value); if(!n){ document.getElementById("nm").focus({preventScroll:true}); return null; } store.set("onl-name", n); return n; };
+  on("host",()=>{ const n=nm(); if(n){ app.querySelector("#host").disabled=true; onlHost(n); } });
+  on("join",()=>{ const n=nm(); if(n){ app.querySelector("#join").disabled=true; onlJoin(n, document.getElementById("cd").value); } });
+}
+function onlineLobby(){
+  sheetOff();
+  if(!ONL){ location.hash="online"; return; }
+  const host=ONL.role==="host", link=location.origin+location.pathname+"?sala="+ONL.code+"#online";
+  const cfg=ONL.cfg||{rounds:5,games:[]};
+  const chip=g=>`<button data-g="${g.id}" class="${cfg.games.includes(g.id)?"on":""}" ${host?"":"disabled"} style="--cb:${CARD_KIT[g.id][0]};--cf:${CARD_KIT[g.id][1]}">${esc(g.t)}</button>`;
+  const ochip=id=>{ const M=OG[id]; return `<button data-g="${id}" class="${cfg.games.includes(id)?"on":""}" ${host?"":"disabled"} style="--cb:${CARD_KIT[M.kit][0]};--cf:${CARD_KIT[M.kit][1]}">${esc(M.chip)}</button>`; };
+  app.innerHTML = top("Sala online", "") + `
+    <div class="code"><p class="t-k">Código de sala</p><div class="cv2">${esc(ONL.code)}</div>
+      ${host?`<p class="sig ${ONL.sig===false?"off":""}">${ONL.sig===false?"Reconectando… vuelve a esta pantalla":"Sala abierta · deja esta pantalla abierta mientras se unen"}</p>`:""}
+      <div class="row" style="justify-content:center;gap:8px;margin-top:10px"><button class="btn ghost" id="copy">Copiar enlace</button>${navigator.share?`<button class="btn ghost" id="share">Compartir</button>`:""}</div></div>
+    ${ONL.retired?`<div class="res bad"><span class="ricon">!</span><div><h3>Te has retirado</h3><p>Esperando a que termine la partida. Podrás jugar la siguiente.</p></div></div>`:""}
+    <h3 class="ph">Jugadores <small>${ONL.players.filter(p=>p.on).length}/8</small></h3>
+    <ol class="mini-rank">${ONL.players.map((p,i)=>`<li class="${i===ONL.me?"me":""} ${p.on&&!p.ret?"":"off"}"><span>${esc(p.n)}${i===0?" ★":""}${p.ret?" (retirado)":""}</span><b>${p.on?"●":"○"}</b></li>`).join("")}</ol>
+    ${host?`<h3 class="ph">Rondas</h3><div class="seg">${[3,5,10].map(r=>`<button data-r="${r}" class="${r===cfg.rounds?"on":""}">${r}</button>`).join("")}<input class="rcust ${[3,5,10].includes(cfg.rounds)?"":"on"}" id="rcust" type="number" inputmode="numeric" min="1" max="99" placeholder="XX" value="${[3,5,10].includes(cfg.rounds)?"":cfg.rounds}"></div><div class="allnone"><span>Juegos</span><button id="gall">Todos</button><button id="gnone">Ninguno</button></div>`:`<p class="rule">Rondas: <b>${cfg.rounds}</b></p>`}
+    <h3 class="ph">A ver quién es más rápido <small>${cfg.score==="puntos"?"todos pueden acertar · 100 + hasta 100 por rapidez · tras el primer acierto quedan 20 s":"punto para el primero que acierte"}</small></h3>${host?`<div class="seg sm">${[["rapido","El más rápido"],["puntos","Por puntos"]].map(([k,t])=>`<button data-sm="${k}" class="${(cfg.score||"rapido")===k?"on":""}">${t}</button>`).join("")}</div>`:""}<div class="gpick">${SHOUT_G().map(chip).join("")}</div>
+    <h3 class="ph">Por turnos <small>uno a uno · si se te acaba el tiempo o pisas una mina, fuera · Mayor o menor: gana la mejor racha</small></h3><div class="gpick">${GAMES.filter(g=>TURNG.includes(g.id)).map(chip).join("")}</div>
+    <h3 class="ph">¿Quién da más? <small>pujas por turnos · el siguiente sube o dice «¡Mientes!» · 30 s para escribirlos</small></h3><div class="gpick">${GAMES.filter(g=>BIDG.includes(g.id)).map(chip).join("")}</div>
+    <h3 class="ph">Duelo <small>todos a la vez · gana quien clave el 0 en menos intentos</small></h3><div class="gpick">${GAMES.filter(g=>DUEL.includes(g.id)).map(chip).join("")}</div>
+    <h3 class="ph">Reto de goles <small>${cfg.score==="puntos"?"completarlo da 100 · extra por acabar antes y con menos jugadores · los fallos no cuentan":"jugadores al azar para cada uno · gana quien lo supere con más goles"}</small></h3><div class="gpick">${RETO_OG.map(ochip).join("")}</div>
+    <h3 class="ph">Cuadrícula <small>${cfg.score==="puntos"?"puntos por casilla rellenada · extra por completarla antes":"VS: cada uno la suya · Coop: juntos · Coop VS: juntos, puntúa quien más rellene"}</small></h3><div class="gpick">${CUAD_OG.filter(id=>cfg.score!=="puntos"||id==="cuad-vs").map(ochip).join("")}</div>
+    <div class="row" style="margin-top:18px">${host?`<button class="btn start" id="go" ${ONL.players.filter(p=>p.on).length>=2&&cfg.games.length?"":"disabled"}>Empezar partida ${ARRW}</button>`:`<p class="wait">Esperando a que el anfitrión empiece…</p>`}<button class="btn ghost" id="leave">Salir</button></div>`;
+  document.getElementById("back").onclick=()=>onlLeave();
+  on("leave",()=>onlLeave());
+  on("copy",()=>{ try{ navigator.clipboard.writeText(link); app.querySelector("#copy").textContent="¡Copiado!"; }catch(e){} });
+  on("share",()=>{ navigator.share({title:"Formidable.fut", text:"Únete a mi sala: "+ONL.code, url:link}).catch(()=>{}); });
+  if(host){
+    const push=()=>{ store.set("onl-cfg", ONL.cfg); onlBroadcast({t:"lobby", players:onlPublic(), cfg:ONL.cfg}); };
+    app.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{ ONL.cfg.rounds=+b.dataset.r; push(); });
+    app.querySelectorAll("[data-sm]").forEach(b=>b.onclick=()=>{ ONL.cfg.score=b.dataset.sm; if(b.dataset.sm==="puntos") ONL.cfg.games=ONL.cfg.games.filter(g=>g!=="cuad-coop"&&g!=="cuad-coopvs"); push(); });
+    { const rc=document.getElementById("rcust"); if(rc) rc.onchange=()=>{ const v=Math.max(1,Math.min(99,parseInt(rc.value,10)||0)); if(v){ ONL.cfg.rounds=v; push(); } }; }
+    app.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{ const id=b.dataset.g, s=new Set(ONL.cfg.games); s.has(id)?s.delete(id):s.add(id); ONL.cfg.games=[...s]; push(); });
+    on("gall",()=>{ ONL.cfg.games=[...app.querySelectorAll("[data-g]")].map(b=>b.dataset.g); push(); });
+    on("gnone",()=>{ ONL.cfg.games=[]; push(); });
+    on("go", onlStart);
+  }
+}
+function onlineDuel(){
+  if(!ONL){ location.hash="online"; return; }
+  const d=ONL.duelState; if(!d){ app.innerHTML=top("Duelo","")+`<p class="wait">Conectando…</p>`; return; }
+  const [cb,cf]=CARD_KIT.exacto, me=ONL.me, best=(()=>{ const z=d.left.map((x,j)=>x===0?(d.tries[j]||[]).length:null).filter(x=>x!=null); return z.length?Math.min(...z):null; })();
+  const myT=(d.tries[me]||[]).length, gave=d.gave&&d.gave[me], mine=!d.over && !gave && d.left[me]>0 && !(best!=null&&myT>=best);
+  const live=softRender(top("Duelo · Goles exactos", `Ronda <em>${ONL.r+1}</em>/${ONL.rounds}`) + `
+    <p class="rule">Objetivo <b>${d.tgt}</b>. Todos a la vez: gana quien clave el 0 en <b>menos intentos</b>. Si te pasas, no resta pero cuenta como intento. <b>No se puede repetir</b> un jugador que ya haya dicho alguien.</p>
+    <div class="duel d${Math.min(ONL.players.length,4)}" style="--cb:${cb};--cf:${cf}">${ONL.players.map((p,i)=>{ const tr=d.tries[i]||[]; return `
+      <section class="dp ${i===me?"on":""} ${d.left[i]===0?"win":""} ${p.on&&!(d.gave&&d.gave[i])?"":"off"}">
+        <header><span class="dn">${d.gave&&d.gave[i]?FLAG_SVG:""}${esc(p.n)}${i===me?" (tú)":""}</span><span class="ds">${d.gave&&d.gave[i]?"rendido":tr.length+" int."}</span></header>
+        <div class="dl">${d.left[i]}</div><div class="dbar"><i style="width:${100-d.left[i]/d.tgt*100}%"></i></div>
+        <ol class="dt">${tr.slice().reverse().map(t=>t.i<0?`<li class="x"><span>⏱ Sin tiempo</span><b>✕</b></li>`:P[t.i]?`<li class="${t.ok?"":"x"}"><span>${esc(P[t.i].n)}</span>${t.ok?`<b>−${P[t.i].g}</b>`:`<b class="ov"><span>${P[t.i].g}</span><i>✕</i></b>`}</li>`:"").join("")}</ol>
+      </section>`; }).join("")}</div>
+    ${d.over?"":gave?`<p class="dturn">Te has rendido en este duelo</p>`:d.left[me]===0?`<p class="dturn"><b>¡Clavado en ${myT}!</b> Esperando a los demás…</p>`:!mine?`<p class="dturn">Ya no puedes igualar los ${best} intentos. Esperando…</p>`:`<p class="dturn">${best!=null?`Para empatar te quedan <b>${best-myT}</b> intento${best-myT===1?"":"s"}`:`Llevas <b>${myT}</b> intento${myT===1?"":"s"}`}</p><div id="srch"></div>`}`, mine?"duel:"+d.r:null);
+  document.getElementById("back").onclick=()=>askSheet("¿Salir de la sala?", "Salir", onlLeave, "liar");
+  const used=new Set((d.used||[]).flat());
+  if(live) live._items(plItems(used));
+  else if(mine) playerSearch(document.getElementById("srch"), i=>{ if(ONL.role==="host") onlDuelPick(0, d.r, i); else onlSend(ONL.conn,{t:"pick", r:d.r, i}); }, used);
+  if(d.over || !mine) { if(d.over||gave) onlBarOff(); else onlBarOn(false); clearInterval(OT.iv); }
+  else { onlBarOn(true); const key=d.r+":"+myT; if(OT.key!==key){ OT.key=key; onlTimerReset(); } }
+}
+function onlineEnd(){
+  sheetOff();
+  if(!ONL){ location.hash="online"; return; }
+  const rk=ONL.players.map((p,i)=>({...p,i})).sort((a,b)=>b.s-a.s), medal=["🥇","🥈","🥉"];
+  let place=0; rk.forEach((p,k)=>{ if(k===0||p.s<rk[k-1].s) place=k; p.pl=place; });
+  app.innerHTML = top("Clasificación", "") + `
+    <div class="podium"><p class="t-k">${rk.filter(p=>p.pl===0).length>1?"Empate en cabeza":"Gana"}</p>
+      <h2 class="fit"><span class="fit-in">${rk.filter(p=>p.pl===0).map(p=>esc(p.n)).join(" y ")}</span></h2><p class="t-k">${rk[0].s} punto${rk[0].s===1?"":"s"}</p></div>
+    <ol class="rank">${rk.map(p=>`<li><span class="m">${p.pl<3?`<span class="flag">${medal[p.pl]}</span>`:p.pl+1}</span><span class="n">${esc(p.n)}${p.i===ONL.me?" (tú)":""}</span>${roundSq(p.h, ONL.hist)}<b>${p.s}</b></li>`).join("")}</ol>
+    <div class="row" style="margin-top:16px">${ONL.role==="host"?`<button class="btn" id="again">Otra partida</button>`:`<p class="wait">El anfitrión puede empezar otra</p>`}<button class="btn ghost" id="out">Salir</button></div>${adSlot("end")}`;
+  document.getElementById("back").onclick=()=>onlLeave();
+  on("out",()=>onlLeave());
+  on("again",()=>{ ONL.started=false; ONL.r=-1; ONL.round=null; ONL.duel=null; ONL.players.forEach(p=>{p.s=0;p.h=[];}); onlBroadcast({t:"lobby", players:onlPublic(), cfg:ONL.cfg}); location.hash="online-sala"; });
+}
+
+/*ALBUM*/
+const ROUTES = {"pistas-nicho":()=>pistas(true), cartas, "online-cartas":onlineCartas, mote, "online-chain":onlineChain, pingpong:()=>chainGame("pingpong"), letra:()=>chainGame("letra"), mina:()=>chainGame("mina"), mm, "online-qdm":onlineQdm, qdm, top5, "online-coop":onlineCoop, online:onlineHome, "online-sala":onlineLobby, "online-duelo":onlineDuel, "online-fin":onlineEnd, fiesta:partySetup, mezcla:mixSetup, diario:dailyPage, album:()=>albumPage(), legal:()=>legalPage("legal"), privacidad:()=>legalPage("privacidad"), cookies:()=>legalPage("cookies"), "mezcla-fin":mixEnd, "fiesta-turno":partyTurn, "fiesta-duelo":partyDuel, "fiesta-reto":partyReto, "fiesta-fin":partyEnd, compatriota:()=>pairGame("compatriota"), conexion:()=>pairGame("conexion"), conexion3:()=>pairGame("conexion3"), trayectoria, companeros, "reto-1000":reto, exacto, pistas, impostor, comparador, oculto, cuadricula, colores};
+const route = () => { const h=location.hash.slice(1); GAME={}; if(typeof adVignette==="function") adVignette(); if(typeof albOnVisit==="function") try{ albOnVisit(h); }catch(e){}
+  if(typeof curSess==="function"){ const S=curSess(); if(S&&S.playing&&!S.done&&h!==S.order[S.r]){ S.playing=false; saveDaily(); } }
+  if(typeof mixOn==="function"&&mixOn()&&MIX.playing&&h!==mixHash(mixCur())){ MIX.playing=false; saveMix(); }
+  if(!h) for(const k in NOREP) delete NOREP[k]; document.body.classList.remove("chainon"); const inP=(partyOn()&&PARTY.playing&&h===PARTY.order[PARTY.r]) || (ONL&&ONL.game===h&&(ONL.playing||ONL.over)); if(!inP) sheetOff(); document.body.classList.toggle("inparty", !!inP); const inD=typeof dailyOnFor==="function"&&dailyOnFor(h)&&!inP; document.body.classList.toggle("inmix", inD || (typeof mixOn==="function"&&mixOn()&&MIX.playing&&MIX.r<MIX.rounds&&h===mixHash(mixCur())&&!inP)); const inO=!!(ONL&&((h===ONL.game&&(ONL.playing||ONL.over))||h==="online-duelo"||h==="online-coop")); document.body.classList.toggle("inonl", inO); if(!inO&&typeof onlBarOff==="function") onlBarOff(); if(typeof onlGaveBadge==="function") setTimeout(onlGaveBadge,0); window.scrollTo(0,0); app.className = ROUTES[h] ? "wrap game" : "wrap home"; const g=GAMES.find(x=>x.id===(h==="pistas-nicho"?"pistas":h));  app.dataset.game = h||"home"; if(g&&typeof CARD_KIT!=="undefined"){app.style.setProperty("--cb",CARD_KIT[h][0]);app.style.setProperty("--cf",CARD_KIT[h][1]);} app.style.setProperty("--gc", g?g.c:"#3e63dd"); app.style.setProperty("--gcd", g?g.ci:"#46a302"); if(ONL_SEED!=null && ONL && h===ONL.game){ const orig=Math.random; Math.random=mulberry(ONL_SEED); ONL_SEED=null; try{ ROUTES[h](); } finally { Math.random=orig; } } else if(inD){ const orig=Math.random; Math.random=mulberry(dailySeed()); NOREP_OFF=true; try{ ROUTES[h](); } finally { Math.random=orig; NOREP_OFF=false; } } else (ROUTES[h]||home)(); requestAnimationFrame(fitAll); if(typeof adsFill==="function") setTimeout(adsFill,0); if(typeof gFoot==="function") gFoot(); if(typeof chatSync==="function") chatSync(); };
+
+Promise.all([fetch("data.json",{cache:"no-cache"}).then(r=>{ try{ DATA_TAG=r.headers.get("etag")||r.headers.get("last-modified")||null; }catch(e){} return r.json(); }), fetch("album.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).catch(()=>null)]).then(([d,aj])=>{
+  try{ albBuild(aj); }catch(e){ console.error(e); }
+  D=d; P=d.players; CK=Object.keys(d.clubs);
+  if(LANG==="en"){ for(const k in D.nats) if(NAT_EN[k]) D.nats[k].n=NAT_EN[k]; for(const k in D.clubs) if(CLUB_EN[D.clubs[k].n]) D.clubs[k].n=CLUB_EN[D.clubs[k].n]; for(const k in D.ligas) if(LIGA_EN[D.ligas[k]]) D.ligas[k]=LIGA_EN[D.ligas[k]]; }
+  P.forEach((p,i)=>{ p._k=[norm(p.n), ...(p.al||[]).map(norm)]; p.c.forEach(c=>(byClub[c]=byClub[c]||new Set()).add(i)); p.c.concat(p.cx||[]).forEach(c=>(byClubX[c]=byClubX[c]||new Set()).add(i)); });
+  /* famosos: la base curada original + los añadidos desde Wikipedia solo si son muy conocidos
+     (muchas Wikipedias, o años en un club grande). El resto sirve de relleno y respuesta válida. */
+  const bigYears = p => p.tr.reduce((s,t)=>s+(CLUB_T1.has(t[0])&&t[1]?((t[2]||2026)-t[1]):0),0);
+  FAM = P.map((p,i)=>i).filter(i=>{ const p=P[i];
+    if(p.src) return !p.ap && p.f!=null && (p.f>=100 || (p.f>=70 && bigYears(p)>=5));
+    return p.g>=80 || p.t>=10 || p.pj>=550; });
+  window.addEventListener("hashchange", route);
+  route();
+  verWatch();
+}).catch(e=>{ app.innerHTML='<p class="load">No se pudieron cargar los datos. Recarga la página.</p>'; console.error(e); });
+}

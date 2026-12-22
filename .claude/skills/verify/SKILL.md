@@ -1,12 +1,20 @@
 ---
 name: verify
-description: Comprobar un cambio de Formidable.fut como lo usaría D en su iPhone, antes de darlo por terminado.
+description: Cuánto y cómo comprobar un cambio de Formidable.fut antes de publicarlo. Úsala antes de dar por terminado cualquier cambio en la web.
 ---
 
-1. Ejecuta `bash scripts/check.sh`. Tiene que acabar en `OK`. Si no tienes Playwright, lo instala él solo.
-2. Sirve la web con `python3 -m http.server 8765` desde la raíz y abre con Playwright, en el dispositivo "iPhone 13", la pantalla que has cambiado (`#ruta`, mira `ROUTES` en `app.js`).
-3. Juega la parte que has cambiado de punta a punta como un usuario: entra, responde bien, responde mal y llega al final o a la puntuación.
-4. Prueba también algo que debería fallar: una respuesta incorrecta, un campo vacío o un nombre parecido pero erróneo. Tiene que rechazarse.
-5. Comprueba solo los temas que afecte el cambio, poniendo `localStorage['ffut:theme']` a `"light"`, `"dark"` u `"oro"` y recargando.
-6. Si has renombrado algo, busca el nombre antiguo con `grep -rniI "<antiguo>" --exclude-dir=.git --exclude=data.json .`. No tiene que quedar ninguno, ni en ES ni en EN.
-7. En el resumen final pon la salida de `check.sh` y qué has jugado. No mandes capturas a D salvo que algo pequeño, como un icono, lo merezca.
+Elige la fila que toque y no hagas más:
+
+| Cambio | Comprobación |
+|---|---|
+| Texto, emoji, color, orden, tamaño | `scripts/publicar.sh "mensaje" <pantalla>`. Nada más: ni capturas ni jugar la partida. |
+| Pantalla, minijuego o flujo que cambia de comportamiento | Juega ese flujo una vez con Playwright en 390×844: acierto, fallo y final. Luego `scripts/publicar.sh "mensaje" <pantallas>`. |
+| Online | Dos navegadores en la misma sala, una partida corta. |
+| Álbum, datos guardados o rachas | Además, abre con un `localStorage` de antes del cambio: nadie puede perder cartas ni racha. |
+| Pantalla nueva, vídeo o imagen para compartir | Lo anterior y una pasada del agente `ojo-critico` (dos como mucho). |
+
+- `check.sh` ya mira errores de JS, pantallas vacías, `undefined`/`NaN` y que se lea todo en Día, Noche y Oro. No lo repitas a mano ni modo por modo.
+- Si el estado que has tocado no sale al abrir la pantalla (media partida, resultado, sobre abierto), el check no lo ve: míralo tú, en un solo modo.
+- Lote de varios cambios: comprueba cada pantalla una vez, al final, no tras cada cambio.
+- Al renombrar: `grep -rniI "<antiguo>" src` tiene que quedar vacío, en ES y en EN.
+- Di qué has probado y qué no. Nunca digas que algo está probado si no lo has probado.
