@@ -2255,7 +2255,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.25-r";
+const APP_V="05.25-s";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
@@ -3082,7 +3082,7 @@ function chatShow(){
 function chatClose(){ if(CHT){ CHT.remove(); CHT=null; } chatSync(); }
 function chatMuted(){ if(!chatOpen()) return; const m=!!ONL.imMuted, i=CHT.querySelector("input"); CHT.classList.toggle("muted",m); i.disabled=m; i.placeholder=m?L("El anfitrión te ha silenciado","The host has muted you"):L("Escribe un mensaje…","Type a message…"); }
 /* con el teclado abierto, el panel se apoya justo encima */
-function chatVV(){ const v=window.visualViewport; if(!v) return; const pb=document.getElementById("chpop"); if(pb) pb.style.setProperty("--vt", Math.max(0,v.offsetTop)+"px"); if(!chatOpen()) return; const kb=Math.max(0, innerHeight-v.height-v.offsetTop); CHT.style.setProperty("--kb", kb+"px"); CHT.style.setProperty("--ch", Math.round(Math.min(innerHeight*.45, Math.max(220, v.height-132)))+"px"); const ol=CHT.querySelector(".cht-l"); if(ol&&chVH!==v.height){ chVH=v.height; ol.scrollTop=ol.scrollHeight; } }
+function chatVV(){ const v=window.visualViewport; if(!v) return; const pb=document.getElementById("chpop"); if(pb) pb.style.setProperty("--vt", Math.max(0,v.offsetTop)+"px"); if(!chatOpen()) return; const kb=Math.max(0, innerHeight-v.height-v.offsetTop); CHT.style.setProperty("--kb", kb+"px"); CHT.style.setProperty("--ch", Math.round(Math.min(innerHeight*.45, Math.max(220, v.height-96)))+"px"); const ol=CHT.querySelector(".cht-l"); if(ol&&chVH!==v.height){ chVH=v.height; ol.scrollTop=ol.scrollHeight; } }
 if(window.visualViewport) ["resize","scroll"].forEach(k=>visualViewport.addEventListener(k, chatVV));
 /* repinta la pantalla sin tocar el buscador en uso, para que no se cierre el teclado cuando juega otro */
 function softRender(html, key){
