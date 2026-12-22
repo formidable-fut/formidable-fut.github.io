@@ -167,8 +167,8 @@ function albRoll(){
   return out.sort((a,b)=>RAR[ALB.cards[a].r].o-RAR[ALB.cards[b].r].o);
 }
 
-/* reacción para el chat: premio extra (no ocupa carta). 1 de cada 10 sobres plata y 1 de cada 40 oro, solo entre las que faltan; con ILIM, 1 de cada 2 */
-const RX_P = () => albIlim() ? {1:.4, 2:.1} : {1:1/10, 2:1/40};
+/* reacción para el chat: premio extra (no ocupa carta). 1 de cada 7 sobres plata y 1 de cada 40 oro, solo entre las que faltan; con ILIM, 1 de cada 2 */
+const RX_P = () => albIlim() ? {1:.4, 2:.1} : {1:1/7, 2:1/40};
 function albRollRx(s){
   if(typeof RX==="undefined") return null; s.rx=s.rx||{}; const p=RX_P(), miss=g=>RX.map((x,k)=>k).filter(k=>RX[k].g===g&&!s.rx[RX[k].id]);
   const x=Math.random(), g=x<p[2]?2:x<p[2]+p[1]?1:0, l=g?miss(g):[]; if(!l.length) return null;
