@@ -2255,7 +2255,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.25-p";
+const APP_V="05.25-q";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
@@ -2968,20 +2968,25 @@ function badWord(t){
   const base=[t, t.replace(/[\d*]+$/,"")]; if(/[0-9@$!|]/.test(t)){ const l=t.replace(/[0-9@$!|]/g,c=>LEET[c]||c); base.push(l, t.replace(/1/g,"l").replace(/[0-9@$!|]/g,c=>LEET[c]||c)); }
   for(const b of base){ if(!b) continue;
     const v=[b, b.replace(/(.)\1{2,}/g,"$1"), b.replace(/(.)\1{2,}/g,"$1$1"), b.replace(/([^lrsg])\1+/g,"$1"), b.replace(/([^lrsg])\1+/g,"$1").replace(/(.)\1{2,}/g,"$1$1"), b.replace(/([^lrsg])\1+/g,"$1").replace(/(.)\1{2,}/g,"$1")];
-    for(const z of v){ if(W.has(z)) return true; if(z.length>5&&BADW.c.some(k=>z.includes(k))) return true; } }
-  if(t.includes("*")&&t.length>=4&&t.replace(/\*/g,"").length>=2){ const r=new RegExp("^"+t.replace(/[^a-zñ*]/g,"").replace(/\*/g,"[a-zñ]")+"$"); for(const w of W) if(w.length===t.length&&r.test(w)) return true; }
+    for(const z of v){ if(W.has(z)) return z; if(z.length>5&&BADW.c.some(k=>z.includes(k))) return /^hijos/.test(z)?"hijosdeputa":"x"; } }
+  if(t.includes("*")&&t.length>=4&&t.replace(/\*/g,"").length>=2){ const r=new RegExp("^"+t.replace(/[^a-zñ*]/g,"").replace(/\*/g,"[a-zñ]")+"$"); for(const w of W) if(w.length===t.length&&r.test(w)) return w; }
   return false;
 }
+/* ¿plural? Las que no cambian (gilipollas, cojones…) lo son si lo dice la palabra de delante: «sois gilipollas» */
+const BAD_INV = /^([gj]ilipo(ll|y)as|gilipuertas|cojones|h?ostias|foll[ae]s|chingas|fucks|shits|pisses|jerks|.+(pollas|pelotas|culos))$/, BAD_PL = /^(hijosdeputa|tits|titties|boobs|niggaz|.*[^aeiou]ies)$/;
+const badPl = (w, before) => BAD_INV.test(w) ? /(^|[^a-zñ])(unos|unas|los|las|sois|son|somos|sean|seais|estos|estas|esos|esas|vosotros|vosotras|ustedes|todos|todas|vaya par de|panda de|are|these|those)[^a-zñ]+(todos |todas |muy |unos |unas |mas )?$/.test(before)
+  : BAD_PL.test(w) || (/s$/.test(w) && (BADW.w.has(w.slice(0,-1)) || (/es$/.test(w) && BADW.w.has(w.slice(0,-2)))));
 function cleanBad(s){
   s=String(s).normalize("NFC"); const n=badNorm(s), hit=[]; let m;
   const nl=n.replace(/[\p{L}\d@$!|]+/gu, t=>/[a-zñ]/.test(t)?t.replace(/[0-9@$!|]/g,(c,i)=>i===t.length-1&&(c==="!"||c==="|")?c:LEET[c]||c):t);
-  for(const r of BADW.p){ r.lastIndex=0; while((m=r.exec(nl))){ hit.push([m.index+m[1].length, m.index+m[0].length]); } }
-  const re=/[\p{L}\d@$](?:[\p{L}\d@$*!|]*[\p{L}\d@$*])?/gu; while((m=re.exec(n))) if(badWord(m[0])&&![...BADW.x].some(x=>x.includes(" ")&&n.startsWith(x,m.index))) hit.push([m.index, m.index+m[0].length]);
-  const sp=/(^|[^\p{L}\d])([\p{L}\d@$](?:[\s.\-_*]{1,2}[\p{L}\d@$](?![\p{L}\d])){2,})/gu; while((m=sp.exec(n))) if(badWord(m[2].replace(/[\s.\-_*]/g,""))) hit.push([m.index+m[1].length, m.index+m[0].length]);
+  for(const r of BADW.p){ r.lastIndex=0; while((m=r.exec(nl))){ const w=m[0].slice(m[1].length); hit.push([m.index+m[1].length, m.index+m[0].length, /^(sons|(?!chup)[a-zñ]+[oa]s)[^a-zñ]/.test(w)]); } }
+  const re=/[\p{L}\d@$](?:[\p{L}\d@$*!|]*[\p{L}\d@$*])?/gu; while((m=re.exec(n))){ const w=badWord(m[0]); if(w&&![...BADW.x].some(x=>x.includes(" ")&&n.startsWith(x,m.index))) hit.push([m.index, m.index+m[0].length, badPl(w, n.slice(0,m.index))]); }
+  const sp=/(^|[^\p{L}\d])([\p{L}\d@$](?:[\s.\-_*]{1,2}[\p{L}\d@$](?![\p{L}\d])){2,})/gu; while((m=sp.exec(n))){ const w=badWord(m[2].replace(/[\s.\-_*]/g,"")); if(w) hit.push([m.index+m[1].length, m.index+m[0].length, badPl(w, n.slice(0,m.index))]); }
   if(!hit.length) return s;
   /* seguidas (o unidas por «de», «del», «de los»…) cuentan como una sola */
-  hit.sort((a,b)=>a[0]-b[0]||b[1]-a[1]); const out=[]; for(const h of hit){ const l=out[out.length-1]; if(l&&(h[0]<=l[1]||/^[^\p{L}\d]*$/u.test(n.slice(l[1],h[0]))||/^\s+(de|del|de l[oa]s?)\s+$/.test(n.slice(l[1],h[0])))) l[1]=Math.max(l[1],h[1]); else out.push(h.slice()); }
-  let r="", p=0; for(const [a,b] of out){ const o=s.slice(a,b).replace(/[^\p{L}]/gu,""), up=o.length>1&&o===o.toUpperCase(), cap=o[0]&&o[0]!==o[0].toLowerCase(); r+=s.slice(p,a)+(up?"FORMIDABLE":cap?"Formidable":"formidable"); p=b; }
+  hit.sort((a,b)=>a[0]-b[0]||b[1]-a[1]); const out=[]; for(const h of hit){ const l=out[out.length-1], g=l?n.slice(l[1],h[0]):"";
+    if(l&&h[0]<l[1]){ l[1]=Math.max(l[1],h[1]); } else if(l&&/^[^\p{L}\d]*$/u.test(g)){ l[1]=h[1]; l[2]=l[2]||h[2]; } else if(l&&/^\s+(de|del|de l[oa]s?)\s+$/.test(g)) l[1]=h[1]; else out.push(h.slice()); }
+  let r="", p=0; for(const [a,b,pl] of out){ const o=s.slice(a,b).replace(/[^\p{L}]/gu,""), up=o.length>1&&o===o.toUpperCase(), cap=o[0]&&o[0]!==o[0].toLowerCase(); r+=s.slice(p,a)+(up?"FORMIDABLE":cap?"Formidable":"formidable")+(pl?up?"S":"s":""); p=b; }
   return (r+s.slice(p)).replace(/\b(a)n (?=formidable)/gi,"$1 ");
 }
 /* ---- Chat de la sala: botón en la barra de ronda (o flotante en sala y resultados) + panel. No se guarda nada; el anfitrión reenvía y puede silenciar. ---- */
