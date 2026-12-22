@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Genera la web desde src/ en una carpeta temporal y la prueba (no toca los ficheros publicados).
 # Uso: scripts/check.sh                       → build + todas las pantallas + contraste en Día, Noche y Oro (~45 s)
-#      scripts/check.sh --solo album online   → lo mismo, solo en esas pantallas (~10 s)
+#      scripts/check.sh --solo album online   → esas pantallas a fondo y las demás solo que abran sin errores
 #      scripts/check.sh --publish [--solo …]  → además, si todo va bien, deja la web generada en la raíz del repo
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -26,6 +26,6 @@ wait $C || mal=1
 cat "$LOG"
 [ $mal -eq 0 ] || { echo "HAY FALLOS: no se publica nada"; exit 1; }
 if [ $PUB -eq 1 ]; then python3 src/build.py . && echo "Web generada en la raíz del repo."; fi
-# deja constancia de qué código ha pasado, para no repetir la misma prueba al terminar
-scripts/huella.sh > "$(git rev-parse --git-dir)/ffut-ok"
+# deja constancia de qué código ha pasado la revisión completa, para no repetir la misma prueba al terminar
+[ $SOLO -eq 1 ] || scripts/huella.sh > "$(git rev-parse --git-dir)/ffut-ok"
 echo "OK: todo pasa"

@@ -14,7 +14,8 @@ Elige la fila que toque y no hagas más:
 | Pantalla nueva, vídeo o imagen para compartir | Lo anterior y una pasada del agente `ojo-critico` (dos como mucho). |
 
 - `check.sh` ya mira errores de JS, pantallas vacías, `undefined`/`NaN` y que se lea todo en Día, Noche y Oro. No lo repitas a mano ni modo por modo.
+- Las pantallas que necesitan partida en marcha (`online-sala`, `online-duelo`, `fiesta-turno`…) no se abren solas: `--solo` avisa. Pruébalas jugando.
 - Si el estado que has tocado no sale al abrir la pantalla (media partida, resultado, sobre abierto), el check no lo ve: míralo tú, en un solo modo.
 - Lote de varios cambios: comprueba cada pantalla una vez, al final, no tras cada cambio.
-- Al renombrar: `grep -rniI "<antiguo>" src` tiene que quedar vacío, en ES y en EN.
+- Al renombrar: que el nombre antiguo no quede en ningún texto visible, en ES ni en EN. No cambies rutas, ids ni claves de `localStorage`: romperías enlaces y partidas guardadas.
 - Di qué has probado y qué no. Nunca digas que algo está probado si no lo has probado.

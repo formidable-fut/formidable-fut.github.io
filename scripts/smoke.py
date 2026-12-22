@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Prueba de humo: abre la portada y cada pantalla enlazada desde ella (juegos, reto diario, álbum, online…)
 en un móvil simulado y falla si hay errores de JavaScript, alguna pantalla sale vacía o hay textos rotos.
-Uso: python3 scripts/smoke.py http://localhost:PUERTO/ [ruta ...]   (con rutas, solo esas)"""
+Uso: python3 scripts/smoke.py http://localhost:PUERTO/ [ruta ...]   (con rutas: esas a fondo, y las demás solo que abran sin errores)"""
 import re, sys
 from playwright.sync_api import sync_playwright
 
@@ -18,9 +18,13 @@ def main():
             pg.on("pageerror", lambda e: err.append(str(e)))
             pg.on("console", lambda m: m.type == "error" and "favicon" not in m.text and err.append(m.text))
             pg.goto(U); pg.wait_for_timeout(1200)
-            rutas = pedidas or rutas_de(pg)
-            for r in rutas:
-                pg.goto(U + "?smoke=1" + r); pg.wait_for_timeout(500)
+            todas = rutas_de(pg)
+            resto = [r for r in todas if pedidas and loc == "es-ES" and (r or "#") not in pedidas]
+            rutas = (["" if r == "#" else r for r in pedidas] or todas) + resto
+            for i, r in enumerate(rutas):
+                pg.goto(U + "?smoke=1" + r); pg.wait_for_timeout(200 if i >= len(rutas) - len(resto) else 500)
+                if (h := pg.evaluate("location.hash")) != r:
+                    fallos.append(f"[{loc}] {r}: no se abre sola (acaba en {h or 'la portada'}); pruébala jugando y quítala de --solo"); continue
                 t = pg.inner_text("body").strip()
                 if len(t) < 20: fallos.append(f"[{loc}] {r or 'portada'}: pantalla vacía")
                 if m := re.search(r"\b(undefined|NaN|\[object Object\])", t): fallos.append(f"[{loc}] {r or 'portada'}: texto roto «{m.group(0)}»")

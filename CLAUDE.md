@@ -7,7 +7,7 @@ Web estática de minijuegos de fútbol, ES/EN. GitHub Pages sirve `main`: hacer 
 - Publica con `scripts/publicar.sh "mensaje en español" [pantallas]`. Sube la versión, comprueba, genera, hace commit y push. No hace falta preguntar: D lo mira en la web real y git lo deshace.
 - No le mandes capturas; él entra a verlo. Excepción: algo pequeño y aislado, como un icono.
 - El artefacto de la web, si se usa en ese chat, se actualiza una vez al cerrar el lote, no en cada cambio.
-- Datos de jugadores: se actualizan solos (`.github/workflows/datos.yml`, `tools/`). Un dato mal se arregla en `tools/`, no en `data.json`, o vuelve a romperse.
+- Datos de jugadores: se actualizan solos (`.github/workflows/datos.yml`, `tools/`). Un dato mal se arregla en `tools/`, no en `data.json`, o vuelve a romperse. El arreglo no llega a la web hasta el domingo: lanza `datos.yml` con `aplicar=true` y comprueba que `data.json` ha cambiado.
 
 ## Lotes
 - Si D manda varios cambios juntos, hazlos todos y publica una vez.
