@@ -2255,7 +2255,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.25-m";
+const APP_V="05.25-n";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
@@ -2987,20 +2987,27 @@ function onlChatGot(m){
   ONL.chat=ONL.chat||[]; ONL.chat.push({i:m.by, n:ONL.players[m.by].n, x, k:rx?m.k:null}); if(ONL.chat.length>100) ONL.chat.shift();
   if(chatOpen()) return chatList();
   if(m.by===ONL.me) return;
-  if(rx) rxShow(m.by, m.k); else { ONL.unread=(ONL.unread||0)+1; chatSync(); }
+  if(rx) rxShow(m.by, m.k); else { chatPop(m.by, esc(x), 3500+x.length*35); ONL.unread=(ONL.unread||0)+1; chatSync(); }
 }
 /* reacción: 2 s junto al nombre en «Rivales» si se ve; si no, un aviso pequeño que no recoge toques */
 function rxShow(i, k){
-  clearTimeout(rxT.t); document.querySelectorAll(".rxs").forEach(e=>e.textContent=""); const o=document.getElementById("rxp"); if(o) o.remove();
-  rxT={i, k, t:setTimeout(()=>{ rxT={}; document.querySelectorAll(".rxs").forEach(e=>e.textContent=""); const q=document.getElementById("rxp"); if(q) q.remove(); }, 2000)};
+  clearTimeout(rxT.t); document.querySelectorAll(".rxs").forEach(e=>e.textContent="");
+  rxT={i, k, t:setTimeout(()=>{ rxT={}; document.querySelectorAll(".rxs").forEach(e=>e.textContent=""); }, 2000)};
   const s=app.querySelector(`.rxs[data-rx="${i}"]`), r=s&&s.closest(".rv").getBoundingClientRect();
   if(r&&r.top>=0&&r.bottom<innerHeight-60) return rxPaint();
-  const d=document.createElement("div"); d.id="rxp"; d.dataset.noi18n=""; d.innerHTML=`<b>${esc(ONL.players[i].n)}</b> ${rxTxt(k)}`; document.body.appendChild(d);
+  rxT.pop=true; chatPop(i, rxTxt(k), 2000);
 }
-const rxPaint = () => { if(rxT.i==null||document.getElementById("rxp")) return; const s=app.querySelector(`.rxs[data-rx="${rxT.i}"]`); if(s) s.textContent=rxTxt(rxT.k); };
+/* mensajes recién llegados: burbujas translúcidas arriba a la derecha (abajo las taparía el teclado); no recogen toques, máximo 3 a la vez */
+function chatPop(i, html, ms){
+  let b=document.getElementById("chpop"); if(!b){ b=document.createElement("div"); b.id="chpop"; b.dataset.noi18n=""; document.body.appendChild(b); }
+  const d=document.createElement("div"); d.innerHTML=`<b>${esc(ONL.players[i].n)}</b><span>${html}</span>`; b.appendChild(d); while(b.children.length>3) b.firstChild.remove();
+  chatVV(); setTimeout(()=>{ d.classList.add("out"); setTimeout(()=>{ d.remove(); if(!b.children.length) b.remove(); }, 250); }, ms);
+}
+const popOff = () => { const b=document.getElementById("chpop"); if(b) b.remove(); };
+const rxPaint = () => { if(rxT.i==null||rxT.pop) return; const s=app.querySelector(`.rxs[data-rx="${rxT.i}"]`); if(s) s.textContent=rxTxt(rxT.k); };
 /* el botón: dentro de la barra de ronda cuando la hay (así no tapa el juego), encima del resultado o flotando abajo a la derecha */
 function chatSync(){
-  if(!ONL||ONL.me==null){ if(CHB) CHB.remove(); if(CHT) CHT.remove(); CHT=null; clearTimeout(rxT.t); rxT={}; const q=document.getElementById("rxp"); if(q) q.remove(); document.body.classList.remove("chatf"); return; }
+  if(!ONL||ONL.me==null){ if(CHB) CHB.remove(); if(CHT) CHT.remove(); CHT=null; clearTimeout(rxT.t); rxT={}; popOff(); document.body.classList.remove("chatf"); return; }
   if(!CHB){ CHB=document.createElement("button"); CHB.id="chatb"; CHB.type="button"; CHB.dataset.noi18n=""; CHB.innerHTML=CHAT_IC+"<i></i>"; CHB.onclick=()=>chatOpen()?chatClose():chatShow(); }
   const bar=document.getElementById("obar"), sh=document.getElementById("sheet"), home=bar&&!sh?bar:document.body;
   if(CHB.parentNode!==home) home.appendChild(CHB);
@@ -3017,7 +3024,7 @@ function chatList(){
   if(low||(a.length&&a[a.length-1].i===ONL.me)) ol.scrollTop=ol.scrollHeight;
 }
 function chatShow(){
-  if(!ONL||chatOpen()) return; ONL.unread=0;
+  if(!ONL||chatOpen()) return; ONL.unread=0; popOff();
   CHT=document.createElement("div"); CHT.id="chat"; CHT.dataset.noi18n="";
   CHT.innerHTML=`<div class="cht-bg"></div><section class="cht-in" role="dialog" aria-label="${L("Chat de la sala","Room chat")}"><header><i></i><b>Chat</b><button type="button" class="cht-x" aria-label="${L("Cerrar","Close")}">✕</button></header>
     <ol class="cht-l" aria-live="polite"></ol><div class="cht-r">${RX.map((x,k)=>`<button type="button" data-rk="${k}">${rxTxt(k)}</button>`).join("")}</div>
@@ -3040,7 +3047,7 @@ function chatShow(){
 function chatClose(){ if(CHT){ CHT.remove(); CHT=null; } chatSync(); }
 function chatMuted(){ if(!chatOpen()) return; const m=!!ONL.imMuted, i=CHT.querySelector("input"); CHT.classList.toggle("muted",m); i.disabled=m; i.placeholder=m?L("El anfitrión te ha silenciado","The host has muted you"):L("Escribe un mensaje…","Type a message…"); }
 /* con el teclado abierto, el panel se apoya justo encima */
-function chatVV(){ const v=window.visualViewport; if(!v||!chatOpen()) return; const kb=Math.max(0, innerHeight-v.height-v.offsetTop); CHT.style.setProperty("--kb", kb+"px"); CHT.style.setProperty("--ch", Math.round(Math.min(innerHeight*.45, v.height*.85))+"px"); }
+function chatVV(){ const v=window.visualViewport; if(!v) return; const pb=document.getElementById("chpop"); if(pb) pb.style.setProperty("--vt", Math.max(0,v.offsetTop)+"px"); if(!chatOpen()) return; const kb=Math.max(0, innerHeight-v.height-v.offsetTop); CHT.style.setProperty("--kb", kb+"px"); CHT.style.setProperty("--ch", Math.round(Math.min(innerHeight*.45, v.height*.85))+"px"); }
 if(window.visualViewport) ["resize","scroll"].forEach(k=>visualViewport.addEventListener(k, chatVV));
 /* repinta la pantalla sin tocar el buscador en uso, para que no se cierre el teclado cuando juega otro */
 function softRender(html, key){
