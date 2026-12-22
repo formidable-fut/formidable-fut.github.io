@@ -2122,6 +2122,7 @@ body.chatf{padding-bottom:70px}
 .cht-l .me .tx{margin-left:auto;background:var(--ink);color:var(--bg)}
 .cht-r{flex:none;display:flex;gap:6px;overflow-x:auto;padding:4px 14px 8px;scrollbar-width:none}.cht-r::-webkit-scrollbar{display:none}
 .cht-r button{flex:none;height:34px;padding:0 12px;border:0;border-radius:17px;background:var(--soft);color:var(--ink);font:700 14px var(--ui);white-space:nowrap}
+.cht-r [data-rk="0"]{background:#e2a704;color:#111214;font:400 16px var(--hf);letter-spacing:.02em}
 .cht-in form{flex:none;display:flex;gap:8px;padding:0 14px calc(12px + env(safe-area-inset-bottom))}
 .cht-in input{flex:1;min-width:0;height:42px;box-sizing:border-box;padding:0 14px;border:0;border-radius:14px;background:var(--soft);color:var(--ink);font:500 16px var(--ui)}
 .cht-in form button{flex:none;width:46px;height:42px;padding:0;border:0;border-radius:14px;background:var(--ink);color:var(--bg);display:grid;place-items:center}.cht-in form svg{width:20px;height:20px}
