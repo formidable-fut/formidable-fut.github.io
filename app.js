@@ -2255,7 +2255,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.26-h";
+const APP_V="05.26-i";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
@@ -3623,6 +3623,8 @@ function albOpen(){
     const top=ids.reduce((m,id)=>RAR[ALB.cards[id].r].o>RAR[m].o?ALB.cards[id].r:m,"base"); o.dataset.top=top;
     if(ids.god){ o.classList.add("god"); s.gods=(s.gods||0)+1; albSave(s); }
     pk.classList.add("crack");
+    /* aviso: del balón sale volando un globo de chat (plata u oro) y se queda junto al contador */
+    if(ids.rx!=null){ const h=document.createElement("div"); h.className="rxfly "+RXG[RX[ids.rx].g]; h.innerHTML=`<i>${CHAT_IC}</i><i>${CHAT_IC}</i><i>${CHAT_IC}</i>`; st.appendChild(h); setTimeout(()=>h.remove(), 2600); setTimeout(()=>hap([8,60,8]),500); }
     setTimeout(()=>{ albBloom(o, ids.god?"god":top); if(RAR[top].o>=1) albSparks(fx, ids.god?"god":top); if(ids.god) setTimeout(()=>albSparks(fx,"leyenda"),500); if(ids.god||BIG(top)) hap(ids.god?[50,40,70,40,90,40,120]:top==="leyenda"?[40,40,60,40,90]:[30,40,60]); }, 70);
     setTimeout(()=>{ pk.classList.add("pop"); o.classList.add("popped"); }, 70);
     setTimeout(()=>{ o.classList.add("staged"); }, ids.god?1200:190);
@@ -3656,7 +3658,7 @@ function albReveal(o, ids, isNew, close){
   const setMood=r=>{ o.dataset.r=r||""; };
   const hold=ms=>{ busy=true; setTimeout(()=>{ busy=false; }, ms); };
   const prime=()=>{ els.forEach((el,k)=>el.classList.toggle("topc",k===i)); const el=els[i]; if(!el) return; const r=ALB.cards[ids[i]].r;
-    el.classList.add("pre-"+r); ct.textContent=`${i+1}/${ids.length}`; setMood("");
+    el.classList.add("pre-"+r); ct.innerHTML=`${i+1}/${ids.length}${ids.rx!=null?`<span class="rxd ${RXG[RX[ids.rx].g]}" aria-label="${L("Trae una reacción","Includes a reaction")}">+${CHAT_IC}</span>`:""}`; setMood("");
     cap.innerHTML=`<span class="dim">${BIG(r)?L("Algo brilla… toca o desliza para descubrirla","Something's shining… tap or swipe to reveal"):L("Toca o desliza para darle la vuelta","Tap or swipe to flip it")}</span>`; };
   /* efectos de revelar (el giro lo hace el control) */
   const fxOn=k=>{ const el=els[k], r=ALB.cards[ids[k]].r;
@@ -3672,7 +3674,7 @@ function albReveal(o, ids, isNew, close){
     if(BIG(ALB.cards[ids[k]].r)) ctl[k].charge(go); else go(); };
   const next=dir=>{ if(busy) return; const k=i, el=els[k]; busy=true; hap(5);
     ctl[k].fly(dir,()=>{ ctl[k].stop(); el.remove(); }); i++; setMood("");
-    setTimeout(()=>{ busy=false; if(i>=els.length) return albSummary(o, ids, isNew, close); prime(); }, 170); };
+    setTimeout(()=>{ busy=false; if(i>=els.length){ const end=()=>albSummary(o, ids, isNew, close); return ids.rx!=null?albRxStage(o, ids.rx, end):end(); } prime(); }, 170); };
   els.forEach((el,k)=>{ ctl[k]=albCtl(el,{down:true, max:9,
     locked:()=>k!==i,
     canFlip:()=>k===i&&!shown[k]&&!busy,
@@ -3686,6 +3688,20 @@ function albReveal(o, ids, isNew, close){
   prime();
 }
 
+/* la reacción en grande, tras la última carta: globo «escribiendo…» que se descubre al tocar (o solo) */
+function albRxStage(o, k, done){
+  const g=RXG[RX[k].g], st=o.querySelector(".pko-st"), cap=o.querySelector(".pko-cap"), fx=o.querySelector(".pko-fx"), t=rxTxt(k), len=[...t].length;
+  const el=document.createElement("div"); el.className="rxbig "+g; el.innerHTML='<span class="dots"><i></i><i></i><i></i></span>'; st.insertBefore(el, fx);
+  o.querySelector(".pko-ct").innerHTML=`<span class="rxd ${g}">+1 ${CHAT_IC}</span>`; o.dataset.r="";
+  cap.innerHTML=`<span class="dim">${L("Alguien está escribiendo…","Someone is typing…")}</span>`; hap([6,120,6,120,6]);
+  let open=false, end=false, t0=0;
+  const show=()=>{ if(open||!o.isConnected) return; open=true; t0=Date.now(); el.style.setProperty("--fs", (/[a-zà-ÿ0-9]/i.test(t)?Math.max(30,Math.min(56,Math.round(430/len))):len>1?64:104)+"px");
+    el.classList.add("open"); el.innerHTML=`<span class="tx">${rxHtml(k)}</span>`; o.dataset.r=g==="gold"?"oro":"escudo"; albSparks(fx, g==="gold"?"oro":"escudo"); hap(g==="gold"?[26,44,30,44]:[18,34,18]);
+    cap.innerHTML=`<b>${L("¡Reacción nueva!","New reaction!")}</b><span class="rx-${g}">${g==="gold"?L("Oro","Gold"):L("Plata","Silver")} · ${L("para el chat online","for the online chat")}</span>`; };
+  const auto=setTimeout(show, 1500);
+  const tap=e=>{ if(e.target.closest("button,a")) return; if(!open) return show(); if(end||Date.now()-t0<450) return; end=true; clearTimeout(auto); o.removeEventListener("click",tap); el.classList.add("bye"); setTimeout(done, 200); };
+  setTimeout(()=>o.addEventListener("click", tap), 60);
+}
 function albSummary(o, ids, isNew, close){
   const s=albS(); o.dataset.r=""; o.classList.add("sum");
   o.querySelector(".pko-st").innerHTML=`<div class="pko-sum">${ids.map((id,k)=>`<div class="sumc" style="--k:${k}">${albCard(id,{cls:"sm"})}${isNew[k]?`<em class="tg nw">${L("Nueva","New")}</em>`:`<em class="tg">×${s.own[id]}</em>`}</div>`).join("")}</div>`;
