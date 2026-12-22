@@ -2255,7 +2255,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.25-z";
+const APP_V="05.26-a";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
@@ -3010,7 +3010,10 @@ const RX = [
   {id:"miedo",    es:"🐔 ¿Tienes miedo?", en:"🐔 Scared?", g:1},
   {id:"goat",     es:"🐐 GOAT", en:"🐐 GOAT", g:2},
   {id:"rey",      es:"👑 El rey ha llegado", en:"👑 The king is here", g:2},
-  {id:"bof",      es:"BOF!", en:"BOF!", g:1}];
+  {id:"bof",      es:"BOF!", en:"BOF!", g:1},
+  {id:"hola",     es:"👋 ¡Hola!", en:"👋 Hi!", g:0},
+  {id:"aplauso",  es:"👏", en:"👏", g:0},
+  {id:"vamos",    es:"🙌 ¡Vamos!", en:"🙌 Let's go!", g:0}];
 const RXG = ["","silver","gold"];
 const rxOwn = k => !RX[k].g || !!((typeof albS==="function"&&albS().rx||{})[RX[k].id]);
 const rxTxt = k => RX[k][LANG==="en"?"en":"es"];
@@ -3023,11 +3026,11 @@ function rxToggle(k){ const l=rxSel(), i=l.indexOf(k); if(i>=0) l.splice(i,1); e
   else if(l.length>=RX_MAX){ onlToast(L("Ya llevas 3: quita una primero","You already have 3: remove one first")); return false; } else l.push(k);
   const s=albS(); s.rxs=l.map(x=>RX[x].id); albSave(s); hap(8); return true; }
 const rxPickHtml = () => { const sel=rxSel(); return rxPrem().map(k=>`<button type="button" class="rxc ${RXG[RX[k].g]}${sel.includes(k)?" on":""}" data-rxt="${k}" aria-pressed="${sel.includes(k)}">${rxHtml(k)}</button>`).join(""); };
-/* en dos filas de ancho parecido; el lápiz sale si tienes más de las que llevas */
-function rxRows(){ const ks=[...rxSel(), ...RX.map((x,k)=>k).filter(k=>!RX[k].g)], R=[[],[]], w=[0,0];
-  ks.forEach(k=>{ const r=w[0]<=w[1]?0:1; R[r].push(k); w[r]+=[...rxTxt(k)].length+4; });
-  const ed=rxPrem().length>rxSel().length?`<button type="button" class="edt" data-rxe="1" aria-label="${L("Elegir reacciones","Choose reactions")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4a2 2 0 0 1 2.8 0l.7.7a2 2 0 0 1 0 2.8L8.5 19z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg></button>`:"";
-  return R.map((r,n)=>`<div>${r.map(k=>`<button type="button" class="${RXG[RX[k].g]}" data-rk="${k}">${rxTxt(k)}</button>`).join("")}${n===(w[0]<=w[1]?0:1)?ed:""}</div>`).join(""); }
+/* en dos filas de ancho parecido; detrás, el lápiz si tienes más de las que llevas */
+function rxRows(){ const more=rxPrem().length>rxSel().length, ks=[...rxSel(), ...(more?[-1]:[]), ...RX.map((x,k)=>k).filter(k=>!RX[k].g)], R=[[],[]], w=[0,0];
+  ks.forEach(k=>{ const r=w[0]<=w[1]?0:1; R[r].push(k); w[r]+=k<0?4:[...rxTxt(k)].length+4; });
+  const ed=`<button type="button" class="edt" data-rxe="1" aria-label="${L("Elegir reacciones","Choose reactions")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4a2 2 0 0 1 2.8 0l.7.7a2 2 0 0 1 0 2.8L8.5 19z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg></button>`;
+  return R.map(r=>`<div>${r.map(k=>k<0?ed:`<button type="button" class="${RXG[RX[k].g]}" data-rk="${k}">${rxTxt(k)}</button>`).join("")}</div>`).join(""); }
 /* zona de reacciones del panel: normal o eligiendo */
 function chatRx(pick){ if(!chatOpen()) return; const b=CHT.querySelector(".cht-r"); b.classList.toggle("pick",!!pick);
   b.innerHTML = pick ? `<p><b>${L("Elige hasta 3","Pick up to 3")} · ${rxSel().length}/${RX_MAX}</b><button type="button" data-rxe="0">${L("Listo","Done")}</button></p><div>${rxPickHtml()}</div>` : rxRows(); }
