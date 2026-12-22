@@ -2255,7 +2255,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.26-e";
+const APP_V="05.26-f";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
@@ -2997,7 +2997,7 @@ const RX = [
   {id:"fmd",  es:"¡FORMIDABLE!", en:"FORMIDABLE!", g:2},
   {id:"gol",  es:"⚽ ¡Golazo!", en:"⚽ Golazo!", g:1},
   {id:"risa", es:"😂", en:"😂", g:0}, {id:"fuego", es:"🔥", en:"🔥", g:0}, {id:"susto", es:"😱", en:"😱", g:0}, {id:"gg", es:"GG", en:"GG", g:1},
-  {id:"tortuga", es:"🐢 Venga, tortuga", en:"🐢 Hurry up, slowpoke", g:1},
+  {id:"tortuga", es:"🐢 Venga, tortuga", en:"🐢 Any day now...", g:1},
   {id:"callar",  es:"🤫 Shhhh", en:"🤫 Shhhh", g:2},
   {id:"campeon", es:"🏆 Campeón", en:"🏆 Champion", g:1},
   {id:"empate",  es:"🤝 ¿Empate?", en:"🤝 Draw?", g:0},
@@ -3014,7 +3014,7 @@ const RX = [
   {id:"hola",     es:"👋 ¡Hola!", en:"👋 Hi!", g:0},
   {id:"aplauso",  es:"👏", en:"👏", g:0},
   {id:"vamos",    es:"🙌 ¡Vamos!", en:"🙌 Let's go!", g:0},
-  {id:"robado",   es:"🥷 Vaya robo...", en:"🥷 What a robbery...", g:1},
+  {id:"robado",   es:"🥷 Vaya robo...", en:"🥷 Daylight robbery...", g:1},
   {id:"derretido",es:"🫠", en:"🫠", g:1},
   {id:"bueno",    es:"💎 Soy muy bueno...", en:"💎 I'm too good...", g:1},
   {id:"honor",    es:"Honor", en:"Honour", g:2},
@@ -3407,8 +3407,8 @@ function albRoll(){
   return out.sort((a,b)=>RAR[ALB.cards[a].r].o-RAR[ALB.cards[b].r].o);
 }
 
-/* reacción para el chat: premio extra (no ocupa carta). 1 de cada 7 sobres plata y 1 de cada 40 oro, solo entre las que faltan; con ILIM, 1 de cada 2 */
-const RX_P = () => albIlim() ? {1:.4, 2:.1} : {1:1/7, 2:1/40};
+/* reacción para el chat: premio extra (no ocupa carta). 1 de cada 7 sobres plata y 1 de cada 20 oro, solo entre las que faltan; con ILIM, 1 de cada 2 */
+const RX_P = () => albIlim() ? {1:.4, 2:.1} : {1:1/7, 2:1/20};
 function albRollRx(s){
   if(typeof RX==="undefined") return null; s.rx=s.rx||{}; const p=RX_P(), miss=g=>RX.map((x,k)=>k).filter(k=>RX[k].g===g&&!s.rx[RX[k].id]);
   const x=Math.random(), g=x<p[2]?2:x<p[2]+p[1]?1:0, l=g?miss(g):[]; if(!l.length) return null;
