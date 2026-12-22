@@ -2255,7 +2255,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.25-t";
+const APP_V="05.25-u";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
@@ -2992,6 +2992,7 @@ function cleanBad(s){
 /* ---- Chat de la sala: botón en la barra de ronda (o flotante en sala y resultados) + panel. No se guarda nada; el anfitrión reenvía y puede silenciar. ---- */
 const CHAT_MAX = 120, CHAT_GAP = 1000;
 const RX = [["¡FORMIDABLE!","FORMIDABLE!"],["⚽ ¡Golazo!","⚽ Golazo!"],["😂","😂"],["🔥","🔥"],["😱","😱"],["GG","GG"]];
+const rxFmd = () => `<em class="fmd">${L("¡FORMIDABLE!","FORMIDABLE!")}<i>${BALL_SVG}</i></em>`;  // k=0: la especial, en oro con brillo y el balón entrando
 const rxTxt = k => RX[k][LANG==="en"?1:0];
 const cleanMsg = (t, max=CHAT_MAX) => String(t||"").replace(/[\u0000-\u001f\u007f-\u009f\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g," ").replace(/\s+/g," ").trim().slice(0,max);
 const CHAT_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h14a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-7.5L7 20.5V17H5a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 9h8M8 12.5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
@@ -3017,7 +3018,7 @@ function onlChatGot(m){
   if(ONL.me==null||!Number.isInteger(m.by)||!ONL.players[m.by]) return;
   const rx=m.k!=null; if(rx&&!(Number.isInteger(m.k)&&RX[m.k])) return; const x=rx?"":cleanBad(cleanMsg(m.x, 600)); if(!rx&&!x) return;
   ONL.chat=ONL.chat||[]; ONL.chat.push({i:m.by, n:ONL.players[m.by].n, x, k:rx?m.k:null}); if(ONL.chat.length>100) ONL.chat.shift();
-  if(m.by===ONL.me) chatPop(m.by, rx?rxTxt(m.k):esc(x), rx?2000:3500+x.length*35);
+  if(m.by===ONL.me) chatPop(m.by, rx?(m.k?rxTxt(m.k):rxFmd()):esc(x), rx?(m.k?2000:3200):3500+x.length*35);
   if(chatOpen()) return chatList();
   if(m.by===ONL.me) return;
   if(rx) rxShow(m.by, m.k); else { chatPop(m.by, esc(x), 3500+x.length*35); ONL.unread=(ONL.unread||0)+1; chatSync(); }
@@ -3026,6 +3027,7 @@ function onlChatGot(m){
 function rxShow(i, k){
   clearTimeout(rxT.t); document.querySelectorAll(".rxs").forEach(e=>e.textContent="");
   rxT={i, k, t:setTimeout(()=>{ rxT={}; document.querySelectorAll(".rxs").forEach(e=>e.textContent=""); }, 2000)};
+  if(k===0){ rxT.pop=true; return chatPop(i, rxFmd(), 3200); }
   const s=app.querySelector(`.rxs[data-rx="${i}"]`), r=s&&s.closest(".rv").getBoundingClientRect();
   if(r&&r.top>=0&&r.bottom<innerHeight-60) return rxPaint();
   rxT.pop=true; chatPop(i, rxTxt(k), 2000);
@@ -3033,7 +3035,7 @@ function rxShow(i, k){
 /* mensajes recién llegados: burbujas translúcidas arriba a la derecha (abajo las taparía el teclado); no recogen toques, máximo 3 a la vez */
 function chatPop(i, html, ms){
   let b=document.getElementById("chpop"); if(!b){ b=document.createElement("div"); b.id="chpop"; b.dataset.noi18n=""; document.body.appendChild(b); }
-  const d=document.createElement("div"); d.innerHTML=`<b>${i===ONL.me?L("Tú","You"):esc(ONL.players[i].n)}</b><span>${html}</span>`; b.appendChild(d); while(b.children.length>(chatOpen()?1:3)) b.firstChild.remove();
+  const d=document.createElement("div"); d.innerHTML=`<b>${i===ONL.me?L("Tú","You"):esc(ONL.players[i].n)}</b><span>${html}</span>`; if(d.querySelector(".fmd")) d.className="gold"; b.appendChild(d); while(b.children.length>(chatOpen()?1:3)) b.firstChild.remove();
   chatVV(); setTimeout(()=>{ d.classList.add("out"); setTimeout(()=>{ d.remove(); if(!b.children.length) b.remove(); }, 250); }, ms);
 }
 const popOff = () => { const b=document.getElementById("chpop"); if(b) b.remove(); };
@@ -3052,7 +3054,7 @@ new MutationObserver(chatSync).observe(document.body,{childList:true});
 function chatList(){
   const ol=CHT.querySelector(".cht-l"), low=ol.scrollHeight-ol.scrollTop-ol.clientHeight<60, a=ONL.chat||[], host=ONL.role==="host", mu=ONL.muted||new Set();
   ol.innerHTML = a.length ? a.map((m,j)=>{ const me=m.i===ONL.me, first=!j||a[j-1].i!==m.i;
-    return `<li class="${me?"me":""}${m.k!=null?" rx":""}">${first&&!me?`<span class="nm">${esc(m.n)}${host?`<button type="button" data-mu="${m.i}" class="${mu.has(m.i)?"on":""}" aria-label="${mu.has(m.i)?L("Quitar silencio a","Unmute"):L("Silenciar a","Mute")} ${esc(m.n)}">${MUTE_IC}</button>`:""}</span>`:""}<span class="tx">${m.k!=null?rxTxt(m.k):esc(m.x)}</span></li>`; }).join("")
+    return `<li class="${me?"me":""}${m.k!=null?" rx":""}${m.k===0?" gold":""}">${first&&!me?`<span class="nm">${esc(m.n)}${host?`<button type="button" data-mu="${m.i}" class="${mu.has(m.i)?"on":""}" aria-label="${mu.has(m.i)?L("Quitar silencio a","Unmute"):L("Silenciar a","Mute")} ${esc(m.n)}">${MUTE_IC}</button>`:""}</span>`:""}<span class="tx">${m.k===0?rxFmd():m.k!=null?rxTxt(m.k):esc(m.x)}</span></li>`; }).join("")
     : `<li class="none">${L("Aún no hay mensajes","No messages yet")}</li>`;
   if(low||(a.length&&a[a.length-1].i===ONL.me)) ol.scrollTop=ol.scrollHeight;
 }
