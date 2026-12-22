@@ -2255,7 +2255,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.26-j";
+const APP_V="05.26-k";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
@@ -3027,6 +3027,7 @@ const rxTxt = k => RX[k][LANG==="en"?"en":"es"];
 const rxHtml = k => RX[k].g===2 ? `<em class="fmd">${rxTxt(k)}${RX[k].id==="fmd"?`<i>${BALL_SVG}</i>`:""}</em>` : rxTxt(k);
 /* de las conseguidas en sobres solo van al chat 3, a elegir (store album.rxs); sin elegir, las primeras, oro delante */
 const RX_MAX = 3;
+const RX_BAS = ["hola","buena","risa","fuego","susto","aplauso","empate","rindete","vamos"].map(id=>RX.findIndex(x=>x.id===id));  // orden de las básicas en el chat
 const rxPrem = () => RX.map((x,k)=>k).filter(k=>RX[k].g&&rxOwn(k)).sort((a,b)=>RX[b].g-RX[a].g||a-b);
 const rxSel = () => { const o=rxPrem(), l=typeof albS==="function"?albS().rxs:null; return Array.isArray(l)?o.filter(k=>l.includes(RX[k].id)).slice(0,RX_MAX):o.slice(0,RX_MAX); };
 function rxToggle(k){ const l=rxSel(), i=l.indexOf(k); if(i>=0) l.splice(i,1); else if(!rxOwn(k)) return false;
@@ -3034,7 +3035,7 @@ function rxToggle(k){ const l=rxSel(), i=l.indexOf(k); if(i>=0) l.splice(i,1); e
   const s=albS(); s.rxs=l.map(x=>RX[x].id); albSave(s); hap(8); return true; }
 const rxPickHtml = () => { const sel=rxSel(); return rxPrem().map(k=>`<button type="button" class="rxc ${RXG[RX[k].g]}${sel.includes(k)?" on":""}" data-rxt="${k}" aria-pressed="${sel.includes(k)}">${rxHtml(k)}</button>`).join(""); };
 /* en dos filas de ancho parecido; detrás, «•••» si tienes más de las que llevas */
-function rxRows(){ const more=rxPrem().length>rxSel().length, ks=[...rxSel(), ...(more?[-1]:[]), ...RX.map((x,k)=>k).filter(k=>!RX[k].g)], R=[[],[]], w=[0,0];
+function rxRows(){ const more=rxPrem().length>rxSel().length, ks=[...rxSel(), ...(more?[-1]:[]), ...RX_BAS], R=[[],[]], w=[0,0];
   ks.forEach(k=>{ const r=w[0]<=w[1]?0:1; R[r].push(k); w[r]+=k<0?4:[...rxTxt(k)].length+4; });
   const ed=`<button type="button" class="edt" data-rxe="1" aria-label="${L("Todas tus reacciones","All your reactions")}">•••</button>`;
   return R.map(r=>`<div>${r.map(k=>k<0?ed:`<button type="button" class="${RXG[RX[k].g]}" data-rk="${k}">${rxTxt(k)}</button>`).join("")}</div>`).join(""); }
