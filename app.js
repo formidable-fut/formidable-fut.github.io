@@ -263,9 +263,11 @@ function makeSearch(el, items, onPick, placeholder, minLen=2, unique=false){
       : `<li class="none">No está en la base (aún).</li>`;
   });
   ul.addEventListener("click", e => { const b=e.target.closest("button"); if(!b) return; const it=items.find(x=>String(x.v)===b.dataset.v); LAST_PICK=it?it.label:""; q.value=""; ul.innerHTML=""; onPick(b.dataset.v); });
+  q._items=x=>{ items=x; if(q.value) q.dispatchEvent(new Event("input")); };
   return q;
 }
-const playerSearch = (el, onPick, used, noFlag) => makeSearch(el, P.map((p,i)=>({v:String(i),k:p._k,label:p.n,side:noFlag?"":flagOf(p)})).filter(x=>!(used&&used.has(+x.v))), v=>onPick(+v), "Escribe un jugador…");
+const plItems = (used, noFlag) => P.map((p,i)=>({v:String(i),k:p._k,label:p.n,side:noFlag?"":flagOf(p)})).filter(x=>!(used&&used.has(+x.v)));
+const playerSearch = (el, onPick, used, noFlag) => makeSearch(el, plItems(used,noFlag), v=>onPick(+v), "Escribe un jugador…");
 const clubSearch = (el, onPick, used) => makeSearch(el, CK.filter(k=>!(used&&used.has(k))).map(k=>({v:k,k:[norm(clubN(k)),...(CLUB_AL[k]||[]).map(norm)],label:clubN(k),side:esc(ligaN(D.clubs[k].l))})), onPick, "Escribe un equipo…");
 
 const streakPill = id => `Racha <em>${store.get("streak:"+id,0)}</em> · Mejor ${store.get("best:"+id,0)}`;
@@ -2253,7 +2255,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.25-l";
+const APP_V="05.25-m";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
@@ -2314,7 +2316,7 @@ const onlActive = i => { const p=ONL.players[i]; return p && p.on && !p.ret; };
 function onlLeave(msg){
   if(ONL){ try{ if(ONL.role==="host") ONL.pub("/all",{t:"closed"}); else if(ONL.conn) ONL.conn.send({t:"bye"}); }catch(e){}
     const c=ONL.client, tm=ONL.timer; clearInterval(tm); setTimeout(()=>{ try{ c&&c.end(true); }catch(e){} }, 300); }
-  ONL=null; document.body.classList.remove("inparty"); sheetOff(); const gb=document.getElementById("ogave"); if(gb) gb.remove();
+  ONL=null; chatSync(); document.body.classList.remove("inparty"); sheetOff(); const gb=document.getElementById("ogave"); if(gb) gb.remove();
   if(msg) store.set("onl-msg", msg);
   if(location.hash==="#online") route(); else location.hash="online";
 }
@@ -2365,6 +2367,7 @@ function onlHostRecv(conn, m){
     return;
   }
   const i=conn._pidx; if(i==null) return;
+  if(m.t==="chat") return onlChatIn(i, m);
   if(m.t==="win"||m.t==="out") return onlRaceEvent(i, m.t, m.r, cleanAns(m.a));
   if(m.t==="pick") return onlDuelPick(i, m.r, m.i);
   if(m.t==="qbid"||m.t==="qliar"||m.t==="qpk"||m.t==="qgive") return onlQdmEvent(i, m);
@@ -2646,7 +2649,7 @@ function onlineQdm(){
   if(q.phase==="prove"&&!over){
     if(ONL.qEndKey!==q.r+":"+q.bidder){ ONL.qEndKey=q.r+":"+q.bidder; ONL.qEnd=Date.now()+q.left; }
     qdmClock("qclk", ONL.qEnd, null);
-    if(q.bidder===me){ const s=qdmSearch(document.getElementById("srch"), T, v=>send({t:"qpk", v}), new Set(q.found)); if(keep){ s.value=keep.v; if(keep.v) s.dispatchEvent(new Event("input")); } s.focus({preventScroll:true}); }
+    if(q.bidder===me){ const s=qdmSearch(document.getElementById("srch"), T, v=>send({t:"qpk", v}), new Set(q.found)); if(keep){ s.value=keep.v; if(keep.v) s.dispatchEvent(new Event("input")); } if(!chatOpen()) s.focus({preventScroll:true}); }
   } else clearInterval(window.QDMT);
   if(over) onlBarOff(); else onlBarOn(false);
 }
@@ -2695,7 +2698,7 @@ function onlineChain(){
   const send=m=>{ m.r=c.r; if(ONL.role==="host") onlChEvent(0,m); else onlSend(ONL.conn,m); };
   if(!c.over){ const k=c.r+":"+c.turn+":"+c.used.length+":"+dk.length; if(ONL.chClk!==k){ ONL.chClk=k; ONL.chEnd=Date.now()+c.left; } qdmClock("qclk", ONL.chEnd, null, CH_SEC(c.sub)); } else clearInterval(window.QDMT);
   on("chgive",()=>{ document.getElementById("chgive").disabled=true; send({t:"chgive"}); });
-  if(mine){ const s=chSearch(document.getElementById("srch"), c.sub, v=>send({t:"chk", v}), new Set(c.used), c.desc, T.ty); if(keep&&keep.v){ s.value=keep.v; s.dispatchEvent(new Event("input")); } s.focus({preventScroll:true}); }
+  if(mine){ const s=chSearch(document.getElementById("srch"), c.sub, v=>send({t:"chk", v}), new Set(c.used), c.desc, T.ty); if(keep&&keep.v){ s.value=keep.v; s.dispatchEvent(new Event("input")); } if(!chatOpen()) s.focus({preventScroll:true}); }
   if(c.ev && c.ev.n!==ONL.chEv){ ONL.chEv=c.ev.n; const who=ONL.players[c.ev.by]?esc(ONL.players[c.ev.by].n):"", tp=c.ev.nt&&!c.over&&chAlive2(c)>1?T.t:null;
     if(c.ev.k==="boom"||c.ev.k==="time"||c.ev.k==="give") chFx({bad:true, head:c.ev.by===me?"Has sido <em>ELIMINADO</em>":outH(ONL.players[c.ev.by]?ONL.players[c.ev.by].n:""), topic:tp, newT:true});
     else if(c.ev.k==="new") chFx({head:"Tema agotado", topic:T.t, newT:true});
@@ -2799,7 +2802,7 @@ function onlHandle(m, local){
     case "qdm": if(m.q&&m.q.r===ONL.r&&Array.isArray(m.q.bids)){ ONL.qdmState=m.q; if(location.hash==="#online-qdm") onlineQdm(); } break;
     case "duel": if(m.d&&Array.isArray(m.d.left)){ ONL.duelState=m.d; if(location.hash==="#online-duelo") onlineDuel(); } break;
     case "end": {
-      if(m.r!==ONL.r) return; ONL.playing=false; ONL.over=true; onlBarOff(); tapGuard();
+      if(m.r!==ONL.r) return; ONL.playing=false; ONL.over=true; onlBarOff(); tapGuard(); chatClose();
       if(GAME.reveal && location.hash.slice(1)===ONL.game) GAME.reveal();
       if(okPlayers(m.players)) ONL.players=m.players.map(p=>({n:cleanName(p.n),s:p.s,on:!!p.on,ret:!!p.ret,h:p.h||[]}));
       const w=(Array.isArray(m.win)?m.win:[]).filter(i=>ONL.players[i]), names=w.map(i=>esc(ONL.players[i].n)).join(" y ");
@@ -2815,6 +2818,8 @@ function onlHandle(m, local){
       }, m.duel?600:250);
       break; }
     case "final": clearInterval(ONL.nxT); ONL.retired=false; ONL.kind=null; onlBarOff(); if(okPlayers(m.players)) ONL.players=m.players.map(p=>({n:cleanName(p.n),s:p.s,on:!!p.on,ret:!!p.ret,h:p.h||[]})); ONL.playing=false; sheetOff(); location.hash="online-fin"; route(); break;
+    case "chat": onlChatGot(m); break;
+    case "muted": if(!local){ ONL.imMuted=!!m.on; chatMuted(); } break;
     case "prog": if(m.r===ONL.r&&m.p&&typeof m.p==="object"){ ONL.prog=m.p; onlRivals(); } break;
     case "coop": if(m.c&&Array.isArray(m.c.cells)&&m.c.r===ONL.r){ ONL.coopState=m.c; if(location.hash==="#online-coop") onlineCoop(); } break;
     case "gaveup": if(m.r===ONL.r && m.by!==ONL.me && ONL.players[m.by]){ ONL.gave=ONL.gave||[]; if(!ONL.gave.includes(m.by)) ONL.gave.push(m.by); onlGaveBadge(); } if(m.r===ONL.r && m.by!==ONL.me && ONL.players[m.by]) onlToast(`${FLAG_SVG}<span>${esc(ONL.players[m.by].n)} ${m.quit?"ha abandonado la partida":"se ha rendido"}</span>`, "flagt"); break;
@@ -2857,12 +2862,13 @@ function onlRivals(){
   const others=Object.keys(ONL.prog||{}).map(Number).filter(i=>i!==ONL.me&&ONL.players[i]);
   const L=ONL.kind==="reto"?LEVELS_1000[ONL.retoLv]:null;
   const ae=document.activeElement, keep=ae&&ae.tagName==="INPUT"?{el:ae, s:ae.selectionStart, e:ae.selectionEnd}:null;  // no cerrar el teclado propio cuando juega un rival
-  box.innerHTML = `<h3 class="ph">Rivales</h3>` + (others.length? others.map(i=>{ const p=ONL.prog[i], n=esc(ONL.players[i].n);
+  box.innerHTML = `<h3 class="ph">Rivales</h3>` + (others.length? others.map(i=>{ const p=ONL.prog[i], n=esc(ONL.players[i].n)+`<i class="rxs" data-rx="${i}" data-noi18n></i>`;
     if(ONL.kind==="mmr") return `<div class="rv"><div class="rvh"><b>${n}</b><span>Racha ${p.filled}${p.done?" · terminado":""}</span></div><div class="dbar"><i style="width:${p.filled/15*100}%"></i></div></div>`;
     if(ONL.kind==="t5") return `<div class="rv"><div class="rvh"><b>${n}</b><span>${p.filled}/5 · ${p.left} fallos restantes${p.done?" · terminado":""}</span></div><div class="dbar"><i style="width:${p.filled/5*100}%"></i></div></div>`;
     if(ONL.kind==="cvs") return `<div class="rv"><div class="rvh"><b>${n}</b><span>${p.filled}/9 · ${p.left} intentos${p.done?" · terminado":""}</span></div><div class="dbar"><i style="width:${p.filled/9*100}%"></i></div></div>`;
     return `<div class="rv"><div class="rvh"><b>${n}</b><span>${p.total}/${L.t}${p.done?" · terminado":""}</span></div><div class="dbar"><i style="width:${Math.min(100,p.total/L.t*100)}%"></i></div>
       <ol class="rvl">${(p.picks||[]).map(x=>{ const sl=SLOTS.find(z=>z.t===x[1]); return `<li class="${sl?"sl-"+sl.k:""}">${sl?slotSym(sl.k):""}<span class="rc">${esc(x[1])}</span><span>${esc(x[0])}</span><b>${+x[2]}</b></li>`; }).join("")}</ol></div>`; }).join("") : `<p class="wait">Aún no han jugado.</p>`);
+  rxPaint();
   if(keep&&keep.el.isConnected&&document.activeElement!==keep.el){ try{ keep.el.focus({preventScroll:true}); keep.el.setSelectionRange(keep.s,keep.e); }catch(e){} }
 }
 /* ---- modo de cuadrícula online: cartel arriba y reborde propio ---- */
@@ -2874,13 +2880,12 @@ const cmodeBanner = k => { const m=CMODE[k]; return m?`<div class="modeb ${m.cls
 /* ---- Cuadrícula cooperativa (Coop y Coop VS) ---- */
 function onlineCoop(){
   if(!ONL){ location.hash="online"; return; }
-  const q0=document.getElementById("q"), keep=q0&&q0.value&&ONL.mySel!=null?{v:q0.value, f:document.activeElement===q0, k:ONL.mySel}:null;
   const c=ONL.coopState, g=ONL.coopGrid; if(!c||!g){ app.innerHTML=top("Cuadrícula","")+`<p class="wait">Conectando…</p>`; return; }
   const vs=ONL.kind==="coopvs", over=c.over||!ONL.playing;
   if(ONL.mySel!=null && c.cells[ONL.mySel]) ONL.mySel=null;
   const selBy={}; Object.entries(c.sel||{}).forEach(([i,k])=>{ if(+i!==ONL.me) (selBy[k]=selBy[k]||[]).push(+i); });
   const cnt={}; c.cells.forEach(x=>{ if(x) cnt[x.by]=(cnt[x.by]||0)+1; });
-  app.innerHTML = top(vs?"Cuadrícula · Coop VS":"Cuadrícula · Coop", `Ronda <em>${ONL.r+1}</em>/${ONL.rounds}`) + `
+  const live=softRender(top(vs?"Cuadrícula · Coop VS":"Cuadrícula · Coop", `Ronda <em>${ONL.r+1}</em>/${ONL.rounds}`) + `
     ${cmodeBanner(ONL.kind)}
     <p class="rule">Ves en directo la casilla que ha elegido tu compañero (marco naranja con su nombre).</p>
     <div class="xg coop ${CMODE[ONL.kind].cls}">
@@ -2893,13 +2898,13 @@ function onlineCoop(){
     </div>
     <p class="hint">${esc(c.msg||"")}</p>
     <div class="coopsc">${ONL.players.map((p,i)=>p.on?`<span class="${i===ONL.me?"me":""}">${esc(p.n)} <b>${cnt[i]||0}</b></span>`:"").join("")}</div>
-    <div id="srch">${!over&&ONL.mySel==null?`<p class="cap">Toca una casilla para rellenarla.</p>`:""}</div>`;
+    <div id="srch">${!over&&ONL.mySel==null?`<p class="cap">Toca una casilla para rellenarla.</p>`:""}</div>`, !over&&ONL.mySel!=null?"coop:"+c.r+":"+ONL.mySel:null);
   document.getElementById("back").onclick=()=>askSheet("¿Salir de la sala?", "Salir", onlLeave, "liar");
   const send=m=>{ if(ONL.role==="host"){ if(m.t==="csel") onlCoopSel(0,m.r,m.k); else onlCoopPick(0,m.r,m.k,m.i); } else onlSend(ONL.conn,m); };
   app.querySelectorAll(".xcell[data-k]").forEach(b=>b.onclick=()=>{ const k=+b.dataset.k; ONL.mySel = ONL.mySel===k?null:k; send({t:"csel", r:c.r, k:ONL.mySel==null?-1:ONL.mySel}); onlineCoop(); });
   if(!over && ONL.mySel!=null){ const used=new Set(c.cells.filter(Boolean).map(x=>x.p)); const k=ONL.mySel;
-    const q=playerSearch(document.getElementById("srch"), i=>{ send({t:"cpick", r:c.r, k, i}); }, used);
-    if(keep&&keep.k===k){ q.value=keep.v; q.dispatchEvent(new Event("input")); if(keep.f) q.focus({preventScroll:true}); } else q.focus({preventScroll:true}); }
+    if(live) live._items(plItems(used)); else { const q=playerSearch(document.getElementById("srch"), i=>{ send({t:"cpick", r:c.r, k, i}); }, used);
+    if(!chatOpen()) q.focus({preventScroll:true}); } }
   if(over) onlBarOff(); else onlBarOn(false);
 }
 /* ---- barra de ronda online: tiempo por intento, rendirse, abandonar ---- */
@@ -2952,6 +2957,99 @@ function onlGaveBadge(){
   b.innerHTML=FLAG_SVG+`<span>${list.map(i=>esc(ONL.players[i].n)).join(", ")} ${list.length>1?"se han rendido":"se ha rendido"}</span>`;
 }
 function onlToast(html, cls){ let t=document.getElementById("otoast"); if(t) t.remove(); t=document.createElement("div"); t.id="otoast"; if(cls) t.className=cls; t.innerHTML=html; document.body.appendChild(t); setTimeout(()=>{ if(t.parentNode) t.remove(); }, 4500); }
+/* ---- Chat de la sala: botón en la barra de ronda (o flotante en sala y resultados) + panel. No se guarda nada; el anfitrión reenvía y puede silenciar. ---- */
+const CHAT_MAX = 120, CHAT_GAP = 1000;
+const RX = [["⚽ ¡Golazo!","⚽ Golazo!"],["😂","😂"],["🔥","🔥"],["😱","😱"],["GG","GG"],["Te pillo","Catching up"]];
+const rxTxt = k => RX[k][LANG==="en"?1:0];
+const cleanMsg = t => String(t||"").replace(/[\u0000-\u001f\u007f-\u009f\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g," ").replace(/\s+/g," ").trim().slice(0,CHAT_MAX);
+const CHAT_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h14a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-7.5L7 20.5V17H5a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 9h8M8 12.5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const MUTE_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+let CHB=null, CHT=null, chLast=0, rxT={};
+const chatOpen = () => !!(CHT&&CHT.isConnected);
+/* anfitrión: valida y reenvía a todos */
+function onlChatIn(i, m){
+  const p=ONL.players[i]; if(!p||!p.on) return;
+  ONL.muted=ONL.muted||new Set(); if(ONL.muted.has(i)) return;
+  ONL.chT=ONL.chT||{}; const now=Date.now(); if(now-(ONL.chT[i]||0)<CHAT_GAP*.7) return; ONL.chT[i]=now;
+  if(m.k!=null){ if(Number.isInteger(m.k)&&RX[m.k]) onlBroadcast({t:"chat", by:i, k:m.k}); return; }
+  const x=cleanMsg(m.x); if(x) onlBroadcast({t:"chat", by:i, x});
+}
+function chatSend(m){
+  if(!ONL||ONL.me==null||ONL.imMuted||Date.now()-chLast<CHAT_GAP) return false; chLast=Date.now();
+  if(ONL.role==="host") onlChatIn(0, m); else onlSend(ONL.conn, {t:"chat", ...m});
+  if(chatOpen()){ CHT.classList.add("wait"); setTimeout(()=>CHT&&CHT.classList.remove("wait"), CHAT_GAP); }
+  return true;
+}
+/* todos: llega un mensaje */
+function onlChatGot(m){
+  if(ONL.me==null||!Number.isInteger(m.by)||!ONL.players[m.by]) return;
+  const rx=m.k!=null; if(rx&&!(Number.isInteger(m.k)&&RX[m.k])) return; const x=rx?"":cleanMsg(m.x); if(!rx&&!x) return;
+  ONL.chat=ONL.chat||[]; ONL.chat.push({i:m.by, n:ONL.players[m.by].n, x, k:rx?m.k:null}); if(ONL.chat.length>100) ONL.chat.shift();
+  if(chatOpen()) return chatList();
+  if(m.by===ONL.me) return;
+  if(rx) rxShow(m.by, m.k); else { ONL.unread=(ONL.unread||0)+1; chatSync(); }
+}
+/* reacción: 2 s junto al nombre en «Rivales» si se ve; si no, un aviso pequeño que no recoge toques */
+function rxShow(i, k){
+  clearTimeout(rxT.t); document.querySelectorAll(".rxs").forEach(e=>e.textContent=""); const o=document.getElementById("rxp"); if(o) o.remove();
+  rxT={i, k, t:setTimeout(()=>{ rxT={}; document.querySelectorAll(".rxs").forEach(e=>e.textContent=""); const q=document.getElementById("rxp"); if(q) q.remove(); }, 2000)};
+  const s=app.querySelector(`.rxs[data-rx="${i}"]`), r=s&&s.closest(".rv").getBoundingClientRect();
+  if(r&&r.top>=0&&r.bottom<innerHeight-60) return rxPaint();
+  const d=document.createElement("div"); d.id="rxp"; d.dataset.noi18n=""; d.innerHTML=`<b>${esc(ONL.players[i].n)}</b> ${rxTxt(k)}`; document.body.appendChild(d);
+}
+const rxPaint = () => { if(rxT.i==null||document.getElementById("rxp")) return; const s=app.querySelector(`.rxs[data-rx="${rxT.i}"]`); if(s) s.textContent=rxTxt(rxT.k); };
+/* el botón: dentro de la barra de ronda cuando la hay (así no tapa el juego), encima del resultado o flotando abajo a la derecha */
+function chatSync(){
+  if(!ONL||ONL.me==null){ if(CHB) CHB.remove(); if(CHT) CHT.remove(); CHT=null; clearTimeout(rxT.t); rxT={}; const q=document.getElementById("rxp"); if(q) q.remove(); document.body.classList.remove("chatf"); return; }
+  if(!CHB){ CHB=document.createElement("button"); CHB.id="chatb"; CHB.type="button"; CHB.dataset.noi18n=""; CHB.innerHTML=CHAT_IC+"<i></i>"; CHB.onclick=()=>chatOpen()?chatClose():chatShow(); }
+  const bar=document.getElementById("obar"), sh=document.getElementById("sheet"), home=bar&&!sh?bar:document.body;
+  if(CHB.parentNode!==home) home.appendChild(CHB);
+  const n=ONL.unread||0, b=CHB.querySelector("i"), t=n?(n>9?"9+":String(n)):""; if(b.textContent!==t) b.textContent=t;
+  CHB.setAttribute("aria-label", L("Chat de la sala","Room chat")+(n?` (${n})`:""));
+  const fl=home===document.body; CHB.style.bottom=fl&&sh?(sh.offsetHeight+4)+"px":""; document.body.classList.toggle("chatf", fl);
+}
+new MutationObserver(chatSync).observe(document.body,{childList:true});
+function chatList(){
+  const ol=CHT.querySelector(".cht-l"), low=ol.scrollHeight-ol.scrollTop-ol.clientHeight<60, a=ONL.chat||[], host=ONL.role==="host", mu=ONL.muted||new Set();
+  ol.innerHTML = a.length ? a.map((m,j)=>{ const me=m.i===ONL.me, first=!j||a[j-1].i!==m.i;
+    return `<li class="${me?"me":""}${m.k!=null?" rx":""}">${first&&!me?`<span class="nm">${esc(m.n)}${host?`<button type="button" data-mu="${m.i}" class="${mu.has(m.i)?"on":""}" aria-label="${mu.has(m.i)?L("Quitar silencio a","Unmute"):L("Silenciar a","Mute")} ${esc(m.n)}">${MUTE_IC}</button>`:""}</span>`:""}<span class="tx">${m.k!=null?rxTxt(m.k):esc(m.x)}</span></li>`; }).join("")
+    : `<li class="none">${L("Aún no hay mensajes. ¡Pica a alguien!","No messages yet. Start the banter!")}</li>`;
+  if(low||(a.length&&a[a.length-1].i===ONL.me)) ol.scrollTop=ol.scrollHeight;
+}
+function chatShow(){
+  if(!ONL||chatOpen()) return; ONL.unread=0;
+  CHT=document.createElement("div"); CHT.id="chat"; CHT.dataset.noi18n="";
+  CHT.innerHTML=`<div class="cht-bg"></div><section class="cht-in" role="dialog" aria-label="${L("Chat de la sala","Room chat")}"><header><i></i><b>Chat</b><button type="button" class="cht-x" aria-label="${L("Cerrar","Close")}">✕</button></header>
+    <ol class="cht-l" aria-live="polite"></ol><div class="cht-r">${RX.map((x,k)=>`<button type="button" data-rk="${k}">${rxTxt(k)}</button>`).join("")}</div>
+    <form><input type="text" maxlength="${CHAT_MAX}" autocomplete="off" enterkeyhint="send"><button type="submit" aria-label="${L("Enviar","Send")}">${ARRW}</button></form></section>`;
+  document.body.appendChild(CHT); const inp=CHT.querySelector("input"), hd=CHT.querySelector("header"), box=CHT.querySelector(".cht-in");
+  inp.value=ONL.draft||""; inp.oninput=()=>{ if(ONL) ONL.draft=inp.value; };
+  CHT.querySelector(".cht-bg").onclick=chatClose; CHT.querySelector(".cht-x").onclick=chatClose;
+  CHT.querySelector("form").onsubmit=e=>{ e.preventDefault(); const x=cleanMsg(inp.value); if(x&&chatSend({x})){ inp.value=""; ONL.draft=""; } };
+  /* sin quitar el foco del campo: el teclado no se cierra al reaccionar o enviar */
+  CHT.querySelectorAll(".cht-r button,form button").forEach(b=>b.addEventListener("pointerdown",e=>{ if(document.activeElement===inp) e.preventDefault(); }));
+  CHT.querySelectorAll("[data-rk]").forEach(b=>b.onclick=()=>chatSend({k:+b.dataset.rk}));
+  CHT.querySelector(".cht-l").onclick=e=>{ const b=e.target.closest("[data-mu]"); if(!b||!ONL||ONL.role!=="host") return; const i=+b.dataset.mu, mu=ONL.muted=ONL.muted||new Set(), p=ONL.players[i]; if(!p) return;
+    const set=on=>{ if(!ONL) return; on?mu.add(i):mu.delete(i); onlSend(ONL.conns.get(i),{t:"muted", on}); if(chatOpen()) chatList(); };
+    if(mu.has(i)) set(false); else askSheet(L(`¿Silenciar a ${esc(p.n)} en el chat?`,`Mute ${esc(p.n)} in the chat?`), L("Silenciar","Mute"), ()=>set(true), "liar"); };
+  let y0=null; hd.onpointerdown=e=>{ if(e.target.closest("button")) return; y0=e.clientY; hd.setPointerCapture(e.pointerId); };
+  hd.onpointermove=e=>{ if(y0!=null) box.style.transform=`translateY(${Math.max(0,e.clientY-y0)}px)`; };
+  hd.onpointerup=hd.onpointercancel=e=>{ if(y0==null) return; const d=e.clientY-y0; y0=null; if(d>60) chatClose(); else box.style.transform=""; };
+  chatMuted(); chatVV(); chatList(); const ol=CHT.querySelector(".cht-l"); ol.scrollTop=ol.scrollHeight; chatSync();
+}
+function chatClose(){ if(CHT){ CHT.remove(); CHT=null; } chatSync(); }
+function chatMuted(){ if(!chatOpen()) return; const m=!!ONL.imMuted, i=CHT.querySelector("input"); CHT.classList.toggle("muted",m); i.disabled=m; i.placeholder=m?L("El anfitrión te ha silenciado","The host has muted you"):L("Escribe un mensaje…","Type a message…"); }
+/* con el teclado abierto, el panel se apoya justo encima */
+function chatVV(){ const v=window.visualViewport; if(!v||!chatOpen()) return; const kb=Math.max(0, innerHeight-v.height-v.offsetTop); CHT.style.setProperty("--kb", kb+"px"); CHT.style.setProperty("--ch", Math.round(Math.min(innerHeight*.45, v.height*.85))+"px"); }
+if(window.visualViewport) ["resize","scroll"].forEach(k=>visualViewport.addEventListener(k, chatVV));
+/* repinta la pantalla sin tocar el buscador en uso, para que no se cierre el teclado cuando juega otro */
+function softRender(html, key){
+  const old=document.getElementById("srch"), t=document.createElement("div"); t.innerHTML=html; const nw=t.querySelector("#srch");
+  if(!key||!old||old.parentNode!==app||old.dataset.key!==key||!old.querySelector("#q")||!nw||nw.parentNode!==t){ app.innerHTML=html; const s=document.getElementById("srch"); if(s&&key) s.dataset.key=key; return null; }
+  const y=scrollY; [...app.childNodes].forEach(n=>{ if(n!==old) n.remove(); }); let after=false;
+  [...t.childNodes].forEach(n=>{ if(n===nw) after=true; else if(after) app.appendChild(n); else app.insertBefore(n, old); });
+  if(scrollY!==y) scrollTo(0,y); return old.querySelector("#q");
+}
 function onlOnRender(){ const h=location.hash.slice(1); if(ONL && ONL.kind==="cvs" && h==="cuadricula" && ONL.r>=0){ const xg=app.querySelector(".xg"); if(xg&&!app.querySelector(".modeb")){ xg.classList.add("m-vs"); const t=app.querySelector(".top"); if(t) t.insertAdjacentHTML("afterend", cmodeBanner("cvs")); } } if(ONL && ["duel","coop","coopvs","bid","chain","cards"].includes(ONL.kind)) return; if(ONL && ONL.playing && h===ONL.game){ const tm=ONL.kind!=="reto"; onlBarOn(tm); if(tm) onlTimerReset(); else clearInterval(OT.iv); } if(ONL && h===ONL.game && (ONL.kind==="reto"||ONL.kind==="cvs"||ONL.kind==="t5"||ONL.kind==="mmr")) setTimeout(onlRivals,0); }
 /* ---- pantallas ---- */
 function onlineHome(){
@@ -3017,8 +3115,7 @@ function onlineDuel(){
   const d=ONL.duelState; if(!d){ app.innerHTML=top("Duelo","")+`<p class="wait">Conectando…</p>`; return; }
   const [cb,cf]=CARD_KIT.exacto, me=ONL.me, best=(()=>{ const z=d.left.map((x,j)=>x===0?(d.tries[j]||[]).length:null).filter(x=>x!=null); return z.length?Math.min(...z):null; })();
   const myT=(d.tries[me]||[]).length, gave=d.gave&&d.gave[me], mine=!d.over && !gave && d.left[me]>0 && !(best!=null&&myT>=best);
-  const q0=document.getElementById("q"), keep=q0&&q0.value?{v:q0.value,f:document.activeElement===q0}:null;
-  app.innerHTML = top("Duelo · Goles exactos", `Ronda <em>${ONL.r+1}</em>/${ONL.rounds}`) + `
+  const live=softRender(top("Duelo · Goles exactos", `Ronda <em>${ONL.r+1}</em>/${ONL.rounds}`) + `
     <p class="rule">Objetivo <b>${d.tgt}</b>. Todos a la vez: gana quien clave el 0 en <b>menos intentos</b>. Si te pasas, no resta pero cuenta como intento. <b>No se puede repetir</b> un jugador que ya haya dicho alguien.</p>
     <div class="duel d${Math.min(ONL.players.length,4)}" style="--cb:${cb};--cf:${cf}">${ONL.players.map((p,i)=>{ const tr=d.tries[i]||[]; return `
       <section class="dp ${i===me?"on":""} ${d.left[i]===0?"win":""} ${p.on&&!(d.gave&&d.gave[i])?"":"off"}">
@@ -3026,10 +3123,11 @@ function onlineDuel(){
         <div class="dl">${d.left[i]}</div><div class="dbar"><i style="width:${100-d.left[i]/d.tgt*100}%"></i></div>
         <ol class="dt">${tr.slice().reverse().map(t=>t.i<0?`<li class="x"><span>⏱ Sin tiempo</span><b>✕</b></li>`:P[t.i]?`<li class="${t.ok?"":"x"}"><span>${esc(P[t.i].n)}</span>${t.ok?`<b>−${P[t.i].g}</b>`:`<b class="ov"><span>${P[t.i].g}</span><i>✕</i></b>`}</li>`:"").join("")}</ol>
       </section>`; }).join("")}</div>
-    ${d.over?"":gave?`<p class="dturn">Te has rendido en este duelo</p>`:d.left[me]===0?`<p class="dturn"><b>¡Clavado en ${myT}!</b> Esperando a los demás…</p>`:!mine?`<p class="dturn">Ya no puedes igualar los ${best} intentos. Esperando…</p>`:`<p class="dturn">${best!=null?`Para empatar te quedan <b>${best-myT}</b> intento${best-myT===1?"":"s"}`:`Llevas <b>${myT}</b> intento${myT===1?"":"s"}`}</p><div id="srch"></div>`}`;
+    ${d.over?"":gave?`<p class="dturn">Te has rendido en este duelo</p>`:d.left[me]===0?`<p class="dturn"><b>¡Clavado en ${myT}!</b> Esperando a los demás…</p>`:!mine?`<p class="dturn">Ya no puedes igualar los ${best} intentos. Esperando…</p>`:`<p class="dturn">${best!=null?`Para empatar te quedan <b>${best-myT}</b> intento${best-myT===1?"":"s"}`:`Llevas <b>${myT}</b> intento${myT===1?"":"s"}`}</p><div id="srch"></div>`}`, mine?"duel:"+d.r:null);
   document.getElementById("back").onclick=()=>askSheet("¿Salir de la sala?", "Salir", onlLeave, "liar");
-  if(mine){ const q=playerSearch(document.getElementById("srch"), i=>{ if(ONL.role==="host") onlDuelPick(0, d.r, i); else onlSend(ONL.conn,{t:"pick", r:d.r, i}); }, new Set((d.used||[]).flat()));
-    if(keep){ q.value=keep.v; q.dispatchEvent(new Event("input")); if(keep.f) q.focus({preventScroll:true}); } }
+  const used=new Set((d.used||[]).flat());
+  if(live) live._items(plItems(used));
+  else if(mine) playerSearch(document.getElementById("srch"), i=>{ if(ONL.role==="host") onlDuelPick(0, d.r, i); else onlSend(ONL.conn,{t:"pick", r:d.r, i}); }, used);
   if(d.over || !mine) { if(d.over||gave) onlBarOff(); else onlBarOn(false); clearInterval(OT.iv); }
   else { onlBarOn(true); const key=d.r+":"+myT; if(OT.key!==key){ OT.key=key; onlTimerReset(); } }
 }
@@ -3708,7 +3806,7 @@ const ROUTES = {"pistas-nicho":()=>pistas(true), cartas, "online-cartas":onlineC
 const route = () => { const h=location.hash.slice(1); GAME={}; if(typeof adVignette==="function") adVignette(); if(typeof albOnVisit==="function") try{ albOnVisit(h); }catch(e){}
   if(typeof curSess==="function"){ const S=curSess(); if(S&&S.playing&&!S.done&&h!==S.order[S.r]){ S.playing=false; saveDaily(); } }
   if(typeof mixOn==="function"&&mixOn()&&MIX.playing&&h!==mixHash(mixCur())){ MIX.playing=false; saveMix(); }
-  if(!h) for(const k in NOREP) delete NOREP[k]; document.body.classList.remove("chainon"); const inP=(partyOn()&&PARTY.playing&&h===PARTY.order[PARTY.r]) || (ONL&&ONL.game===h&&(ONL.playing||ONL.over)); if(!inP) sheetOff(); document.body.classList.toggle("inparty", !!inP); const inD=typeof dailyOnFor==="function"&&dailyOnFor(h)&&!inP; document.body.classList.toggle("inmix", inD || (typeof mixOn==="function"&&mixOn()&&MIX.playing&&MIX.r<MIX.rounds&&h===mixHash(mixCur())&&!inP)); const inO=!!(ONL&&((h===ONL.game&&(ONL.playing||ONL.over))||h==="online-duelo"||h==="online-coop")); document.body.classList.toggle("inonl", inO); if(!inO&&typeof onlBarOff==="function") onlBarOff(); if(typeof onlGaveBadge==="function") setTimeout(onlGaveBadge,0); window.scrollTo(0,0); app.className = ROUTES[h] ? "wrap game" : "wrap home"; const g=GAMES.find(x=>x.id===(h==="pistas-nicho"?"pistas":h));  app.dataset.game = h||"home"; if(g&&typeof CARD_KIT!=="undefined"){app.style.setProperty("--cb",CARD_KIT[h][0]);app.style.setProperty("--cf",CARD_KIT[h][1]);} app.style.setProperty("--gc", g?g.c:"#3e63dd"); app.style.setProperty("--gcd", g?g.ci:"#46a302"); if(ONL_SEED!=null && ONL && h===ONL.game){ const orig=Math.random; Math.random=mulberry(ONL_SEED); ONL_SEED=null; try{ ROUTES[h](); } finally { Math.random=orig; } } else if(inD){ const orig=Math.random; Math.random=mulberry(dailySeed()); NOREP_OFF=true; try{ ROUTES[h](); } finally { Math.random=orig; NOREP_OFF=false; } } else (ROUTES[h]||home)(); requestAnimationFrame(fitAll); if(typeof adsFill==="function") setTimeout(adsFill,0); if(typeof gFoot==="function") gFoot(); };
+  if(!h) for(const k in NOREP) delete NOREP[k]; document.body.classList.remove("chainon"); const inP=(partyOn()&&PARTY.playing&&h===PARTY.order[PARTY.r]) || (ONL&&ONL.game===h&&(ONL.playing||ONL.over)); if(!inP) sheetOff(); document.body.classList.toggle("inparty", !!inP); const inD=typeof dailyOnFor==="function"&&dailyOnFor(h)&&!inP; document.body.classList.toggle("inmix", inD || (typeof mixOn==="function"&&mixOn()&&MIX.playing&&MIX.r<MIX.rounds&&h===mixHash(mixCur())&&!inP)); const inO=!!(ONL&&((h===ONL.game&&(ONL.playing||ONL.over))||h==="online-duelo"||h==="online-coop")); document.body.classList.toggle("inonl", inO); if(!inO&&typeof onlBarOff==="function") onlBarOff(); if(typeof onlGaveBadge==="function") setTimeout(onlGaveBadge,0); window.scrollTo(0,0); app.className = ROUTES[h] ? "wrap game" : "wrap home"; const g=GAMES.find(x=>x.id===(h==="pistas-nicho"?"pistas":h));  app.dataset.game = h||"home"; if(g&&typeof CARD_KIT!=="undefined"){app.style.setProperty("--cb",CARD_KIT[h][0]);app.style.setProperty("--cf",CARD_KIT[h][1]);} app.style.setProperty("--gc", g?g.c:"#3e63dd"); app.style.setProperty("--gcd", g?g.ci:"#46a302"); if(ONL_SEED!=null && ONL && h===ONL.game){ const orig=Math.random; Math.random=mulberry(ONL_SEED); ONL_SEED=null; try{ ROUTES[h](); } finally { Math.random=orig; } } else if(inD){ const orig=Math.random; Math.random=mulberry(dailySeed()); NOREP_OFF=true; try{ ROUTES[h](); } finally { Math.random=orig; NOREP_OFF=false; } } else (ROUTES[h]||home)(); requestAnimationFrame(fitAll); if(typeof adsFill==="function") setTimeout(adsFill,0); if(typeof gFoot==="function") gFoot(); if(typeof chatSync==="function") chatSync(); };
 
 Promise.all([fetch("data.json",{cache:"no-cache"}).then(r=>{ try{ DATA_TAG=r.headers.get("etag")||r.headers.get("last-modified")||null; }catch(e){} return r.json(); }), fetch("album.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).catch(()=>null)]).then(([d,aj])=>{
   try{ albBuild(aj); }catch(e){ console.error(e); }
