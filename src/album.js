@@ -167,6 +167,18 @@ function albRoll(){
   return out.sort((a,b)=>RAR[ALB.cards[a].r].o-RAR[ALB.cards[b].r].o);
 }
 
+/* reacción para el chat: premio extra (no ocupa carta). 1 de cada 10 sobres plata y 1 de cada 40 oro, solo entre las que faltan; con ILIM, 1 de cada 2 */
+const RX_P = () => albIlim() ? {1:.4, 2:.1} : {1:1/10, 2:1/40};
+function albRollRx(s){
+  if(typeof RX==="undefined") return null; s.rx=s.rx||{}; const p=RX_P(), miss=g=>RX.map((x,k)=>k).filter(k=>RX[k].g===g&&!s.rx[RX[k].id]);
+  const x=Math.random(), g=x<p[2]?2:x<p[2]+p[1]?1:0, l=g?miss(g):[]; if(!l.length) return null;
+  const k=l[Math.floor(Math.random()*l.length)]; s.rx[RX[k].id]=1; return k;
+}
+const rxChip = (k, own=true) => `<span class="rxc ${RXG[RX[k].g]}${own?"":" lock"}">${own?rxHtml(k):rxTxt(k)}</span>`;
+function albRxBox(s){
+  const ks=RX.map((x,k)=>k).filter(k=>RX[k].g).sort((a,b)=>RX[a].g-RX[b].g), n=ks.filter(k=>(s.rx||{})[RX[k].id]).length;
+  return `<section class="rxset"><div class="h"><b>${L("Reacciones del chat","Chat reactions")}</b><span>${n}/${ks.length}</span></div><small>${L("Salen a veces en los sobres. Úsalas en las partidas online.","Sometimes found in packs. Use them in online matches.")}</small><div class="l">${ks.map(k=>rxChip(k,!!(s.rx||{})[RX[k].id])).join("")}</div></section>`;
+}
 /* ---------- dibujo de cartas ---------- */
 const PH_BUST = '<svg class="ac-ph" viewBox="0 0 100 125" aria-hidden="true"><path d="M50.5 24.5c-11.8-.4-19.6 8.6-19.2 20.4.4 12.3 8.3 22.6 19 22.4 10.9-.2 18.4-10.6 18.1-22.9-.3-11.3-7.4-19.5-17.9-19.9z"/><path d="M36 41c5-1.6 9.6-5.4 12.2-10.4 3.4 5.6 10.4 9.4 19.4 9.2"/><path d="M42.6 66.4 41.7 76c-12.6 2.6-22.9 9.8-26.8 24.5M57.9 66l1.2 9.8c12.4 2.4 22.2 9.4 26.3 24.7"/><path d="M41.7 76c2.9 5.2 13.6 5.6 17.4-.2"/></svg>';
 const crestSvg = c => { const ink=albInk(c.c1); return `<svg class="ac-crs" viewBox="0 0 100 116" aria-hidden="true"><path d="M50 4 90 15v38c0 27-17.6 46.4-40 58C27.6 99.4 10 80 10 53V15z" fill="${esc(c.c1)}" stroke="${esc(c.c2)}" stroke-width="5" stroke-linejoin="round"/><path d="M50 13.5 81 22v31c0 21.6-13.4 37.6-31 47.4C32.4 90.6 19 74.6 19 53V22z" fill="none" stroke="${esc(c.c2)}" stroke-width="2" opacity=".7"/><text x="50" y="66" text-anchor="middle" fill="${ink}" stroke="${esc(c.c1)}" stroke-width="5" paint-order="stroke" font-family="Anton,Impact,sans-serif" font-size="34">${esc(albInit(c.tn||c.n))}</text></svg>`; };
@@ -357,7 +369,7 @@ function albOpen(){
   const finish=()=>{ if(done) return; done=true; setT(1); tilt.stop(); pk.classList.remove("slicing","press"); hap([24,30,50]);
     const ids=albRoll(), s=albS(); if(!albIlim()) s.packs=Math.max(0,s.packs-1);
     const isNew=ids.map(id=>{ const n=!s.own[id]; s.own[id]=(s.own[id]||0)+1; if(n) s.neu[id]=1; return n; });
-    albSave(s);
+    ids.rx=albRollRx(s); albSave(s);
     stk.innerHTML=ids.map((id,i)=>albCard(id,{back:true, cls:"flip"+(isNew[i]?" nw":"")})).join("");
     [...stk.children].forEach((el,k)=>{ el.style.setProperty("--k",k); el.style.zIndex=10-k; });
     ["--rx","--ry"].forEach(k=>pk.style.setProperty(k,"0deg")); ["--nx","--ny"].forEach(k=>pk.style.setProperty(k,"0"));
@@ -434,6 +446,7 @@ function albSummary(o, ids, isNew, close){
   o.querySelector(".pko-ct").textContent="";
   const nNew=isNew.filter(Boolean).length;
   o.querySelector(".pko-cap").innerHTML=`<b>${nNew?L(`${nNew} ${nNew>1?"cartas nuevas":"carta nueva"}`,`${nNew} new card${nNew>1?"s":""}`):L("Todas repetidas","All duplicates")}</b><span class="dim">${albOwned(s)}/${ALB.ids.length} ${L("en tu álbum","in your album")}</span>`;
+  if(ids.rx!=null){ const w=document.createElement("div"); w.className="rxwin"; w.innerHTML=`<small>${L("¡Y una reacción nueva para el chat!","Plus a new chat reaction!")}</small>${rxChip(ids.rx)}`; o.appendChild(w); setTimeout(()=>hap([20,40,30]),900); }
   const bt=document.createElement("div"); bt.className="pko-bt";
   bt.innerHTML=`${albN(s)>0?`<button class="btn" id="pkmore">${L("Abrir otro","Open another")} <span>${albIlim()?"∞":albN(s)}</span></button>`:""}<button class="btn ghost" id="pkdone">${L("Ver álbum","See album")}</button>`;
   o.appendChild(bt);
@@ -553,6 +566,7 @@ function albTabPacks(s){
     <div class="alpk-pk">${packHtml("idle")}${albN(s)?`<em class="alpk-n">${albN(s)}</em>`:""}</div>
     <div class="alpk-tx"><b>${albN(s)?L(`Tienes ${albN(s)} ${albN(s)>1?"sobres":"sobre"}`,`You have ${albN(s)} pack${albN(s)>1?"s":""}`):L("No tienes sobres","No packs left")}</b><small>${L("Cada sobre trae 5 cartas. La última siempre es rara o mejor.","Each pack holds 5 cards. The last one is always rare or better.")}</small>
     <button class="btn" id="alopen" ${albN(s)?"":"disabled"}>${L("Abrir sobre","Open pack")}</button></div></div>
+    ${albRxBox(s)}
     ${albRewardBox(s)}
     <h3 class="ph">${L("Consigue sobres","Earn packs")}</h3>
     <ul class="alrw">
