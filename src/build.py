@@ -13,7 +13,26 @@ body=sh[sh.index('<body>'):sh.index('<script>', sh.index('<body>'))]
 open(OUT+'/theme.js','w').write(theme+"\n")
 open(OUT+'/style.css','w').write(open('fonts/fonts.css').read()+'\n'+css)
 shutil.rmtree(OUT+'/fonts',ignore_errors=True); shutil.copytree('fonts',OUT+'/fonts',ignore=shutil.ignore_patterns('*.css'))
-assert '/*ALBUM*/' in js
+assert '/*ALBUM*/' in js and '/*INSULTOS*/' in js
+def insultos(ruta):
+    """src/insultos.txt -> JSON en base64 (así la lista no queda en claro en el JS público)."""
+    import base64
+    S={}; k=None
+    for l in open(ruta,encoding='utf8'):
+        l=l.strip()
+        if not l or l[0]=='#': continue
+        if re.fullmatch(r'\[\w+\]',l): k=l[1:-1]; S[k]=[]; continue
+        if k=='frases': S[k].append(l)
+        else: S[k]+=l.split()
+    w=set()
+    for x in S['palabras']:
+        raiz,_,suf=x.partition(':')
+        if ':' not in x: w.add(raiz); continue
+        for f in suf.split(','):
+            w.update(raiz+e for e in (('o','a','os','as') if f=='oa' else (f,)))
+    j=json.dumps({'w':sorted(w),'c':S['contiene'],'x':S['salvo'],'p':S['frases']},ensure_ascii=False,separators=(',',':'))
+    return base64.b64encode(j.encode()).decode()
+js=js.replace('/*INSULTOS*/',insultos('insultos.txt'),1)
 open(OUT+'/app.js','w').write(js.replace('/*ALBUM*/',open('album.js').read(),1))
 if not os.path.exists(OUT+'/data.json'): sys.exit('falta data.json en '+OUT)
 # ---- álbum: album.txt -> <salida>/album.json (+ dibujos de album/) ----

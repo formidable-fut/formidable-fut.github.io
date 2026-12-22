@@ -2255,7 +2255,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.25-o";
+const APP_V="05.25-p";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
@@ -2957,11 +2957,38 @@ function onlGaveBadge(){
   b.innerHTML=FLAG_SVG+`<span>${list.map(i=>esc(ONL.players[i].n)).join(", ")} ${list.length>1?"se han rendido":"se ha rendido"}</span>`;
 }
 function onlToast(html, cls){ let t=document.getElementById("otoast"); if(t) t.remove(); t=document.createElement("div"); t.id="otoast"; if(cls) t.className=cls; t.innerHTML=html; document.body.appendChild(t); setTimeout(()=>{ if(t.parentNode) t.remove(); }, 4500); }
+/* ---- Filtro del chat: insultos y palabrotas (es/en) -> «formidable». La lista vive en src/insultos.txt y el build la mete aquí codificada. ---- */
+const BADW = (()=>{ try{ const j=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob("/*INSULTOS*/"),c=>c.charCodeAt(0))));
+  return {w:new Set(j.w), c:j.c, x:new Set(j.x.map(x=>x.replace(/_/g," "))), p:j.p.map(f=>new RegExp("(^|[^a-zñ0-9])(?:"+f.replace(/ /g,"[\\s.,_\\-]+")+")(?![a-zñ0-9])","g"))}; }catch(e){ return {w:new Set(),c:[],x:new Set(),p:[]}; } })();
+const LEET = {"0":"o","1":"i","3":"e","4":"a","5":"s","7":"t","@":"a","$":"s","!":"i","|":"i"}, CYR = {"а":"a","е":"e","о":"o","р":"p","с":"c","у":"y","х":"x","і":"i","к":"k","т":"t","м":"m","в":"b","н":"h"};
+/* minúsculas y sin tildes, carácter a carácter: misma longitud que el original para poder sustituir por posición */
+const badNorm = s => [...s].map(c=>{ let n=c.toLowerCase(); if(n==="ñ") return c.length===1?n:"ñ"; n=n.normalize("NFD").replace(/[\u0300-\u036f]/g,""); n=CYR[n]||n; return n.length===c.length?n:c; }).join("");
+function badWord(t){
+  const W=BADW.w; if(!/[a-zñ]/.test(t)||BADW.x.has(t)) return false;
+  const base=[t, t.replace(/[\d*]+$/,"")]; if(/[0-9@$!|]/.test(t)){ const l=t.replace(/[0-9@$!|]/g,c=>LEET[c]||c); base.push(l, t.replace(/1/g,"l").replace(/[0-9@$!|]/g,c=>LEET[c]||c)); }
+  for(const b of base){ if(!b) continue;
+    const v=[b, b.replace(/(.)\1{2,}/g,"$1"), b.replace(/(.)\1{2,}/g,"$1$1"), b.replace(/([^lrsg])\1+/g,"$1"), b.replace(/([^lrsg])\1+/g,"$1").replace(/(.)\1{2,}/g,"$1$1"), b.replace(/([^lrsg])\1+/g,"$1").replace(/(.)\1{2,}/g,"$1")];
+    for(const z of v){ if(W.has(z)) return true; if(z.length>5&&BADW.c.some(k=>z.includes(k))) return true; } }
+  if(t.includes("*")&&t.length>=4&&t.replace(/\*/g,"").length>=2){ const r=new RegExp("^"+t.replace(/[^a-zñ*]/g,"").replace(/\*/g,"[a-zñ]")+"$"); for(const w of W) if(w.length===t.length&&r.test(w)) return true; }
+  return false;
+}
+function cleanBad(s){
+  s=String(s).normalize("NFC"); const n=badNorm(s), hit=[]; let m;
+  const nl=n.replace(/[\p{L}\d@$!|]+/gu, t=>/[a-zñ]/.test(t)?t.replace(/[0-9@$!|]/g,(c,i)=>i===t.length-1&&(c==="!"||c==="|")?c:LEET[c]||c):t);
+  for(const r of BADW.p){ r.lastIndex=0; while((m=r.exec(nl))){ hit.push([m.index+m[1].length, m.index+m[0].length]); } }
+  const re=/[\p{L}\d@$](?:[\p{L}\d@$*!|]*[\p{L}\d@$*])?/gu; while((m=re.exec(n))) if(badWord(m[0])&&![...BADW.x].some(x=>x.includes(" ")&&n.startsWith(x,m.index))) hit.push([m.index, m.index+m[0].length]);
+  const sp=/(^|[^\p{L}\d])([\p{L}\d@$](?:[\s.\-_*]{1,2}[\p{L}\d@$](?![\p{L}\d])){2,})/gu; while((m=sp.exec(n))) if(badWord(m[2].replace(/[\s.\-_*]/g,""))) hit.push([m.index+m[1].length, m.index+m[0].length]);
+  if(!hit.length) return s;
+  /* seguidas (o unidas por «de», «del», «de los»…) cuentan como una sola */
+  hit.sort((a,b)=>a[0]-b[0]||b[1]-a[1]); const out=[]; for(const h of hit){ const l=out[out.length-1]; if(l&&(h[0]<=l[1]||/^[^\p{L}\d]*$/u.test(n.slice(l[1],h[0]))||/^\s+(de|del|de l[oa]s?)\s+$/.test(n.slice(l[1],h[0])))) l[1]=Math.max(l[1],h[1]); else out.push(h.slice()); }
+  let r="", p=0; for(const [a,b] of out){ const o=s.slice(a,b).replace(/[^\p{L}]/gu,""), up=o.length>1&&o===o.toUpperCase(), cap=o[0]&&o[0]!==o[0].toLowerCase(); r+=s.slice(p,a)+(up?"FORMIDABLE":cap?"Formidable":"formidable"); p=b; }
+  return (r+s.slice(p)).replace(/\b(a)n (?=formidable)/gi,"$1 ");
+}
 /* ---- Chat de la sala: botón en la barra de ronda (o flotante en sala y resultados) + panel. No se guarda nada; el anfitrión reenvía y puede silenciar. ---- */
 const CHAT_MAX = 120, CHAT_GAP = 1000;
 const RX = [["⚽ ¡Golazo!","⚽ Golazo!"],["😂","😂"],["🔥","🔥"],["😱","😱"],["GG","GG"],["Te pillo","Catching up"]];
 const rxTxt = k => RX[k][LANG==="en"?1:0];
-const cleanMsg = t => String(t||"").replace(/[\u0000-\u001f\u007f-\u009f\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g," ").replace(/\s+/g," ").trim().slice(0,CHAT_MAX);
+const cleanMsg = (t, max=CHAT_MAX) => String(t||"").replace(/[\u0000-\u001f\u007f-\u009f\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g," ").replace(/\s+/g," ").trim().slice(0,max);
 const CHAT_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h14a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-7.5L7 20.5V17H5a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 9h8M8 12.5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const MUTE_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 let CHB=null, CHT=null, chLast=0, rxT={};
@@ -2972,7 +2999,7 @@ function onlChatIn(i, m){
   ONL.muted=ONL.muted||new Set(); if(ONL.muted.has(i)) return;
   ONL.chT=ONL.chT||{}; const now=Date.now(); if(now-(ONL.chT[i]||0)<CHAT_GAP*.7) return; ONL.chT[i]=now;
   if(m.k!=null){ if(Number.isInteger(m.k)&&RX[m.k]) onlBroadcast({t:"chat", by:i, k:m.k}); return; }
-  const x=cleanMsg(m.x); if(x) onlBroadcast({t:"chat", by:i, x});
+  const x=cleanBad(cleanMsg(m.x)); if(x) onlBroadcast({t:"chat", by:i, x});
 }
 function chatSend(m){
   if(!ONL||ONL.me==null||ONL.imMuted||Date.now()-chLast<CHAT_GAP) return false; chLast=Date.now();
@@ -2983,7 +3010,7 @@ function chatSend(m){
 /* todos: llega un mensaje */
 function onlChatGot(m){
   if(ONL.me==null||!Number.isInteger(m.by)||!ONL.players[m.by]) return;
-  const rx=m.k!=null; if(rx&&!(Number.isInteger(m.k)&&RX[m.k])) return; const x=rx?"":cleanMsg(m.x); if(!rx&&!x) return;
+  const rx=m.k!=null; if(rx&&!(Number.isInteger(m.k)&&RX[m.k])) return; const x=rx?"":cleanBad(cleanMsg(m.x, 600)); if(!rx&&!x) return;
   ONL.chat=ONL.chat||[]; ONL.chat.push({i:m.by, n:ONL.players[m.by].n, x, k:rx?m.k:null}); if(ONL.chat.length>100) ONL.chat.shift();
   if(m.by===ONL.me) chatPop(m.by, rx?rxTxt(m.k):esc(x), rx?2000:3500+x.length*35);
   if(chatOpen()) return chatList();
