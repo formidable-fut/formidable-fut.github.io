@@ -2255,7 +2255,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.26-o";
+const APP_V="05.26-p";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
@@ -3439,10 +3439,11 @@ function albRxView(k0){
   const list=rxAll().filter(k=>rxHas(albS(),k)); let i=list.indexOf(k0); if(i<0) return;
   const o=document.createElement("div"); o.className="pko alv rxv"; document.body.appendChild(o); document.body.classList.add("pkon");
   const close=()=>{ o.classList.add("out"); document.body.classList.remove("pkon"); setTimeout(()=>{ o.remove(); if(location.hash.slice(1)==="album") albumPage(); },220); };
-  const draw=()=>{ const k=list[i], g=RXG[RX[k].g], on=rxFavs().includes(k); o.dataset.r=g==="gold"?"oro":"escudo";
+  let seen=-1; const draw=()=>{ const k=list[i], g=RXG[RX[k].g], on=rxFavs().includes(k); o.dataset.r=g==="gold"?"oro":"escudo";
     o.innerHTML=`<i class="pko-tint"></i><button class="pko-x" aria-label="${L("Cerrar","Close")}">✕</button><div class="pko-st"><div class="rxbig open ${g}" style="--fs:${rxFs(k)}px"><span class="tx">${rxHtml(k)}</span></div></div>
       <div class="alv-tx"><b>Chat</b><span><em class="rx-${g}">${g==="gold"?L("Oro","Gold"):L("Plata","Silver")}</em></span><small>${on?L("La tienes a mano en el chat","It's to hand in the chat"):L("★ para tenerla a mano en el chat","★ to have it to hand in the chat")}</small></div>
       <div class="alv-nav"><button class="btn ghost" data-a="p" aria-label="${L("Anterior","Previous")}" ${i?"":"disabled"}>←</button><span>${i+1}/${list.length}</span><button class="btn ghost avf${on?" on":""}" data-a="f" aria-label="${L("Favorita","Favourite")}">★</button><button class="btn ghost" data-a="n" aria-label="${L("Siguiente","Next")}" ${i<list.length-1?"":"disabled"}>→</button></div>`;
+    rxShape(o.querySelector(".rxbig"), k!==seen); seen=k;
     o.querySelector(".pko-x").onclick=close;
     o.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{ const a=b.dataset.a; if(a==="p") i--; else if(a==="n") i++; else if(!rxFavSet(k,!on)) return; else hap(10); draw(); }); };
   draw();
@@ -3728,14 +3729,24 @@ function albReveal(o, ids, isNew, close){
 
 /* la reacción en grande, tras la última carta: globo «escribiendo…» que se descubre al tocar (o solo) */
 const rxFs = k => { const t=rxTxt(k), len=[...t].length; return /[a-zà-ÿ0-9]/i.test(t)?Math.max(30,Math.min(56,Math.round(430/len))):len>1?64:104; };
+/* silueta única del bocadillo (globo + pico) a la medida del texto: fondo y borde detrás, brillo recortado a la misma forma por delante */
+let rxShN=0;
+function rxShape(el, shine){
+  el.querySelectorAll(".rxs-b,.rxs-f").forEach(x=>x.remove());
+  const w=el.offsetWidth, h=el.offsetHeight, r=Math.min(34,h/2), id="rxs"+(++rxShN);
+  const d=`M${r} 0H${w-r}A${r} ${r} 0 0 1 ${w} ${r}V${h-r}A${r} ${r} 0 0 1 ${w-r} ${h}H${r+32}Q${r+18} ${h+14} ${r-6} ${h+18}Q${r+6} ${h+9} ${r+5} ${h}H${r}A${r} ${r} 0 0 1 0 ${h-r}V${r}A${r} ${r} 0 0 1 ${r} 0Z`;
+  const svg=(cls,inner)=>`<svg class="${cls}" width="${w}" height="${h+20}" viewBox="0 0 ${w} ${h+20}" aria-hidden="true">${inner}</svg>`;
+  el.insertAdjacentHTML("afterbegin", svg("rxs-b",`<path d="${d}"/>`));
+  if(shine) el.insertAdjacentHTML("beforeend", svg("rxs-f",`<defs><clipPath id="${id}"><path d="${d}"/></clipPath><linearGradient id="${id}g"><stop offset="0" stop-color="#fffae1" stop-opacity="0"/><stop offset=".5" stop-color="#fffae1" stop-opacity=".55"/><stop offset="1" stop-color="#fffae1" stop-opacity="0"/></linearGradient></defs><g clip-path="url(#${id})"><g class="sw" style="--w:${w+110}px"><path d="M-90 ${h+20}L-50 0H10L-30 ${h+20}Z" fill="url(#${id}g)"/></g></g>`));
+}
 function albRxStage(o, k, done){
   const g=RXG[RX[k].g], st=o.querySelector(".pko-st"), cap=o.querySelector(".pko-cap"), fx=o.querySelector(".pko-fx");
-  const el=document.createElement("div"); el.className="rxbig "+g; el.innerHTML='<span class="dots"><i></i><i></i><i></i></span>'; st.insertBefore(el, fx);
+  const el=document.createElement("div"); el.className="rxbig "+g; el.innerHTML='<span class="dots"><i></i><i></i><i></i></span>'; st.insertBefore(el, fx); rxShape(el);
   o.querySelector(".pko-ct").innerHTML=`<span class="rxd ${g}">+1 ${CHAT_IC}</span>`; o.dataset.r="";
   cap.innerHTML=`<span class="dim">${L("Alguien está escribiendo…","Someone is typing…")}</span>`; hap([6,120,6,120,6]);
   let open=false, end=false, t0=0;
   const show=()=>{ if(open||!o.isConnected) return; open=true; t0=Date.now(); el.style.setProperty("--fs", rxFs(k)+"px");
-    el.classList.add("open"); el.innerHTML=`<span class="tx">${rxHtml(k)}</span>`; o.dataset.r=g==="gold"?"oro":"escudo"; albSparks(fx, g==="gold"?"oro":"escudo"); hap(g==="gold"?[26,44,30,44]:[18,34,18]);
+    el.classList.add("open"); el.innerHTML=`<span class="tx">${rxHtml(k)}</span>`; rxShape(el, true); o.dataset.r=g==="gold"?"oro":"escudo"; albSparks(fx, g==="gold"?"oro":"escudo"); hap(g==="gold"?[26,44,30,44]:[18,34,18]);
     cap.innerHTML=`<b>${L("¡Reacción nueva!","New reaction!")}</b><span class="rx-${g}">${g==="gold"?L("Oro","Gold"):L("Plata","Silver")} · ${L("para el chat online","for the online chat")}</span>`; };
   const auto=setTimeout(show, 1500);
   const tap=e=>{ if(e.target.closest("button,a")) return; if(!open) return show(); if(end||Date.now()-t0<450) return; end=true; clearTimeout(auto); o.removeEventListener("click",tap); el.classList.add("bye"); setTimeout(done, 200); };
