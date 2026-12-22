@@ -276,6 +276,11 @@ const triesList = (tries, why, max, done) => `<ul class="tries">${tries.map(t=>t
 
 /* ---------- portada ---------- */
 const PITCH = '<svg class="pitch" viewBox="0 0 400 260" aria-hidden="true" preserveAspectRatio="xMaxYMid slice"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="10" y="10" width="380" height="240"/><path d="M200 10v240"/><circle cx="200" cy="130" r="44"/><circle cx="200" cy="130" r="2.5" fill="currentColor"/><rect x="10" y="62" width="62" height="136"/><rect x="10" y="98" width="22" height="64"/><rect x="328" y="62" width="62" height="136"/><rect x="368" y="98" width="22" height="64"/><path d="M72 104a32 32 0 0 1 0 52M328 104a32 32 0 0 0 0 52"/></g></svg>';
+/* Rondas de la clasificación final: cuadrados con el icono de cada minijuego, como en el reto diario */
+const roundSq = (h, order) => `<span class="hsq">${(h||[]).map((x,k)=>{ const id=order&&order[k], kit=(typeof OG!=="undefined"&&OG[id]&&OG[id].kit)||id||"",
+  g=GAMES.find(z=>z.id===kit)||GAMES.find(z=>kit&&kit.startsWith(z.id)); return `<i class="${x?"ok":"ko"}">${g&&ICONS[g.ic]?`<svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[g.ic]}</svg>`:""}</i>`; }).join("")}</span>`;
+/* Tras un cambio de pantalla provocado por otro jugador, los toques se ignoran un momento para no pulsar algo sin querer */
+let tapT=0; const tapGuard = (ms=700) => { document.body.classList.add("tapg"); clearTimeout(tapT); tapT=setTimeout(()=>document.body.classList.remove("tapg"), ms); };
 const gIcon = g => `<span class="gi" style="--gc:${g.c};--gci:${g.ci}"><svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[g.ic]}</svg></span>`;
 /* camisetas: cada juego es una equipación vista por la espalda */
 const KITS = {
@@ -2227,7 +2232,7 @@ function partyEnd(){
   app.innerHTML = top("Clasificación", "") + `
     <div class="podium"><p class="t-k">${rk.filter(p=>p.pl===0).length>1?"Empate en cabeza":"Gana"}</p>
       <h2 class="fit"><span class="fit-in">${rk.filter(p=>p.pl===0).map(p=>esc(p.n)).join(" y ")}</span></h2><p class="t-k">${rk[0].s} punto${rk[0].s===1?"":"s"}</p></div>
-    <ol class="rank">${rk.map(p=>`<li><span class="m">${p.pl<3?`<span class="flag">${medal[p.pl]}</span>`:p.pl+1}</span><span class="n">${esc(p.n)}</span><span class="hs">${p.h.map(x=>`<i class="${x?"y":""}"></i>`).join("")}</span><b>${p.s}</b></li>`).join("")}</ol>
+    <ol class="rank">${rk.map(p=>`<li><span class="m">${p.pl<3?`<span class="flag">${medal[p.pl]}</span>`:p.pl+1}</span><span class="n">${esc(p.n)}</span>${roundSq(p.h, PARTY.order)}<b>${p.s}</b></li>`).join("")}</ol>
     <div class="row" style="margin-top:16px"><button class="btn" id="again">Revancha</button><button class="btn ghost" id="out">Salir</button></div>${adSlot("end")}`;
   bindBack();
   on("again",()=>{ PARTY.players.forEach(p=>{p.s=0;p.h=[];}); PARTY.order=mkOrder([...new Set(PARTY.order)], PARTY.order.length); PARTY.r=0; PARTY.active=true; PARTY.playing=false; saveParty(); location.hash="fiesta-turno"; });
@@ -2248,7 +2253,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.25-k";
+const APP_V="05.25-l";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
@@ -2778,6 +2783,7 @@ function onlHandle(m, local){
     case "round": {
       if(!Number.isInteger(m.r)||!OG[m.game]) return;
       if(okPlayers(m.players)) ONL.players=m.players.map(p=>({n:cleanName(p.n),s:p.s,on:!!p.on,ret:!!p.ret,h:p.h||[]}));
+      if(m.r===0||!ONL.hist) ONL.hist=[]; ONL.hist[m.r]=m.game; if(m.r>0) tapGuard();
       const M=OG[m.game]; ONL.gave=[]; onlGaveBadge(); clearInterval(ONL.nxT); ONL.r=m.r; ONL.rounds=m.rounds; ONL.og=m.game; ONL.kind=M.kind; ONL.game=M.route; ONL.retoLv=M.lv; ONL.myDone=false; ONL.prog={}; ONL.mySel=null; ONL.over=false; sheetOff();
       if(ONL.retired){ ONL.playing=false; if(location.hash==="#online-sala") onlineLobby(); break; }
       ONL.playing=true;
@@ -2793,7 +2799,7 @@ function onlHandle(m, local){
     case "qdm": if(m.q&&m.q.r===ONL.r&&Array.isArray(m.q.bids)){ ONL.qdmState=m.q; if(location.hash==="#online-qdm") onlineQdm(); } break;
     case "duel": if(m.d&&Array.isArray(m.d.left)){ ONL.duelState=m.d; if(location.hash==="#online-duelo") onlineDuel(); } break;
     case "end": {
-      if(m.r!==ONL.r) return; ONL.playing=false; ONL.over=true; onlBarOff();
+      if(m.r!==ONL.r) return; ONL.playing=false; ONL.over=true; onlBarOff(); tapGuard();
       if(GAME.reveal && location.hash.slice(1)===ONL.game) GAME.reveal();
       if(okPlayers(m.players)) ONL.players=m.players.map(p=>({n:cleanName(p.n),s:p.s,on:!!p.on,ret:!!p.ret,h:p.h||[]}));
       const w=(Array.isArray(m.win)?m.win:[]).filter(i=>ONL.players[i]), names=w.map(i=>esc(ONL.players[i].n)).join(" y ");
@@ -2850,12 +2856,14 @@ function onlRivals(){
   let box=document.getElementById("rivals"); if(!box){ box=document.createElement("div"); box.id="rivals"; app.appendChild(box); }
   const others=Object.keys(ONL.prog||{}).map(Number).filter(i=>i!==ONL.me&&ONL.players[i]);
   const L=ONL.kind==="reto"?LEVELS_1000[ONL.retoLv]:null;
+  const ae=document.activeElement, keep=ae&&ae.tagName==="INPUT"?{el:ae, s:ae.selectionStart, e:ae.selectionEnd}:null;  // no cerrar el teclado propio cuando juega un rival
   box.innerHTML = `<h3 class="ph">Rivales</h3>` + (others.length? others.map(i=>{ const p=ONL.prog[i], n=esc(ONL.players[i].n);
     if(ONL.kind==="mmr") return `<div class="rv"><div class="rvh"><b>${n}</b><span>Racha ${p.filled}${p.done?" · terminado":""}</span></div><div class="dbar"><i style="width:${p.filled/15*100}%"></i></div></div>`;
     if(ONL.kind==="t5") return `<div class="rv"><div class="rvh"><b>${n}</b><span>${p.filled}/5 · ${p.left} fallos restantes${p.done?" · terminado":""}</span></div><div class="dbar"><i style="width:${p.filled/5*100}%"></i></div></div>`;
     if(ONL.kind==="cvs") return `<div class="rv"><div class="rvh"><b>${n}</b><span>${p.filled}/9 · ${p.left} intentos${p.done?" · terminado":""}</span></div><div class="dbar"><i style="width:${p.filled/9*100}%"></i></div></div>`;
     return `<div class="rv"><div class="rvh"><b>${n}</b><span>${p.total}/${L.t}${p.done?" · terminado":""}</span></div><div class="dbar"><i style="width:${Math.min(100,p.total/L.t*100)}%"></i></div>
       <ol class="rvl">${(p.picks||[]).map(x=>{ const sl=SLOTS.find(z=>z.t===x[1]); return `<li class="${sl?"sl-"+sl.k:""}">${sl?slotSym(sl.k):""}<span class="rc">${esc(x[1])}</span><span>${esc(x[0])}</span><b>${+x[2]}</b></li>`; }).join("")}</ol></div>`; }).join("") : `<p class="wait">Aún no han jugado.</p>`);
+  if(keep&&keep.el.isConnected&&document.activeElement!==keep.el){ try{ keep.el.focus({preventScroll:true}); keep.el.setSelectionRange(keep.s,keep.e); }catch(e){} }
 }
 /* ---- modo de cuadrícula online: cartel arriba y reborde propio ---- */
 const CMODE = {
@@ -3033,7 +3041,7 @@ function onlineEnd(){
   app.innerHTML = top("Clasificación", "") + `
     <div class="podium"><p class="t-k">${rk.filter(p=>p.pl===0).length>1?"Empate en cabeza":"Gana"}</p>
       <h2 class="fit"><span class="fit-in">${rk.filter(p=>p.pl===0).map(p=>esc(p.n)).join(" y ")}</span></h2><p class="t-k">${rk[0].s} punto${rk[0].s===1?"":"s"}</p></div>
-    <ol class="rank">${rk.map(p=>`<li><span class="m">${p.pl<3?`<span class="flag">${medal[p.pl]}</span>`:p.pl+1}</span><span class="n">${esc(p.n)}${p.i===ONL.me?" (tú)":""}</span><span class="hs">${(p.h||[]).map(x=>`<i class="${x?"y":""}"></i>`).join("")}</span><b>${p.s}</b></li>`).join("")}</ol>
+    <ol class="rank">${rk.map(p=>`<li><span class="m">${p.pl<3?`<span class="flag">${medal[p.pl]}</span>`:p.pl+1}</span><span class="n">${esc(p.n)}${p.i===ONL.me?" (tú)":""}</span>${roundSq(p.h, ONL.hist)}<b>${p.s}</b></li>`).join("")}</ol>
     <div class="row" style="margin-top:16px">${ONL.role==="host"?`<button class="btn" id="again">Otra partida</button>`:`<p class="wait">El anfitrión puede empezar otra</p>`}<button class="btn ghost" id="out">Salir</button></div>${adSlot("end")}`;
   document.getElementById("back").onclick=()=>onlLeave();
   on("out",()=>onlLeave());
