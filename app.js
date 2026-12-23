@@ -2255,7 +2255,7 @@ const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.26-r";
+const APP_V="05.26-s";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
@@ -2586,7 +2586,7 @@ function onlDuelFinish(forced){
   d.win=w; onlAward(w); onlBroadcast({t:"duel", d}); onlBroadcast({t:"end", r:d.r, win:w, players:onlPublic(), duel:true});
 }
 /* ---- ¿Quién da más? online: pujas por turnos, «¡Mientes!» y 30 s para demostrarlo ---- */
-const qPub = () => { const q=ONL.qdm; return {r:q.r, seed:q.seed, phase:q.phase, turn:q.turn, bids:q.bids, out:q.out, bidder:q.bidder, caller:q.caller, need:q.need, found:q.found, miss:q.miss, left:q.phase==="prove"?Math.max(0,q.end-Date.now()):0}; };
+const qPub = () => { const q=ONL.qdm; return {r:q.r, seed:q.seed, phase:q.phase, turn:q.turn, bids:q.bids, out:q.out, bidder:q.bidder, caller:q.caller, need:q.need, max:q.max, found:q.found, miss:q.miss, left:q.phase==="prove"?Math.max(0,q.end-Date.now()):0}; };
 const qNext = from => { const q=ONL.qdm, n=ONL.players.length; for(let k=1;k<=n;k++){ const j=(from+k)%n; if(onlActive(j)&&!q.out.includes(j)) return j; } return -1; };
 function qBroadcast(){ onlBroadcast({t:"qdm", q:qPub()}); }
 function qProve(caller){
@@ -2799,7 +2799,7 @@ function onlHandle(m, local){
       break; }
     case "cd": if(m.c&&m.c.r===ONL.r&&Array.isArray(m.c.hands)&&Array.isArray(m.c.cats)){ ONL.cdState=m.c; if(location.hash==="#online-cartas") onlineCartas(); } break;
     case "ch": if(m.c&&m.c.r===ONL.r&&Array.isArray(m.c.used)&&m.c.desc&&CH[m.c.sub]){ ONL.chState=m.c; if(location.hash==="#online-chain") onlineChain(); } break;
-    case "qdm": if(m.q&&m.q.r===ONL.r&&Array.isArray(m.q.bids)){ ONL.qdmState=m.q; if(location.hash==="#online-qdm") onlineQdm(); } break;
+    case "qdm": if(m.q&&m.q.r===ONL.r&&Array.isArray(m.q.bids)){ if(!Number.isInteger(m.q.max)) m.q.max=999; ONL.qdmState=m.q; if(location.hash==="#online-qdm") onlineQdm(); } break;
     case "duel": if(m.d&&Array.isArray(m.d.left)){ ONL.duelState=m.d; if(location.hash==="#online-duelo") onlineDuel(); } break;
     case "end": {
       if(m.r!==ONL.r) return; ONL.playing=false; ONL.over=true; onlBarOff(); tapGuard(); chatClose();
