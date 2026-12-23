@@ -2010,6 +2010,29 @@ body.hasanc #obar{bottom:calc(62px + env(safe-area-inset-bottom));padding-bottom
 body.hasanc #chatb{bottom:calc(86px + env(safe-area-inset-bottom))}
 body.hasanc.chatf{padding-bottom:140px}
 .rvh b .rxs{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:12px;background:var(--ink);color:var(--bg);font:600 13px/1.4 var(--ui);text-transform:none;vertical-align:2px}.rvh b .rxs:empty{display:none}
+/* Minigol */
+.gcard{list-style:none;margin:4px 0 14px;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;grid-column:1/-1}
+.gcard li{background:var(--card);border-radius:12px;padding:8px 6px;text-align:center;display:flex;flex-direction:column;gap:1px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.gcard small{font-size:11.5px;color:var(--mute);font-weight:600}.gcard b{font:400 22px/1.1 var(--hf);color:var(--ink)}
+.gcard li.now{box-shadow:inset 0 0 0 2px var(--cb)}.gcard li.g0 b,.gcard li.g1 b{color:var(--ok)}.gcard li.g2 b{color:var(--near)}.gcard li.g3 b{color:var(--bad)}
+.gcard li.tot{background:var(--cb)}.gcard li.tot small,.gcard li.tot b{color:var(--cf)}
+.gq .gqn{display:block;font:400 clamp(54px,17vw,76px)/1 var(--hf)}
+.ghl{text-align:center;margin:0 0 10px;color:var(--mute);font-weight:600}.ghl b{color:var(--ink)}
+.green{position:relative;height:104px;border-radius:16px;margin:12px 0;overflow:hidden;background:repeating-linear-gradient(90deg,#3c8c3a 0 12.5%,#439640 12.5% 25%)}
+.ghole{position:absolute;left:62%;top:58%;width:22px;height:12px;margin:-6px 0 0 -11px;border-radius:50%;background:#12300f}
+.gflag{position:absolute;left:62%;bottom:42%;height:50px;width:30px;margin-left:-6.5px;fill:none}
+.gball{position:absolute;left:var(--x);top:var(--y);width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--b);color:#111;font:800 9px/16px var(--ui);font-style:normal;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.35);animation:groll 1.15s cubic-bezier(.15,.7,.25,1) var(--dl) backwards}
+.gball.in{top:58%;animation:ghole 1.35s cubic-bezier(.2,.6,.3,1) var(--dl) both}
+@keyframes groll{from{left:-4%}}
+@keyframes ghole{0%{left:-4%;transform:none;opacity:1}78%{left:62%;transform:none;opacity:1}100%{left:62%;transform:scale(.35);opacity:0}}
+.ricon.gp{font:400 20px/1 var(--hf);letter-spacing:0}
+.glist{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:5px}
+.glist li{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:12px;padding:9px 12px;font-size:15px}
+.glist .tn{font:400 17px var(--hf);color:var(--mute);min-width:22px}.glist b{flex:1;font-weight:600;line-height:1.2;min-width:0}
+.glist b small{display:block;font-weight:500;font-size:12.5px;color:var(--mute);margin-top:2px}.glist .gv{font-size:13.5px;color:var(--mute);white-space:nowrap}
+.glist li.hit{background:var(--ok-bg)}.glist li.hit .tn{color:var(--ok)}.glist li.mine{box-shadow:inset 0 0 0 2px var(--ink)}.glist li.gap{background:none;justify-content:center;padding:0;color:var(--mute);line-height:1}
+.gsum .gv{font:400 20px var(--hf);color:var(--ink)}.gdot{width:14px;height:14px;border-radius:50%;background:var(--b);box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);flex:none}
+.wrap[data-game=minigol] #srch{margin-top:12px}
 </style>
 </head>
 <body>

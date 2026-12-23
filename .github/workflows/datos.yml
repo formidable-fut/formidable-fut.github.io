@@ -8,7 +8,7 @@ on:
         default: false
   push:
     branches: [main]
-    paths: ["tools/fetch_wiki.py", "tools/players.tsv", ".github/workflows/datos.yml"]
+    paths: ["tools/fetch_wiki.py", "tools/rankings_fetch.py", "tools/rankings_pages.txt", "tools/players.tsv", ".github/workflows/datos.yml"]
   schedule:
     - cron: "17 15 * * 0"   # domingo por la tarde: descarga de Wikipedia + Wikidata
     - cron: "3 23 * * 0"    # domingo 23:03 UTC (00:03 del lunes en Madrid): aplica a la web, sin cambiar un reto diario empezado
@@ -34,6 +34,9 @@ jobs:
       - name: Fama (visitas en Wikipedia)
         continue-on-error: true   # si falla, el resto de datos se publica igual
         run: python3 tools/fama.py
+      - name: Rankings de Minigol
+        continue-on-error: true   # si falla, la web se queda con los rankings que ya tiene
+        run: python3 tools/rankings_fetch.py
       - name: Publicar en la rama datos
         run: |
           cd out
@@ -59,7 +62,9 @@ jobs:
           mkdir -p /tmp/datos && git --work-tree=/tmp/datos checkout origin/datos -- . && git reset -q
           git checkout -q -- . 
       - name: Aplicar y comprobar
-        run: DATOS=/tmp/datos bash tools/update.sh data.json
+        run: |
+          pip install -q lxml
+          DATOS=/tmp/datos bash tools/update.sh data.json
       - name: Publicar
         run: |
           if git diff --quiet -- data.json; then echo "Sin cambios"; exit 0; fi

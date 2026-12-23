@@ -93,6 +93,7 @@ const I18N_EN = {
 "Ping Pong":"Ping Pong","Por turnos, 30 s":"In turns, 30 s","Un equipo histórico o una lista. Por turnos, di un jugador; si se te acaba el tiempo, fuera.":"A historic team or a list. In turns, name a player; if your time runs out, you're out.",
 "Mina":"Mine","Cuidado dónde pisas":"Watch your step","Un tema con jugadores prohibidos escondidos. Por turnos; si dices una mina, ¡boom!":"A topic with hidden forbidden players. In turns; say a mine and boom!",
 "¿Quién da más?":"Who bids more?","Puja y demuéstralo":"Bid and prove it","Un tema y 30 segundos. ¿Cuántos eres capaz de decir? Apuesta y demuéstralo.":"A topic and 30 seconds. How many can you name? Bid and prove it.",
+"Minigol":"Mini golf","Clava el puesto":"Hit the exact rank","3 hoyos":"3 holes","Un ranking y un puesto: di quién crees que es. Cuantos menos puestos te quedes, mejor. Tres hoyos.":"A ranking and a position: say who you think it is. The closer, the better. Three holes.","3 hoyos por ronda; gana quien menos sume":"3 holes per round; lowest score wins","3 hoyos por ronda, los mismos para todos · gana quien menos sume":"3 holes per round, the same for everyone · lowest score wins","3 hoyos por ronda, los mismos para todos · 100 puntos menos 5 por cada puesto de distancia":"3 holes per round, the same for everyone · 100 points minus 5 per place away","Tres hoyos. En cada uno sale un ranking y un puesto: por turnos, y sin que miren los demás, escribís quién creéis que es. Sumas a cuántos puestos te quedas. Gana quien menos sume.":"Three holes. Each gives you a ranking and a position: in turns, with no peeking, type who you think it is. You add how many places away you are. Lowest score wins.",
 "Goles exactos":"Exact goals","Llega al número justo":"Hit the exact number","Llega al número justo con el menor número de jugadores.":"Hit the exact number with as few players as possible.",
 "Reto 1000":"1000 Challenge","Suma goles: de 1000 a 4000":"Add up goals: 1000 to 4000","Coloca 12 jugadores en sus casillas: liga, Champions, selección… De 1000 a 4000 goles.":"Place 12 players in their slots: league, Champions League, national team… From 1000 to 4000 goals.","Reto de goles":"Goals challenge",
 "Conexión (3 equipos)":"Connection (3 clubs)","Conexión · 2 equipos":"Connection · 2 clubs","Conexión · 3 equipos":"Connection · 3 clubs","3 equipos":"3 clubs",
@@ -197,7 +198,8 @@ const GAMES = [
   {id:"mina", c:"#3b3b3b", s:"Cuidado dónde pisas", ci:"#ffffff", t:"Mina", d:"Un tema con jugadores prohibidos escondidos. Por turnos; si dices una mina, ¡boom!", ic:"mine"},
   {id:"qdm", c:"#6b3fa0", s:"Puja y demuéstralo", ci:"#ffffff", t:"¿Quién da más?", d:"Un tema y 30 segundos. ¿Cuántos eres capaz de decir? Apuesta y demuéstralo.", ic:"bid"},
   {id:"exacto", c:"#1f8f55", s:"Llega al número justo", ci:"#ffffff", t:"Goles exactos", d:"Llega al número justo con el menor número de jugadores.", ic:"target"},
-  {id:"reto-1000", c:"#e08a00", s:"Suma goles: de 1000 a 4000", ci:"#ffffff", t:"Reto 1000", d:"Coloca 12 jugadores en sus casillas: liga, Champions, selección… De 1000 a 4000 goles.", ic:"ball"}
+  {id:"reto-1000", c:"#e08a00", s:"Suma goles: de 1000 a 4000", ci:"#ffffff", t:"Reto 1000", d:"Coloca 12 jugadores en sus casillas: liga, Champions, selección… De 1000 a 4000 goles.", ic:"ball"},
+  {id:"minigol", c:"#567d14", s:"Clava el puesto", ci:"#ffffff", t:"Minigol", d:"Un ranking y un puesto: di quién crees que es. Cuantos menos puestos te quedes, mejor. Tres hoyos.", ic:"golf"}
 ];
 const ICONS = {
   flag:'<circle cx="18" cy="17" r="7"/><path d="M5 41c1.5-8 6.5-12 13-12s11.5 4 13 12"/><path d="M33 8v20"/><path class="a" d="M33 9h10l-3 4 3 4H33z"/>',
@@ -217,6 +219,7 @@ const ICONS = {
   abc:'<path class="a" fill-rule="evenodd" stroke-width="0.8" d="M12.5 41L22.2 7h3.6L35.5 41h-4.1l-2.5-8.8h-9.8l-2.5 8.8zM20.2 28.6h7.6L24 15.2z"/>',
   pp:'<circle cx="16" cy="18" r="9"/><path d="M22 25l8 8"/><circle class="a" cx="36" cy="14" r="4"/>',
   mine:'<path d="M24 7.5L42.5 39.5h-37z"/><path class="a" d="M24 18.5v11" stroke-width="3.4"/><path class="a" d="M24 34.2v.3" stroke-width="4"/>',
+  golf:'<path d="M22 36V7"/><path class="a" d="M22 7.5l16 6-16 6z"/><path d="M14 36.5c0-2.4 3.6-4 8-4s8 1.6 8 4-3.6 4-8 4-8-1.6-8-4z"/><circle cx="38.5" cy="37" r="3.6"/>',
   quote:'<path d="M10 30c0-8 4-13 10-14M26 30c0-8 4-13 10-14"/><path class="a" d="M10 30h8v8h-8zM26 30h8v8h-8z"/>',
   cards:'<mask id="vsc"><rect width="48" height="48" fill="#fff"/><path d="M28 4L19.5 23.5h6L20.5 44 30 22h-6z" fill="#000" stroke="#000" stroke-width="4.5"/></mask><g mask="url(#vsc)"><g transform="rotate(-14 14 26)"><rect x="5.5" y="14" width="17" height="24" rx="3.5"/><path d="M9.5 21l4 10 4-10" stroke-width="2.8"/></g><g transform="rotate(14 34 26)"><rect x="25.5" y="14" width="17" height="24" rx="3.5"/><path d="M37.6 22.9c-.7-1.2-1.9-1.9-3.4-1.9-1.9 0-3.3 1.1-3.3 2.6 0 3.4 7.1 1.9 7.1 5.4 0 1.7-1.5 2.9-3.6 2.9-1.6 0-3-.7-3.8-1.8" stroke-width="2.8"/></g></g><path class="a" stroke-width="1.2" d="M28 4L19.5 23.5h6L20.5 44 30 22h-6z"/>',
   col:'<circle cx="18" cy="24" r="11"/><circle class="a" cx="30" cy="24" r="11"/>',
@@ -321,7 +324,7 @@ function kitSVG(id, cls){
     <text x="100" y="78" text-anchor="middle" class="kname" fill="${k.n}" ${k.name.length>8?`textLength="96" lengthAdjust="spacingAndGlyphs"`:""}>${k.name}</text>
     <text x="100" y="${nsize>60?160:148}" text-anchor="middle" class="knum" font-size="${nsize}" fill="${k.n}">${numStr}</text></svg>`;
 }
-const CARD_KIT = {"pistas-nicho": ["#e0457b", "#fff", "Todos los jugadores"], "cartas": ["#0b6a60", "#fff", "Al mejor de 5"], "mote": ["#7a2479", "#fff", "1 intento"], "mm": ["#155a72", "#fff", "Racha"], "letra": ["#6b5100", "#fff", "Por turnos"], "pingpong": ["#176b40", "#fff", "Por turnos"], "mina": ["#2b2b2b", "#fff", "Por turnos"], "top5": ["#a3284f", "#fff", "3 fallos"], "qdm": ["#5a2f8f", "#fff", "30 s"], "trayectoria": ["#8a5a2b", "#fff", "3 fallos"], "companeros": ["#2f7d6d", "#fff", "3 intentos"], "conexion3": ["#13306b", "#fff", "3 equipos"], "compatriota": ["#c8322b", "#fff", "3 intentos"], "conexion": ["#13306b", "#fff", "3 intentos"], "reto-1000": ["#0e8c80", "#fff", "12 casillas"], "exacto": ["#0d6206", "#fff", "Cifra exacta"], "pistas": ["#e0457b", "#fff", "6 pistas"], "impostor": ["#141414", "#fff", "1 de 6"], "comparador": ["#2e83cf", "#fff", "Atributos"], "oculto": ["#4b2a7b", "#fff", "Letra a letra"], "cuadricula": ["#e8661c", "#fff", "3 fallos"], "colores": ["#7a1630", "#fff", "3 intentos"]};
+const CARD_KIT = {"pistas-nicho": ["#e0457b", "#fff", "Todos los jugadores"], "cartas": ["#0b6a60", "#fff", "Al mejor de 5"], "mote": ["#7a2479", "#fff", "1 intento"], "mm": ["#155a72", "#fff", "Racha"], "letra": ["#6b5100", "#fff", "Por turnos"], "pingpong": ["#176b40", "#fff", "Por turnos"], "mina": ["#2b2b2b", "#fff", "Por turnos"], "top5": ["#a3284f", "#fff", "3 fallos"], "qdm": ["#5a2f8f", "#fff", "30 s"], "trayectoria": ["#8a5a2b", "#fff", "3 fallos"], "companeros": ["#2f7d6d", "#fff", "3 intentos"], "conexion3": ["#13306b", "#fff", "3 equipos"], "compatriota": ["#c8322b", "#fff", "3 intentos"], "conexion": ["#13306b", "#fff", "3 intentos"], "reto-1000": ["#0e8c80", "#fff", "12 casillas"], "exacto": ["#0d6206", "#fff", "Cifra exacta"], "pistas": ["#e0457b", "#fff", "6 pistas"], "impostor": ["#141414", "#fff", "1 de 6"], "comparador": ["#2e83cf", "#fff", "Atributos"], "oculto": ["#4b2a7b", "#fff", "Letra a letra"], "minigol": ["#567d14", "#fff", "3 hoyos"], "cuadricula": ["#e8661c", "#fff", "3 fallos"], "colores": ["#7a1630", "#fff", "3 intentos"]};
 const SUN='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="10" r="3.6"/><path d="M10 1.5v2.2M10 16.3v2.2M1.5 10h2.2M16.3 10h2.2M4 4l1.6 1.6M14.4 14.4 16 16M4 16l1.6-1.6M14.4 5.6 16 4"/></svg>';
 const MOON='<svg viewBox="0 0 20 20" fill="currentColor"><path d="M16.5 12.6A7 7 0 0 1 7.4 3.5a7 7 0 1 0 9.1 9.1z"/></svg>';
 const theme = () => document.documentElement.dataset.theme;
@@ -824,6 +827,116 @@ function top5(){
     if(st.fails>=lim()) return finish(false); prog(); render();
   };
   st=uniq(gen); render();
+}
+/* ---------- Minigol: 3 hoyos; sumas a cuántos puestos te quedas del que se pide ----------
+   Los rankings (D.golf) salen de Wikipedia con tools/rankings_build.py y se refrescan cada semana. */
+const GOLF_H = 3, GOLF_LIM = 12, GOLF_MAX = 14, GOLF_WIN = 14;   /* a más de 12 puestos, +14; ganas con +14 o menos, o con un hoyo en uno */
+const GOLF_W = {"ucl-g":3,"wc-g":3,"esp-g":3,"rma-g":3,"fcb-g":3,"sel-g":3,fich:3,"eng-g":2.5,"ucl-p":2,"ESP-p":2,"ARG-g":1.5,"BRA-g":1.5,"FRA-g":1.5,"wc-n":1.5,"esp-c":1.5,"ucl-c":1.5,"rma-p":1.5,"atm-g":1.2,"fra-g":.4,"ger-c":.3,"ger-g":.6,"tot-g":.5,"nap-g":.5,"rom-g":.5,"bvb-g":.5,"ars-p":.4,"liv-p":.4,"che-p":.5,"psg-p":.5,"sel-p":.6,"euro-n":.6};
+const GOLF_IDS = () => (D.golf||[]);
+let GOLFU = null;
+const golfVal = (T, k) => T.ty==="p" ? (golfIdx.has(k) ? "p:"+golfIdx.get(k) : "x:"+k) : T.ty+":"+k;
+const golfIdx = new Map();
+const golfUni = ty => { if(!GOLFU){ P.forEach((p,i)=>golfIdx.set(p.n,i)); const U=qdmUniverse(); GOLFU={};
+    ["p","n","c"].forEach(t=>{ const a=U[t].slice(), v=new Set(a.map(e=>e.v)), k=new Set(a.filter(e=>e.v[0]==="x").map(e=>e.k[0]));
+      GOLF_IDS().filter(T=>T.ty===t).forEach(T=>T.l.forEach(([key])=>{ const val=golfVal(T,key); if(v.has(val)||(val[0]==="x"&&k.has(norm(key)))) return; v.add(val);
+        a.push({v:val, k:[norm(key)], label:t==="n"&&D.nats[key]?D.nats[key].n:key, side:t==="n"&&D.nats[key]?`<span class="flag">${D.nats[key].f}</span>`:""}); }));
+      GOLFU[t]=a; }); }
+  return GOLFU[ty]; };
+const golfLab = (T, v) => { const e=golfUni(T.ty).find(x=>x.v===v); return e?e.label:v.slice(2); };
+/* prepara un ranking: filas con su puesto (los empatados comparten puesto) */
+const golfRank = T => { golfUni(T.ty); if(T.rk) return T; T.rk=T.l.map(([k,x])=>({v:golfVal(T,k), x})); T.rk.forEach((r,i)=>{ r.r = i&&T.rk[i-1].x===r.x ? T.rk[i-1].r : i+1; }); T.rk.forEach(r=>{ r.n=T.rk.filter(z=>z.r===r.r).length; }); return T; };
+const golfFind = (T, v) => { const nv=v[0]==="x"?norm(v.slice(2)):null; return T.rk.find(r=>r.v===v||(nv&&r.v[0]==="x"&&norm(r.v.slice(2))===nv)); };
+/* a cuántos puestos se queda la respuesta (null: ni aparece en la lista) */
+function golfPts(T, t, v){ const r=v&&golfFind(T,v); if(!r) return {r:null, d:null, p:GOLF_MAX}; const e=r.r+r.n-1, d=t<r.r?r.r-t:t>e?t-e:0; return {r, d, p:d>GOLF_LIM?GOLF_MAX:d}; }
+let GOLF_SEEN = [];
+function golfHoles(fresh){
+  const out=[], fam=new Set();
+  for(let n=0;n<400&&out.length<GOLF_H;n++){
+    const T=golfRank(wpick(GOLF_IDS(), g=>GOLF_W[g.id]||1, Math.random)), f=T.id.split("-")[0]; if(fam.has(f)) continue;
+    const c=[...new Set(T.rk.filter(r=>r.r>1&&r.r<=Math.min(12,T.rk.length-GOLF_LIM)&&r.n<=3).map(r=>r.r))].filter(t=>T.ty!=="p"||T.rk.some(r=>r.r===t&&(r.v[0]==="p"||XNAT[r.v.slice(2)])));
+    if(!c.length) continue; const t=c[Math.floor(Math.random()*c.length)], key=T.id+":"+t;
+    if(fresh&&n<200&&GOLF_SEEN.some(k=>k===key||k.split(":")[0]===T.id&&GOLF_SEEN.indexOf(k)>=GOLF_SEEN.length-9)) continue;
+    fam.add(f); out.push({T, t}); if(fresh){ GOLF_SEEN.push(key); if(GOLF_SEEN.length>60) GOLF_SEEN.shift(); }
+  }
+  return out;
+}
+const golfOrd = (T, n, bef) => LANG==="en" ? `No. ${n}` : `${n}${T.ty==="n"?"ª":bef&&n===3?"er":"º"}`;   /* «3er máximo goleador», pero «es 3º» */
+const golfNum = x => String(x).replace(".", LANG==="en"?".":",");
+const golfUnit = (T, x) => `${golfNum(x)} ${L(T.u, T.ue)}`;
+const golfQ = H => `<div class="board qtop gq"><p class="qk">${L("Di quién es","Who is")}</p><h2 class="qt"><b class="gqn">${golfOrd(H.T,H.t,true)}</b> <span>${esc(L(H.T.t, H.T.e))}</span></h2></div>`;
+const golfCls = p => p===0?"g0":p<=3?"g1":p<=7?"g2":"g3";
+const golfCard = (pts, k) => `<ol class="gcard" aria-label="${L("Tarjeta","Scorecard")}">${Array.from({length:GOLF_H},(_,i)=>`<li class="${i===k?"now ":""}${pts[i]!=null?golfCls(pts[i]):""}"><small>${L("Hoyo","Hole")} ${i+1}</small><b>${pts[i]!=null?"+"+pts[i]:"·"}</b></li>`).join("")}<li class="tot"><small>Total</small><b>+${pts.reduce((a,b)=>a+(b||0),0)}</b></li></ol>`;
+/* el green: cada bola rueda hasta quedarse a la distancia de su respuesta (corta si va por delante, larga si se pasa) */
+const GOLF_COL = ["#ffffff","#ffd23f","#ff8a5c","#8fd3ff","#ffb3d9","#c6b6ff","#b8f08a","#e8e2d2"];
+function golfGreen(H, res){
+  const n=res.length, balls=res.map((q,k)=>{ const far=q.d==null||q.d>GOLF_LIM, long=!q.r||q.r.r>H.t, m=far?1:(q.d||0)/(GOLF_LIM+1);
+    const x = q.p===0 ? 62 : long ? 66+m*28 : 58-m*42;
+    return `<i class="gball${q.p===0?" in":""}" style="--x:${x.toFixed(1)}%;--y:${n>1?Math.round(26+k*(52/(n-1))):58}%;--b:${GOLF_COL[k%8]};--dl:${k*120}ms">${n>1?esc((q.n||"")[0]||""):""}</i>`; }).join("");
+  return `<div class="green"><span class="ghole"></span><svg class="gflag" viewBox="0 0 24 40" aria-hidden="true"><path d="M5 39V2" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M6 3l15 6-15 6z" fill="#e5484d"/></svg>${balls}</div>`;
+}
+/* trozo del ranking alrededor del puesto pedido, más las respuestas dadas */
+function golfList(H, marks){
+  const T=H.T, mk=v=>marks.filter(m=>m.r&&m.r.v===v), rows=T.rk.filter(r=>Math.abs(r.r-H.t)<=4||mk(r.v).length); let prev=0, h="";
+  T.rk.forEach((r,i)=>{ if(!rows.includes(r)) return; if(prev&&i>prev) h+=`<li class="gap">···</li>`; prev=i+1; const m=mk(r.v), hit=r.r===H.t;
+    h+=`<li class="${hit?"hit":""}${m.length?" mine":""}"><span class="tn">${r.r}</span><b>${esc(golfLab(T,r.v))}${m.length?`<small>${m.map(z=>esc(z.n||L("tú","you"))).join(", ")}</small>`:""}</b><span class="gv">${golfUnit(T,r.x)}</span></li>`; });
+  return `<ol class="glist">${h}</ol>${T.id==="wc-n"||T.id==="wc-gn"||T.id==="euro-n"?`<p class="cap">${L("Cada selección suma lo de sus antecesoras (URSS, Checoslovaquia, Yugoslavia…), como en las estadísticas oficiales.","Teams include their predecessors (USSR, Czechoslovakia, Yugoslavia…), as in official records.")}</p>`:""}`;
+}
+const golfTitle = q => q.p===0 ? L("¡Hoyo en uno!","Hole in one!") : q.d===1 ? L("¡La bola besa el hoyo!","Lipped out!") : q.d==null||q.d>GOLF_LIM ? L("Bola fuera del campo","Out of bounds") : L(`A ${q.d} puestos`,`${q.d} places away`);
+const golfSay = (H, q) => { const T=H.T, a=golfLab(T,q.v||""); if(!q.v) return L("Sin respuesta.","No answer.");
+  return q.r ? L(`${a} es ${golfOrd(T,q.r.r)}, con ${golfUnit(T,q.r.x)}.`, `${a} is ${golfOrd(T,q.r.r)}, with ${golfUnit(T,q.r.x)}.`) : L(`${a} no está entre ${T.ty==="n"?"las":"los"} ${T.rk.length} ${T.ty==="n"?"primeras":"primeros"}.`, `${a} isn't in the top ${T.rk.length}.`); };
+const golfRule = () => `<p class="rule">${L(`Cada puesto de distancia suma <b>+1</b>; clavarlo, <b>+0</b>. A más de ${GOLF_LIM} puestos, <b>+${GOLF_MAX}</b>. Como en el golf: cuanto menos, mejor.`,`Each place away adds <b>+1</b>; spot on is <b>+0</b>. More than ${GOLF_LIM} places away, <b>+${GOLF_MAX}</b>. As in golf, lower is better.`)}</p>`;
+const golfSearch = (T, onPick) => makeSearch(document.getElementById("srch"), golfUni(T.ty), onPick, T.ty==="p"?"Escribe un jugador…":T.ty==="n"?"Escribe una selección…":"Escribe un club…");
+function minigol(){
+  if(partyOn()&&PARTY.playing&&PARTY.order[PARTY.r]==="minigol") return golfLocal();
+  const id="minigol", onl=!!(ONL&&ONL.kind==="golf"&&(ONL.playing||!ONL.over)), dly=!onl&&dailyOnFor(id), mix=!onl&&!dly&&typeof mixOn==="function"&&mixOn()&&MIX.playing;
+  let st; const best=()=>store.get("golf:best",null);
+  const gen = () => ({H:golfHoles(!onl&&!dly), k:0, res:[], show:false, done:false});
+  const pts = () => st.res.map(q=>q.p), tot = () => pts().reduce((a,b)=>a+b,0);
+  const prog = done => { if(onl) onlSendProg({filled:st.res.length, tot:tot(), done:!!done}); };
+  const render = () => {
+    const H=st.H[st.k], q=st.res[st.k], end=st.k>=GOLF_H-1, rec=best();
+    const pill = onl?`${L("Ronda","Round")} <em>${ONL.r+1}</em>/${ONL.rounds}` : rec!=null?`${L("Récord","Best")} <em>+${rec}</em>`:"";
+    app.innerHTML = top("Minigol", pill) + golfCard(pts(), st.done?-1:st.k) + (st.done ? `<div id="res"></div>
+      <ol class="glist gsum">${st.H.map((h,i)=>`<li class="${st.res[i].p===0?"hit":""}"><span class="tn">${i+1}</span><b>${golfOrd(h.T,h.t,true)} ${esc(L(h.T.t,h.T.e))}<small>${st.res[i].v?esc(golfLab(h.T,st.res[i].v)):"—"}${st.res[i].p===0?"":` · ${L("era","it was")} ${esc(h.T.rk.filter(r=>r.r===h.t).map(r=>golfLab(h.T,r.v)).join(" / "))}`}</small></b><span class="gv">+${st.res[i].p}</span></li>`).join("")}</ol>
+      ${onl||dly||mix?"":`<div class="row" style="margin-top:16px"><button class="btn" id="next">${L("Otra partida","Play again")}</button></div>`}`
+    : golfQ(H) + (st.show ? golfGreen(H,[q]) + `<div class="res ${q.p<=3?"ok":"bad"}"><span class="ricon gp">+${q.p}</span><div><h3>${golfTitle(q)}</h3><p>${esc(golfSay(H,q))}${q.p?` ${L("Era","It was")} <b>${esc(H.T.rk.filter(r=>r.r===H.t).map(r=>golfLab(H.T,r.v)).join(" / "))}</b>.`:""}</p></div></div>
+        <div class="row"><button class="btn" id="gnx">${end?L("Ver resultado","See result"):L("Siguiente hoyo","Next hole")} ${ARRW}</button></div>${golfList(H,[q])}`
+      : `${st.k===0?golfRule()+(dly?`<p class="rule">${L(`Reto diario: superado con <b>+${GOLF_WIN} o menos</b> en total, o con <b>un hoyo en uno</b>.`,`Daily challenge: cleared with <b>+${GOLF_WIN} or less</b> in total, or with <b>a hole in one</b>.`)}</p>`:""):""}<div id="srch"></div><div class="row" style="margin-top:14px"><button class="btn surr" id="gpass">${L(`No lo sé · +${GOLF_MAX}`,`No idea · +${GOLF_MAX}`)}</button></div>`));
+    bindBack();
+    if(st.done){ const ace=pts().includes(0); document.getElementById("res").innerHTML=resBox(st.win, `+${tot()}`, st.rec?L("¡Nuevo récord personal!","New personal best!"):ace?L("Hoyo en uno: partida ganada.","Hole in one: you win."):st.win?L("Buena vuelta.","Good round."):L(`Para ganar: +${GOLF_WIN} o menos, o un hoyo en uno.`,`To win: +${GOLF_WIN} or less, or a hole in one.`)); }
+    else if(!st.show) golfSearch(H.T, v=>play(v));
+    on("gpass",()=>play(null)); on("gnx",next);
+    on("next",()=>{ st=gen(); render(); });
+    GAME={id, timeout(){ if(st.done) return; if(st.show) next(); else play(null); }, surr(){ if(st.done) return; while(st.res.length<GOLF_H) st.res.push({v:null,...golfPts(st.H[st.res.length].T,st.H[st.res.length].t,null)}); finish(); }};
+  };
+  const play = v => { if(st.show||st.done) return; const H=st.H[st.k]; st.res.push({v, ...golfPts(H.T,H.t,v)}); st.show=true; prog(false); render(); window.scrollTo(0,0); };
+  const next = () => { if(!st.show||st.done) return; if(st.k>=GOLF_H-1) return finish(); st.k++; st.show=false; render(); window.scrollTo(0,0); };
+  const finish = () => { if(st.done) return; st.done=true; st.show=false; const t=tot(); st.win=t<=GOLF_WIN||pts().includes(0);
+    if(!onl&&(best()==null||t<best())){ st.rec=best()!=null; store.set("golf:best", t); }
+    prog(true); bumpStreak(id, st.win); render(); };
+  st=gen(); render();
+}
+/* mismo móvil: en cada hoyo todos escriben su respuesta sin que la vean los demás y luego se tira a la vez */
+function golfLocal(){
+  const pls=PARTY.players, n=pls.length, H3=golfHoles(true), sc=pls.map(()=>[]); let k=0, ans=[], show=false;
+  const sum=i=>sc[i].reduce((a,b)=>a+b,0), ord=()=>pls.map((_,i)=>(i+k)%n);
+  const render=()=>{ const H=H3[k], turn=ord()[ans.length], end=k>=GOLF_H-1;
+    const res=show?ans.map(a=>({...golfPts(H.T,H.t,a.v), v:a.v, i:a.i, n:pls[a.i].n})).sort((a,b)=>a.p-b.p):null;
+    app.innerHTML=top("Minigol", `${L("Ronda","Round")} <em>${PARTY.r+1}</em>/${PARTY.rounds}`) + `<p class="ghl">${L("Hoyo","Hole")} <b>${k+1}</b>/${GOLF_H}</p>` + golfQ(H) + (show ? golfGreen(H,res) + `
+      <ol class="glist gsum">${res.map((q,j)=>`<li class="${q.p===0?"hit":""}"><span class="gdot" style="--b:${GOLF_COL[j%8]}"></span><b>${esc(q.n)}<small>${q.v?esc(golfSay(H,q)):L("Sin respuesta.","No answer.")}</small></b><span class="gv">+${q.p}</span></li>`).join("")}</ol>
+      <div class="row" style="margin-top:14px"><button class="btn" id="gnx">${end?L("Ver resultado","See result"):L("Siguiente hoyo","Next hole")} ${ARRW}</button></div>${golfList(H,res)}`
+      : `<div class="qstart">${L("Responde","Up next:")} <b>${esc(pls[turn].n)}</b></div>${k===0&&!ans.length?golfRule():""}<p class="rule">${L("Que los demás no miren. Las respuestas se destapan todas a la vez.","No peeking, everyone else. All answers are revealed at once.")}</p>
+        <div id="srch"></div><div class="row" style="margin-top:14px"><button class="btn surr" id="gpass">${L(`No lo sé · +${GOLF_MAX}`,`No idea · +${GOLF_MAX}`)}</button></div>`) + `
+      <ol class="mini-rank">${pls.map((p,i)=>`<li class="${!show&&i===turn?"me":""}"><span>${!show&&ans.some(a=>a.i===i)?"✓ ":""}${esc(p.n)}</span><b>+${sum(i)}</b></li>`).join("")}</ol>`;
+    bindBack();
+    const say=v=>{ ans.push({i:turn, v}); if(ans.length>=n){ show=true; ans.forEach(a=>sc[a.i].push(golfPts(H.T,H.t,a.v).p)); } render(); window.scrollTo(0,0); };
+    if(!show) golfSearch(H.T, say); on("gpass",()=>say(null));
+    on("gnx",()=>{ if(!end){ k++; ans=[]; show=false; render(); window.scrollTo(0,0); return; }
+      if(!PARTY.playing) return; const mn=Math.min(...pls.map((_,i)=>sum(i))), w=pls.map((_,i)=>i).filter(i=>sum(i)===mn); PARTY.playing=false; award(w); const last=PARTY.r===PARTY.rounds-1;
+      showSheet("ok", `<span class="sh-ic">✓</span><div class="sh-tx"><b>${L("Punto para","Point for")} ${w.map(i=>esc(pls[i].n)).join(L(" y "," and "))}</b><small>${pls.map((p,i)=>`${esc(p.n)} +${sum(i)}`).join(" · ")}</small></div><button class="btn" id="shgo">${last?"Ver clasificación":"Siguiente ronda"}</button>`);
+      document.getElementById("shgo").onclick=nextRound; armNext(); });
+  };
+  GAME={id:"minigol", timeout(){}}; render();
 }
 /* ---------- juegos por turnos: Ping Pong, Letra y Mina (motor común) ---------- */
 const CH = {pingpong:{t:"Ping Pong", sec:30}, letra:{t:"Letra", sec:20, min:3}, mina:{t:"Mina", sec:30}};
@@ -1709,7 +1822,7 @@ function mkOrder(pool, rounds){
   }
   return order;
 }
-const LRETO = ["reto-1000","reto-2000","reto-3000","reto-4000"], BIDG = ["qdm"], TURNG = ["pingpong","letra","mina","mm","cartas"];
+const LRETO = ["reto-1000","reto-2000","reto-3000","reto-4000"], BIDG = ["qdm"], GOLFG = ["minigol"], TURNG = ["pingpong","letra","mina","mm","cartas"];
 const SHOUT_G = () => SHOUT.map(id=>{ const c=GAMES.find(x=>x.id==="conexion"); return id==="conexion"?{...c,t:"Conexión · 2 equipos"}:id==="conexion3"?{...c,id,t:"Conexión · 3 equipos"}:id==="pistas-nicho"?{...GAMES.find(x=>x.id==="pistas"),id,t:"Por pistas · Experto"}:GAMES.find(x=>x.id===id); }).filter(Boolean);
 const partyGame = id => { if(id==="conexion3") return {...GAMES.find(x=>x.id==="conexion"), id, kit:id, t:"Conexión · 3 equipos"}; if(id==="pistas-nicho") return {...GAMES.find(x=>x.id==="pistas"), id, kit:id, t:"Por pistas · Experto"}; if(LRETO.includes(id)){ const g=GAMES.find(x=>x.id==="reto-1000"); const t=LEVELS_1000[LRETO.indexOf(id)].t; return {...g, id, kit:"reto-1000", t:"Reto "+t, s:"Por turnos · gana quien lo supere con más goles"}; } const g=GAMES.find(x=>x.id===id); return g?{...g, kit:id}:null; };
 const curGame = () => partyGame(PARTY.order[PARTY.r]);
@@ -1802,6 +1915,7 @@ function legalPage(kind){
 /* ---------- Reto diario: 5 minijuegos iguales para todos cada día ---------- */
 const DAILY_POOL = ["conexion","compatriota","mote","trayectoria","companeros","oculto","pistas","impostor","colores","comparador","top5","exacto"];
 const DAILY_POOL2 = DAILY_POOL.concat(["cuadricula","mm","reto-1000"]), DAILY_POOL2_FROM = "2026-12-10";
+const DAILY_POOL3 = DAILY_POOL2.concat(["minigol"]), DAILY_POOL3_FROM = "2026-12-24";
 const DAILY_START = "2026-12-02";   // primer reto diario (los días anteriores no existían)
 const DAILY_KEEP = 3; // aciertos mínimos para mantener la racha
 const madridDate = (d=new Date()) => new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Madrid"}).format(d);
@@ -1809,7 +1923,7 @@ const dayShift = (ds, n) => madridDate(new Date(Date.parse(ds+"T12:00:00Z")+n*86
 const dayNum = ds => Math.round((Date.parse(ds+"T12:00:00Z")-Date.parse(DAILY_START+"T12:00:00Z"))/864e5)+1;
 const strHash = str => { let h=2166136261; for(const ch of str){ h^=ch.charCodeAt(0); h=Math.imul(h,16777619); } return h>>>0; };
 const DAILY_REV = {"2026-12-15":3}; /* si se rehace el reto de un día, sube aquí su número */
-const makeDay = d => { const r=mulberry(strHash("ffut-dia-"+d)), pool=(d>=DAILY_POOL2_FROM?DAILY_POOL2:DAILY_POOL).slice();
+const makeDay = d => { const r=mulberry(strHash("ffut-dia-"+d)), pool=(d>=DAILY_POOL3_FROM?DAILY_POOL3:d>=DAILY_POOL2_FROM?DAILY_POOL2:DAILY_POOL).slice();
   for(let i=pool.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [pool[i],pool[j]]=[pool[j],pool[i]]; }
   return {date:d, order:pool.slice(0,5), r:0, res:[], playing:false, done:false, rev:DAILY_REV[d]||1}; };
 let DAILY = store.get("daily", null), ARC = store.get("daily-arc", null), DTAB = "hoy", DLAST = null;
@@ -2096,6 +2210,8 @@ function partySetup(){
       <div class="gpick">${GAMES.filter(g=>TURNG.includes(g.id)).map(chip).join("")}</div>
       <h3 class="ph">¿Quién da más? <small>pujas por turnos; el siguiente sube o dice «¡Mientes!»</small></h3>
       <div class="gpick">${GAMES.filter(g=>BIDG.includes(g.id)).map(chip).join("")}</div>
+      <h3 class="ph">Minigol <small>3 hoyos por ronda; gana quien menos sume</small></h3>
+      <div class="gpick">${GAMES.filter(g=>GOLFG.includes(g.id)).map(chip).join("")}</div>
       <h3 class="ph">Duelo por turnos <small>todos a la vez, en pantalla dividida</small></h3>
       <div class="gpick">${GAMES.filter(g=>DUEL.includes(g.id)).map(chip).join("")}${LRETO.map(id=>{ const g=partyGame(id); return `<button data-g="${id}" class="${games.has(id)?"on":""}" style="--cb:${CARD_KIT["reto-1000"][0]};--cf:${CARD_KIT["reto-1000"][1]}">${esc(g.t)}</button>`; }).join("")}</div>
       <div class="row" style="margin-top:18px"><button class="btn start" id="go" ${games.size?"":"disabled"}>Empezar partida ${ARRW}</button></div>
@@ -2127,9 +2243,9 @@ function partyTurn(){
   const g=curGame(), [cb,cf]=CARD_KIT[g.kit], isReto=LRETO.includes(g.id), duel=DUEL.includes(g.id)||isReto;
   app.innerHTML = top("Multijugador", `Ronda <em>${PARTY.r+1}</em>/${PARTY.rounds}`) + `
     <div class="turn" style="--cb:${cb};--cf:${cf}">
-      <p class="t-k">Ronda ${PARTY.r+1} · ${TURNG.includes(g.id)?"Por turnos":g.id==="qdm"?"Subasta":duel?"Duelo por turnos":"En voz alta"}</p>
+      <p class="t-k">Ronda ${PARTY.r+1} · ${TURNG.includes(g.id)||g.id==="minigol"?"Por turnos":g.id==="qdm"?"Subasta":duel?"Duelo por turnos":"En voz alta"}</p>
       <div class="t-g big"><svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[g.ic]}</svg><div><b>${esc(g.t)}</b><small>${esc(g.s)}</small></div></div>
-      <p class="t-r">${g.id==="cartas"?"A cada uno le tocan 5 futbolistas. En cada tema, por turnos y sin que miren los demás, elegís qué carta jugáis; luego se destapan. Gana el tema quien tenga más. Cada carta solo se usa una vez.":g.id==="mm"?"Por turnos, cada uno dice si el segundo jugador tiene más o menos. Si fallas, quedas eliminado. Gana el último en pie.":g.id==="mina"?"Por turnos, decid jugadores del tema. Hay minas escondidas: quien pise una queda eliminado y cambia el tema. 30 s por turno. Gana el último en pie.":TURNG.includes(g.id)?"Por turnos, cada uno escribe un jugador del tema en su tiempo (fallar no penaliza). Si se te acaba el tiempo, quedas eliminado. Gana el último en pie.":g.id==="qdm"?"Sale un tema. Por turnos, cada uno dice cuántos sabría decir en 30 segundos, siempre más que el anterior. A quien le toca puede, en vez de pujar, decirle «¡Mientes!» al anterior: ese tendrá que demostrarlo.":isReto?"Cada uno tiene sus propios jugadores y casillas. Por turnos, colocad un jugador cada vez. Gana quien supere el objetivo; si lo superan varios, el que más goles sume.":duel?"Mismo número para todos. Por turnos, cada uno dice un jugador y se restan sus goles. Gana quien clave el 0 con menos jugadores.":"Mirad todos la pantalla. Quien lo sepa, que lo diga y lo escriba. Si es correcto, elegís quién se lleva el punto."}</p>
+      <p class="t-r">${g.id==="minigol"?"Tres hoyos. En cada uno sale un ranking y un puesto: por turnos, y sin que miren los demás, escribís quién creéis que es. Sumas a cuántos puestos te quedas. Gana quien menos sume.":g.id==="cartas"?"A cada uno le tocan 5 futbolistas. En cada tema, por turnos y sin que miren los demás, elegís qué carta jugáis; luego se destapan. Gana el tema quien tenga más. Cada carta solo se usa una vez.":g.id==="mm"?"Por turnos, cada uno dice si el segundo jugador tiene más o menos. Si fallas, quedas eliminado. Gana el último en pie.":g.id==="mina"?"Por turnos, decid jugadores del tema. Hay minas escondidas: quien pise una queda eliminado y cambia el tema. 30 s por turno. Gana el último en pie.":TURNG.includes(g.id)?"Por turnos, cada uno escribe un jugador del tema en su tiempo (fallar no penaliza). Si se te acaba el tiempo, quedas eliminado. Gana el último en pie.":g.id==="qdm"?"Sale un tema. Por turnos, cada uno dice cuántos sabría decir en 30 segundos, siempre más que el anterior. A quien le toca puede, en vez de pujar, decirle «¡Mientes!» al anterior: ese tendrá que demostrarlo.":isReto?"Cada uno tiene sus propios jugadores y casillas. Por turnos, colocad un jugador cada vez. Gana quien supere el objetivo; si lo superan varios, el que más goles sume.":duel?"Mismo número para todos. Por turnos, cada uno dice un jugador y se restan sus goles. Gana quien clave el 0 con menos jugadores.":"Mirad todos la pantalla. Quien lo sepa, que lo diga y lo escriba. Si es correcto, elegís quién se lleva el punto."}</p>
       <button class="btn t-go" id="go">¡Vamos!</button>
     </div>
     <ol class="mini-rank">${PARTY.players.map(p=>`<li><span>${esc(p.n)}</span><b>${p.s}</b></li>`).join("")}</ol>
@@ -2251,11 +2367,11 @@ const mkSeed = () => { const a=new Uint32Array(1); crypto.getRandomValues(a); re
 const mulberry = a => () => { a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
 const cleanAns = a => String(a||"").replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g,"").trim().slice(0,48);
 const cleanName = n => String(n||"").replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩]/g,"").trim().slice(0,14);
-const DATA_SIG = () => P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
+const DATA_SIG = () => (D.golf||[]).length+"-"+P.length+"-"+CK.length+"-"+P.reduce((s,p)=>s+(p.g||0),0);
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.26-s";
+const APP_V="05.26-t";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
@@ -2303,6 +2419,7 @@ const OG = (()=>{ const m={};
   SHOUT.forEach(id=>m[id]={route:id, kind:ATT.includes(id)?"att":"race", t:id==="conexion3"?"Conexión (3 equipos)":id==="pistas-nicho"?"Por pistas (Experto)":(GAMES.find(g=>g.id===id)||{}).t, kit:id});
   m.exacto={route:"online-duelo", kind:"duel", t:"Goles exactos", kit:"exacto"};
   m.qdm={route:"online-qdm", kind:"bid", t:"¿Quién da más?", kit:"qdm"};
+  m.minigol={route:"minigol", kind:"golf", t:"Minigol", kit:"minigol"};
   m.top5={route:"top5", kind:"t5", t:"Top 5", kit:"top5"};
   ["pingpong","letra","mina"].forEach(id=>m[id]={route:"online-chain", kind:"chain", sub:id, t:CH[id].t, kit:id});
   m.mm={route:"mm", kind:"mmr", t:"Mayor o menor", kit:"mm"};
@@ -2458,6 +2575,8 @@ function onlProgEvent(i, r, d){
     R.prog[i]={total:Math.max(0,Math.min(99999,+d.total||0)), picks, done:!!d.done};
   } else if(R.kind==="mmr"){
     R.prog[i]={filled:Math.max(0,Math.min(15,+d.filled||0)), left:0, done:!!d.done};
+  } else if(R.kind==="golf"){
+    const f=Math.max(0,Math.min(GOLF_H,Math.floor(+d.filled||0))); R.prog[i]={filled:f, tot:Math.max(0,Math.min(GOLF_H*GOLF_MAX,Math.floor(+d.tot||0))), left:0, done:!!d.done&&f>=GOLF_H};
   } else if(R.kind==="t5"){
     R.prog[i]={filled:Math.max(0,Math.min(5,+d.filled||0)), left:Math.max(0,Math.min(3,+d.left||0)), done:!!d.done};
     if(R.prog[i].filled===5 && !onlPuntos()){ R.over=true; onlAward([i]); onlBroadcast({t:"prog", r, p:R.prog}); return onlBroadcast({t:"end", r, win:[i], note:`${ONL.players[i].n} ha completado el Top 5`, players:onlPublic()}); }
@@ -2475,7 +2594,7 @@ function onlCheckRaceEnd(){
   if(R.kind==="bid") return onlQdmCheck();
   if(R.kind==="chain") return onlChCheck();
   if(R.kind==="cards") return onlCdCheck();
-  if(R.kind==="reto"||R.kind==="cvs"||R.kind==="t5"||R.kind==="mmr"){
+  if(R.kind==="reto"||R.kind==="cvs"||R.kind==="t5"||R.kind==="mmr"||R.kind==="golf"){
     const done=ONL.players.every((p,i)=>!onlActive(i)||R.out.has(i)||(R.prog[i]&&R.prog[i].done)); if(!done) return;
     if(onlPuntos()) return onlProgPts();
     R.over=true; let w=[], note="";
@@ -2483,6 +2602,7 @@ function onlCheckRaceEnd(){
     if(R.kind==="reto"){ const L=LEVELS_1000[OG[R.game].lv]; const ok=ids.filter(i=>R.prog[i].done&&R.prog[i].total>=L.t);
       if(ok.length){ const mx=Math.max(...ok.map(i=>R.prog[i].total)); w=ok.filter(i=>R.prog[i].total===mx); }
       note=ids.map(i=>`${ONL.players[i].n} ${R.prog[i].total}`).join(" · ")+` (objetivo ${L.t})`; }
+    else if(R.kind==="golf"){ const ok=ids.filter(i=>R.prog[i].done); if(ok.length){ const mn=Math.min(...ok.map(i=>R.prog[i].tot)); w=ok.filter(i=>R.prog[i].tot===mn); note=ok.sort((a,b)=>R.prog[a].tot-R.prog[b].tot).map(i=>`${ONL.players[i].n} +${R.prog[i].tot}`).join(" · "); } }
     else { const mx=ids.length?Math.max(...ids.map(i=>R.prog[i].filled)):0; if(mx>0) w=ids.filter(i=>R.prog[i].filled===mx);
       note=ids.map(i=>`${ONL.players[i].n} ${R.prog[i].filled}${R.kind==="mmr"?"":"/"+(R.kind==="t5"?5:9)}`).join(" · ")+(R.kind==="mmr"?" (racha)":""); }
     onlAward(w); return onlBroadcast({t:"end", r:R.r, win:w, note, players:onlPublic()});
@@ -2545,6 +2665,7 @@ function onlProgPts(){
     ids.filter(ok).forEach(i=>{ pts[i]=100+rankBon(i,ok)+10*Math.max(0,SLOTS.length-(R.prog[i].picks||[]).length); }); }
   else if(R.kind==="cvs"||R.kind==="t5"){ const N=R.kind==="cvs"?9:5, full=j=>R.prog[j]&&R.prog[j].filled===N;
     ids.forEach(i=>{ const f=R.prog[i].filled; if(f>0) pts[i]=Math.round(f/N*100)+(f===N?rankBon(i,full):0); }); }
+  else if(R.kind==="golf") ids.forEach(i=>{ const x=100-5*(R.prog[i].tot+GOLF_MAX*(GOLF_H-R.prog[i].filled)); if(x>0) pts[i]=x; });
   else ids.forEach(i=>{ if(R.prog[i].filled>0) pts[i]=10*R.prog[i].filled; });
   const w=Object.keys(pts).map(Number).sort((a,b)=>pts[b]-pts[a]);
   onlAward(w, pts); onlBroadcast({t:"end", r:R.r, win:w, pts, note:w.map(i=>`${ONL.players[i].n} +${pts[i]}`).join(" · "), players:onlPublic()});
@@ -2840,7 +2961,7 @@ const onlineResult = (id, win) => {
   if(id && id.startsWith("reto-")) id="reto-1000";
   if(!ONL || !ONL.playing || id!==ONL.game) return false;
   ONL.playing=false; onlBarOff();
-  if(ONL.kind==="reto"||ONL.kind==="cvs"||ONL.kind==="t5"||ONL.kind==="mmr"){
+  if(ONL.kind==="reto"||ONL.kind==="cvs"||ONL.kind==="t5"||ONL.kind==="mmr"||ONL.kind==="golf"){
     if(!ONL.myDone){ if(ONL.role==="host") onlRaceEvent(0,"out",ONL.r); else onlSend(ONL.conn,{t:"out", r:ONL.r}); }
     setTimeout(()=>{ if(ONL&&!ONL.over) showSheet("ok", `<span class="sh-ic">⏳</span><div class="sh-tx"><b>¡Hecho!</b><small>Esperando a que terminen los demás…</small></div>`); }, 600);
     return true;
@@ -2857,12 +2978,13 @@ function onlSendProg(d){ if(!ONL||ONL.r<0) return; if(d.done) ONL.myDone=true; i
 const onlRetoProg = st => { if(!ONL||ONL.kind!=="reto") return; onlSendProg({total:st.total, done:st.k>=SLOTS.length||(onlPuntos()&&st.total>=st.L.t), picks:st.fill.map((f,j)=>f?[P[f.i].n, SLOTS[j].t, f.v]:null).filter(Boolean)}); };
 const onlCuadProg = st => { if(!ONL||ONL.kind!=="cvs"||location.hash!=="#cuadricula") return; onlSendProg({filled:st.cell.filter(x=>x!=null).length, left:st.left, done:!!st.done}); };
 function onlRivals(){
-  if(!ONL||(ONL.kind!=="reto"&&ONL.kind!=="cvs"&&ONL.kind!=="t5"&&ONL.kind!=="mmr")||location.hash.slice(1)!==ONL.game) return;
+  if(!ONL||(ONL.kind!=="reto"&&ONL.kind!=="cvs"&&ONL.kind!=="t5"&&ONL.kind!=="mmr"&&ONL.kind!=="golf")||location.hash.slice(1)!==ONL.game) return;
   let box=document.getElementById("rivals"); if(!box){ box=document.createElement("div"); box.id="rivals"; app.appendChild(box); }
   const others=Object.keys(ONL.prog||{}).map(Number).filter(i=>i!==ONL.me&&ONL.players[i]);
   const L=ONL.kind==="reto"?LEVELS_1000[ONL.retoLv]:null;
   const ae=document.activeElement, keep=ae&&ae.tagName==="INPUT"?{el:ae, s:ae.selectionStart, e:ae.selectionEnd}:null;  // no cerrar el teclado propio cuando juega un rival
   box.innerHTML = `<h3 class="ph">Rivales</h3>` + (others.length? others.map(i=>{ const p=ONL.prog[i], n=esc(ONL.players[i].n)+`<i class="rxs" data-rx="${i}" data-noi18n></i>`;
+    if(ONL.kind==="golf") return `<div class="rv"><div class="rvh"><b>${n}</b><span>${LANG==="en"?(p.done?"Finished":`Hole ${Math.min(GOLF_H,p.filled+1)}`):(p.done?"Terminado":`Hoyo ${Math.min(GOLF_H,p.filled+1)}`)} · +${+p.tot||0}</span></div><div class="dbar"><i style="width:${p.filled/GOLF_H*100}%"></i></div></div>`;
     if(ONL.kind==="mmr") return `<div class="rv"><div class="rvh"><b>${n}</b><span>Racha ${p.filled}${p.done?" · terminado":""}</span></div><div class="dbar"><i style="width:${p.filled/15*100}%"></i></div></div>`;
     if(ONL.kind==="t5") return `<div class="rv"><div class="rvh"><b>${n}</b><span>${p.filled}/5 · ${p.left} fallos restantes${p.done?" · terminado":""}</span></div><div class="dbar"><i style="width:${p.filled/5*100}%"></i></div></div>`;
     if(ONL.kind==="cvs") return `<div class="rv"><div class="rvh"><b>${n}</b><span>${p.filled}/9 · ${p.left} intentos${p.done?" · terminado":""}</span></div><div class="dbar"><i style="width:${p.filled/9*100}%"></i></div></div>`;
@@ -2940,6 +3062,7 @@ function onlGiveUp(){
   if(location.hash==="#online-duelo"){ const d=ONL.duelState; if(!d||d.over) return; if(ONL.role==="host") onlDuelSurrender(0, d.r); else onlSend(ONL.conn,{t:"surr", r:d.r}); onlBarOff(); return; }
   if(!ONL.playing) return;
   if(location.hash==="#online-coop"){ ONL.playing=false; onlBarOff(); if(ONL.role==="host") onlRaceEvent(0,"out",ONL.r); else onlSend(ONL.conn,{t:"out", r:ONL.r}); showSheet("bad", `<span class="sh-ic">✕</span><div class="sh-tx"><b>Te has rendido</b><small>Esperando a los demás…</small></div>`); return; }
+  if(GAME.surr) return GAME.surr();
   const g=document.getElementById("give"); if(g) g.click(); else bumpStreak(ONL.game,false);
 }
 function onlQuit(){
@@ -3143,7 +3266,7 @@ function softRender(html, key){
   [...t.childNodes].forEach(n=>{ if(n===nw) after=true; else if(after) app.appendChild(n); else app.insertBefore(n, old); });
   if(scrollY!==y) scrollTo(0,y); return old.querySelector("#q");
 }
-function onlOnRender(){ const h=location.hash.slice(1); if(ONL && ONL.kind==="cvs" && h==="cuadricula" && ONL.r>=0){ const xg=app.querySelector(".xg"); if(xg&&!app.querySelector(".modeb")){ xg.classList.add("m-vs"); const t=app.querySelector(".top"); if(t) t.insertAdjacentHTML("afterend", cmodeBanner("cvs")); } } if(ONL && ["duel","coop","coopvs","bid","chain","cards"].includes(ONL.kind)) return; if(ONL && ONL.playing && h===ONL.game){ const tm=ONL.kind!=="reto"; onlBarOn(tm); if(tm) onlTimerReset(); else clearInterval(OT.iv); } if(ONL && h===ONL.game && (ONL.kind==="reto"||ONL.kind==="cvs"||ONL.kind==="t5"||ONL.kind==="mmr")) setTimeout(onlRivals,0); }
+function onlOnRender(){ const h=location.hash.slice(1); if(ONL && ONL.kind==="cvs" && h==="cuadricula" && ONL.r>=0){ const xg=app.querySelector(".xg"); if(xg&&!app.querySelector(".modeb")){ xg.classList.add("m-vs"); const t=app.querySelector(".top"); if(t) t.insertAdjacentHTML("afterend", cmodeBanner("cvs")); } } if(ONL && ["duel","coop","coopvs","bid","chain","cards"].includes(ONL.kind)) return; if(ONL && ONL.playing && h===ONL.game){ const tm=ONL.kind!=="reto"; onlBarOn(tm); if(tm) onlTimerReset(); else clearInterval(OT.iv); } if(ONL && h===ONL.game && (ONL.kind==="reto"||ONL.kind==="cvs"||ONL.kind==="t5"||ONL.kind==="mmr"||ONL.kind==="golf")) setTimeout(onlRivals,0); }
 /* ---- pantallas ---- */
 function onlineHome(){
   sheetOff();
@@ -3184,6 +3307,7 @@ function onlineLobby(){
     <h3 class="ph">A ver quién es más rápido <small>${cfg.score==="puntos"?"todos pueden acertar · 100 + hasta 100 por rapidez · tras el primer acierto quedan 20 s":"punto para el primero que acierte"}</small></h3>${host?`<div class="seg sm">${[["rapido","El más rápido"],["puntos","Por puntos"]].map(([k,t])=>`<button data-sm="${k}" class="${(cfg.score||"rapido")===k?"on":""}">${t}</button>`).join("")}</div>`:""}<div class="gpick">${SHOUT_G().map(chip).join("")}</div>
     <h3 class="ph">Por turnos <small>uno a uno · si se te acaba el tiempo o pisas una mina, fuera · Mayor o menor: gana la mejor racha</small></h3><div class="gpick">${GAMES.filter(g=>TURNG.includes(g.id)).map(chip).join("")}</div>
     <h3 class="ph">¿Quién da más? <small>pujas por turnos · el siguiente sube o dice «¡Mientes!» · 30 s para escribirlos</small></h3><div class="gpick">${GAMES.filter(g=>BIDG.includes(g.id)).map(chip).join("")}</div>
+    <h3 class="ph">Minigol <small>${cfg.score==="puntos"?"3 hoyos por ronda, los mismos para todos · 100 puntos menos 5 por cada puesto de distancia":"3 hoyos por ronda, los mismos para todos · gana quien menos sume"}</small></h3><div class="gpick">${GAMES.filter(g=>GOLFG.includes(g.id)).map(chip).join("")}</div>
     <h3 class="ph">Duelo <small>todos a la vez · gana quien clave el 0 en menos intentos</small></h3><div class="gpick">${GAMES.filter(g=>DUEL.includes(g.id)).map(chip).join("")}</div>
     <h3 class="ph">Reto de goles <small>${cfg.score==="puntos"?"completarlo da 100 · extra por acabar antes y con menos jugadores · los fallos no cuentan":"jugadores al azar para cada uno · gana quien lo supere con más goles"}</small></h3><div class="gpick">${RETO_OG.map(ochip).join("")}</div>
     <h3 class="ph">Cuadrícula <small>${cfg.score==="puntos"?"puntos por casilla rellenada · extra por completarla antes":"VS: cada uno la suya · Coop: juntos · Coop VS: juntos, puntúa quien más rellene"}</small></h3><div class="gpick">${CUAD_OG.filter(id=>cfg.score!=="puntos"||id==="cuad-vs").map(ochip).join("")}</div>
@@ -3983,7 +4107,7 @@ function albHome(){
     <span class="alslots" aria-hidden="true">${Array.from({length:8},(_,k)=>(k<Math.max(own?1:0,Math.round(own/tot*8))?`<i class="on"><i class="fball"></i></i>`:`<i></i>`)).join("")}</span></a>`;
 }
 
-const ROUTES = {"pistas-nicho":()=>pistas(true), cartas, "online-cartas":onlineCartas, mote, "online-chain":onlineChain, pingpong:()=>chainGame("pingpong"), letra:()=>chainGame("letra"), mina:()=>chainGame("mina"), mm, "online-qdm":onlineQdm, qdm, top5, "online-coop":onlineCoop, online:onlineHome, "online-sala":onlineLobby, "online-duelo":onlineDuel, "online-fin":onlineEnd, fiesta:partySetup, mezcla:mixSetup, diario:dailyPage, album:()=>albumPage(), legal:()=>legalPage("legal"), privacidad:()=>legalPage("privacidad"), cookies:()=>legalPage("cookies"), "mezcla-fin":mixEnd, "fiesta-turno":partyTurn, "fiesta-duelo":partyDuel, "fiesta-reto":partyReto, "fiesta-fin":partyEnd, compatriota:()=>pairGame("compatriota"), conexion:()=>pairGame("conexion"), conexion3:()=>pairGame("conexion3"), trayectoria, companeros, "reto-1000":reto, exacto, pistas, impostor, comparador, oculto, cuadricula, colores};
+const ROUTES = {"pistas-nicho":()=>pistas(true), cartas, "online-cartas":onlineCartas, mote, "online-chain":onlineChain, pingpong:()=>chainGame("pingpong"), letra:()=>chainGame("letra"), mina:()=>chainGame("mina"), mm, "online-qdm":onlineQdm, qdm, minigol, top5, "online-coop":onlineCoop, online:onlineHome, "online-sala":onlineLobby, "online-duelo":onlineDuel, "online-fin":onlineEnd, fiesta:partySetup, mezcla:mixSetup, diario:dailyPage, album:()=>albumPage(), legal:()=>legalPage("legal"), privacidad:()=>legalPage("privacidad"), cookies:()=>legalPage("cookies"), "mezcla-fin":mixEnd, "fiesta-turno":partyTurn, "fiesta-duelo":partyDuel, "fiesta-reto":partyReto, "fiesta-fin":partyEnd, compatriota:()=>pairGame("compatriota"), conexion:()=>pairGame("conexion"), conexion3:()=>pairGame("conexion3"), trayectoria, companeros, "reto-1000":reto, exacto, pistas, impostor, comparador, oculto, cuadricula, colores};
 const route = () => { const h=location.hash.slice(1); GAME={}; if(typeof adVignette==="function") adVignette(); if(typeof albOnVisit==="function") try{ albOnVisit(h); }catch(e){}
   if(typeof curSess==="function"){ const S=curSess(); if(S&&S.playing&&!S.done&&h!==S.order[S.r]){ S.playing=false; saveDaily(); } }
   if(typeof mixOn==="function"&&mixOn()&&MIX.playing&&h!==mixHash(mixCur())){ MIX.playing=false; saveMix(); }

@@ -11,5 +11,6 @@ python3 "$HERE/fixmap.py" > "$WORK/fixmap.log"                 # clubes mal asig
 python3 "$HERE/extra.py" > "$WORK/extra.log"                  # cesiones y etapas cortas que valen como respuesta
 python3 "$HERE/loans.py"                             # un solo club actual
 python3 "$HERE/fama_apply.py" "$WORK/data.json"          # fama por visitas en Wikipedia (es/en)
+if [ -f "$DATOS/rk/index.json" ]; then python3 "$HERE/rankings_build.py" "$DATOS/rk" "$DATOS/map.json" "$WORK/data.json" || echo "Minigol: se quedan los rankings anteriores"; fi
 python3 "$HERE/check.py" "$WORK/old.json" "$WORK/data.json"
 cp "$WORK/data.json" "$PUB"
