@@ -1,0 +1,24 @@
+name: Rankings de Minigol (Wikipedia)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["tools/rankings_fetch.py", "tools/rankings_pages.txt", ".github/workflows/rankings.yml"]
+permissions:
+  contents: write
+concurrency: { group: rankings, cancel-in-progress: true }
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python3 tools/rankings_fetch.py
+      - name: Publicar en la rama rankings
+        run: |
+          cd out
+          git init -q -b rankings && git config user.name "datos-bot" && git config user.email "datos-bot@users.noreply.github.com"
+          git add -A && git commit -qm "Rankings $(date -u +%F)"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" rankings
