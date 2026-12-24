@@ -763,7 +763,7 @@ async function finImage(){
   const W=1080, H=1350, cv=document.createElement("canvas"); cv.width=W; cv.height=H; const x=cv.getContext("2d");
   await oroFondo(x,W,H);
   x.strokeStyle="rgba(74,48,6,.28)"; x.lineWidth=3; x.beginPath(); if(x.roundRect) x.roundRect(26,26,W-52,H-52,40); else x.rect(26,26,W-52,H-52); x.stroke();
-  let ball=null; try{ ball=await svgImg(BALL_SVG); }catch(e){}
+  let ball=null; try{ ball=await svgImg(BALL_OSC); }catch(e){}
   x.textAlign="left"; x.fillStyle="#2a1a03"; x.font='400 64px "Anton"'; const lw=x.measureText("FORMIDABLE").width, x0=(W-lw-22)/2; x.fillText("FORMIDABLE",x0,142); if(ball) x.drawImage(ball,x0+lw+6,126,16,16);
   const R=350, sp=finSpots(ALB.ids.length,R), ids=ALB.ids; x.save(); x.translate(W/2,585);
   x.beginPath(); x.arc(0,0,R+16,0,7); x.fillStyle="#2a1a03"; x.fill();

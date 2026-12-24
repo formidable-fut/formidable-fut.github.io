@@ -1995,6 +1995,7 @@ const dyPhrase = S => { if(S.ph!=null) return S.ph; const ok=S.res.filter(Boolea
   return set[k].replace("{g}", g); };
 const svgImg = (svg) => new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=rej; im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg); });
 const BALL_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><clipPath id="b"><circle cx="50" cy="50" r="50"/></clipPath><circle cx="50" cy="50" r="50" fill="#e2a704"/><g clip-path="url(#b)"><g transform="translate(50 50) scale(1.16) translate(-50 -50)" stroke="#db9d00" stroke-width="4.5" stroke-linejoin="round"><polygon points="34.00,44.80 40.11,63.61 59.89,63.61 66.00,44.80 50.00,33.18" fill="#db9d00"/><polygon points="30.23,77.22 14.23,72.02 14.23,82.41 30.23,94.04 40.11,90.82" fill="#db9d00"/><polygon points="18.01,22.78 8.12,26.00 2.01,44.80 8.12,53.21 18.01,39.60" fill="#db9d00"/><polygon points="85.77,72.02 69.77,77.22 59.89,90.82 69.77,94.04 85.77,82.41" fill="#db9d00"/><polygon points="50.00,16.36 66.00,11.16 59.89,2.75 40.11,2.75 34.00,11.16" fill="#db9d00"/><polygon points="91.88,26.00 81.99,22.78 81.99,39.60 91.88,53.21 97.99,44.80" fill="#db9d00"/><path d="M50 16.36V33.18M66 44.8L82 39.6M59.9 63.6L69.8 77.2M40.1 63.6L30.2 77.2M34 44.8L18 39.6M82 22.8V39.6M85.8 72L91.9 53.2M59.9 90.8H40.1M14.2 72L8.1 53.2M18 22.8L34 11.2M66 11.2L82 22.8" fill="none"/></g></g></svg>';
+const BALL_OSC = BALL_SVG.replace(/#e2a704/g,"#5a3d0c").replace(/#db9d00/g,"#2a1a03");   /* punto del logo sobre oro */
 /* fondo de las imágenes en modo Oro: la misma chapa de oro que la web (si no carga, un degradado) */
 async function oroFondo(x, W, H){ const g0=x.createRadialGradient(W/2,-H*.1,0,W/2,-H*.1,H*3); g0.addColorStop(0,"#fdf0c2"); g0.addColorStop(.3,"#f0cf73"); g0.addColorStop(.62,"#dcae4a"); g0.addColorStop(1,"#b98a2e"); x.fillStyle=g0; x.fillRect(0,0,W,H);
   try{ const im=new Image(); await new Promise((ok,ko)=>{ im.onload=ok; im.onerror=ko; im.src="oro.webp"; }); const s=Math.max(W/im.width,H/im.height), w=W/s, h=H/s; x.drawImage(im,(im.width-w)/2,0,w,h,0,0,W,H); }catch(e){} }
@@ -2013,7 +2014,7 @@ async function dailyImage(S, stOv, stTop=true, lostOv, oroOv){
   /* logo: FORMIDABLE con el balón como punto, y «fut» pequeño */
   x.textAlign="left"; x.font=`400 ${26*k}px "Anton"`; x.fillStyle=T.tx;
   const lw=x.measureText("FORMIDABLE").width, by=54*k; x.fillText("FORMIDABLE",P,by);
-  const bs=Math.round(26*k*.24); try{ const ball=await svgImg(BALL_SVG); x.drawImage(ball,P+lw+2*k,by-bs,bs,bs); }catch(e){ x.fillStyle=gold; x.beginPath(); x.arc(P+lw+2*k+bs/2,by-bs/2,bs/2,0,7); x.fill(); }
+  const bs=Math.round(26*k*.24); try{ const ball=await svgImg(oro?BALL_OSC:BALL_SVG); x.drawImage(ball,P+lw+2*k,by-bs,bs,bs); }catch(e){ x.fillStyle=oro?"#2a1a03":gold; x.beginPath(); x.arc(P+lw+2*k+bs/2,by-bs/2,bs/2,0,7); x.fill(); }
   x.fillStyle=T.fut; x.font=`400 ${14*k}px "Anton"`; x.fillText("FUT",P+lw+bs+5*k,by);
   x.fillStyle=T.mu; x.font=`400 ${19*k}px "Inter"`; x.textAlign="right"; x.fillText(`#${dayNum(S.date)} · ${fmtDay(S.date)}`,W-P,by);
   /* cuadrados */
@@ -2373,7 +2374,7 @@ const DATA_SIG = () => (D.golf||[]).length+"-"+P.length+"-"+CK.length+"-"+P.redu
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.26-x";
+const APP_V="05.26-y";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
@@ -4130,7 +4131,7 @@ async function finImage(){
   const W=1080, H=1350, cv=document.createElement("canvas"); cv.width=W; cv.height=H; const x=cv.getContext("2d");
   await oroFondo(x,W,H);
   x.strokeStyle="rgba(74,48,6,.28)"; x.lineWidth=3; x.beginPath(); if(x.roundRect) x.roundRect(26,26,W-52,H-52,40); else x.rect(26,26,W-52,H-52); x.stroke();
-  let ball=null; try{ ball=await svgImg(BALL_SVG); }catch(e){}
+  let ball=null; try{ ball=await svgImg(BALL_OSC); }catch(e){}
   x.textAlign="left"; x.fillStyle="#2a1a03"; x.font='400 64px "Anton"'; const lw=x.measureText("FORMIDABLE").width, x0=(W-lw-22)/2; x.fillText("FORMIDABLE",x0,142); if(ball) x.drawImage(ball,x0+lw+6,126,16,16);
   const R=350, sp=finSpots(ALB.ids.length,R), ids=ALB.ids; x.save(); x.translate(W/2,585);
   x.beginPath(); x.arc(0,0,R+16,0,7); x.fillStyle="#2a1a03"; x.fill();
