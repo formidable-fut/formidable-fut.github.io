@@ -4,7 +4,7 @@
    Las cartas de Formidable (modos de juego, logo, balón) salen de GAMES.
    Todo el progreso vive en este dispositivo (store "album").
    ===================================================================== */
-let ALB = null, ATAB = "album", ALB_VIEW = null, ALB_TR = {};
+let ALB = null, ATAB = URL_CAMBIO ? "cambio" : "album", ALB_VIEW = null, ALB_TR = URL_CAMBIO ? {link:URL_CAMBIO, hint:true} : {};
 const BIG = r => RAR[r].o>=4;
 const RAR = {
   base:   {es:"Base",   en:"Base",   o:0},
@@ -569,13 +569,39 @@ const b64e = o => { const u=new TextEncoder().encode(JSON.stringify(o)); let b="
 const b64d = t => { let b=t.replace(/-/g,"+").replace(/_/g,"/"); while(b.length%4) b+="="; const bin=atob(b), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); return JSON.parse(new TextDecoder().decode(u)); };
 const trSum = s => { let h=7; for(const c of s) h=(h*33+c.charCodeAt(0))%9973; return h.toString(36); };
 const trMake = o => { const body=b64e(o); return TR_PRE+body+"."+trSum(body); };
-function trRead(t){ t=String(t||"").replace(/\s+/g,""); if(t.indexOf(TR_PRE)!==0) return null; const [body,sum]=t.slice(TR_PRE.length).split("."); if(!body||trSum(body)!==sum) return null;
-  try{ const o=b64d(body); if(!o||!/^[or]$/.test(o.k)||typeof o.n!=="string"||!ALB.cards[o.c]) return null; return o; }catch(e){ return null; } }
+/* saca el código de cualquier texto: el mensaje entero de WhatsApp, el enlace o el código suelto */
+function trRead(t){ t=String(t||"");
+  for(const x of [t, t.replace(/\s+/g,"")]) for(const m of x.matchAll(/FFUT-C1\.([A-Za-z0-9_-]{8,})\.([a-z0-9]{1,3})/g)) for(let n=m[2].length;n>0;n--){
+    if(trSum(m[1])!==m[2].slice(0,n)) continue;
+    try{ const o=b64d(m[1]); if(o&&/^[or]$/.test(o.k)&&typeof o.n==="string"&&ALB.cards[o.c]) return o; }catch(e){} }
+  return null; }
+const trLink = code => location.origin+location.pathname+"?cambio="+code+"#album";
+/* código recibido (pegado o por enlace): oferta, respuesta, o la oferta de un amigo cuando tú también tienes una pendiente */
+function trIn(text, re){
+  const s=albS(), p=s.trade.pend, o=trRead(text), say=(a,b)=>onlToast(L(a,b)), nm=c=>esc(ALB.cards[c].n);
+  if(!o) return say("No encuentro ningún código. Pega el mensaje entero de tu amigo","No code found. Paste your friend's whole message");
+  const get=(c,s2)=>{ const nw=!s2.own[c]; s2.own[c]=(s2.own[c]||0)+1; if(nw) s2.neu[c]=1; };
+  const used=(s2,n)=>{ s2.redeem.push(n); if(s2.redeem.length>50) s2.redeem=s2.redeem.slice(-50); };
+  if(p){
+    if(o.n===p.n&&o.k==="o") return say("Ese es tu código: envíaselo a tu amigo y pega el suyo","That's your own code: send it to your friend and paste theirs");
+    if(o.k==="r"){ if(o.n!==p.n) return say("Esa respuesta es de otro intercambio","That reply belongs to another swap");
+      const s2=albS(); get(o.c,s2); delete s2.trade.pend; used(s2,p.n); albSave(s2); hap([12,30,12]); onlToast(`${L("Recibido","Received")}: ${nm(o.c)}`); return re(); }
+    if(s.redeem.includes(o.n)) return say("Ese código ya se usó en este dispositivo","That code was already used on this device");
+    /* los dos habéis creado oferta: se cruzan, y cada uno recibe la del otro al pegar su código */
+    return askSheet(L(`Tu amigo también te ofrece una carta. Das ${nm(p.c)} y recibes ${nm(o.c)}.`,`Your friend is offering you a card too. You give ${nm(p.c)} and get ${nm(o.c)}.`), L("Cambiar","Swap"), ()=>{
+      const s2=albS(), q=s2.trade.pend; if(!q||s2.redeem.includes(o.n)) return re();
+      get(o.c,s2); used(s2,o.n); used(s2,q.n); s2.trade={day:s2.trade.day, last:q.code}; albSave(s2); hap([12,30,12]); onlToast(`${L("Recibido","Received")}: ${nm(o.c)}`); re(); });
+  }
+  if(o.k==="r") return say("Es una respuesta, pero no tienes ninguna oferta pendiente","That's a reply, but you have no pending offer");
+  if(trUsed(s)) return say("Ya has hecho tu intercambio de hoy","You've already swapped today");
+  if(s.redeem.includes(o.n)) return say("Ese código ya se usó en este dispositivo","That code was already used on this device");
+  ALB_TR.offer=o; ALB_TR.sel=null; re();
+}
 const trUsed = s => s.trade.day===albDay();
 async function albShare(code, title){
-  const txt=`${title}\n${code}`;
+  const txt=`${title}\n${trLink(code)}`;
   if(navigator.share){ try{ await navigator.share({text:txt}); return; }catch(e){ if(e&&e.name==="AbortError") return; } }
-  try{ await navigator.clipboard.writeText(code); onlToast(L("Código copiado","Code copied")); }catch(e){ onlToast(L("Copia el código del cuadro","Copy the code from the box")); }
+  try{ await navigator.clipboard.writeText(txt); onlToast(L("Mensaje copiado","Message copied")); }catch(e){ onlToast(L("No se pudo copiar","Couldn't copy")); }
 }
 
 /* ---------- favoritas (solo escaparate) ---------- */
@@ -673,20 +699,22 @@ function albTabTrade(s){
   const grid=(ids,attr)=>`<div class="algrid tr">${ids.map(id=>`<button class="alown${st.sel===id?" sel":""}" ${attr}="${esc(id)}" aria-label="${esc(ALB.cards[id].n)}">${lzCard(id)}<em class="tg">×${s.own[id]}</em></button>`).join("")}</div>`;
   /* barra con el botón, siempre a la vista abajo mientras se elige: la lista puede ser larguísima */
   const bar=btns=>`<div class="trbar"><p id="trsel">${trSel(st)}</p><div class="row">${btns}</div></div>`;
-  let h=`<p class="rule">${L("Cambia <b>una carta repetida al día</b> con un amigo. Uno crea el código, el otro lo pega y devuelve otro código con su carta.","Swap <b>one duplicate card a day</b> with a friend. One makes a code, the other pastes it and sends back a code with their card.")}</p>`;
+  let h=`<p class="rule">${L("Cambia <b>una carta repetida al día</b> con un amigo. Uno ofrece una carta y le manda el mensaje; el otro abre el enlace, elige la suya y contesta igual.","Swap <b>one duplicate card a day</b> with a friend. One offers a card and sends the message; the other opens the link, picks theirs and replies the same way.")}</p>`;
+  /* enlace abierto donde no hay cartas: seguramente juega desde el icono de inicio, que guarda su álbum aparte */
+  if(st.hint&&!albOwned(s)) h+=`<div class="altr none"><b>${L("Aquí no tienes cartas","You have no cards here")}</b><small>${L("Si juegas desde el icono de la pantalla de inicio, copia el mensaje de tu amigo, abre Formidable desde el icono y pégalo en Álbum → Intercambio.","If you play from the Home Screen icon, copy your friend's message, open Formidable from the icon and paste it in Album → Swap.")}</small></div>`;
   if(pend){
-    h+=`<div class="altr"><h3 class="ph">${L("Esperando a tu amigo","Waiting for your friend")}</h3><div class="altr-c">${albCard(pend.c,{cls:"sm"})}<div><p>${L("Has ofrecido esta carta. Envía el código y pega aquí la respuesta.","You offered this card. Send the code and paste the reply here.")}</p>
-      <textarea readonly rows="3" class="trcode">${esc(pend.code)}</textarea><div class="row"><button class="btn ghost" id="trshare">${L("Enviar código","Send code")}</button></div></div></div>
-      <textarea id="trin" rows="3" spellcheck="false" autocomplete="off" placeholder="${L("Pega aquí la respuesta de tu amigo","Paste your friend's reply here")}"></textarea>
-      <div class="row"><button class="btn" id="trfin">${L("Completar intercambio","Complete swap")}</button><button class="btn ghost" id="trcancel">${L("Cancelar","Cancel")}</button></div></div>`;
+    h+=`<div class="altr"><h3 class="ph">${L("Esperando a tu amigo","Waiting for your friend")}</h3><div class="altr-c">${albCard(pend.c,{cls:"sm"})}<div><p>${L("Has ofrecido esta carta. Envíale el mensaje a tu amigo y, cuando te conteste, abre su enlace o pega aquí lo que te mande.","You offered this card. Send your friend the message and, when they reply, open their link or paste what they send.")}</p>
+      <div class="row"><button class="btn ghost" id="trshare">${L("Enviar a tu amigo","Send to your friend")}</button></div></div></div>
+      <textarea id="trin" rows="3" spellcheck="false" autocomplete="off" placeholder="${L("Pega aquí el mensaje entero de tu amigo","Paste your friend's whole message here")}"></textarea>
+      <div class="row"><button class="btn" id="trpaste">${L("Pegar mensaje","Paste message")}</button><button class="btn ghost" id="trcancel">${L("Cancelar","Cancel")}</button></div></div>`;
     return h;
   }
   if(st.reply){
-    h+=`<div class="altr"><h3 class="ph">${L("¡Hecho! Envía esta respuesta","Done! Send this reply")}</h3><p>${L("Ya tienes tu carta nueva. Tu amigo necesita este código para recibir la tuya.","You've got your new card. Your friend needs this code to get yours.")}</p>
-      <textarea readonly rows="3" class="trcode">${esc(st.reply)}</textarea><div class="row"><button class="btn" id="trshare2">${L("Enviar respuesta","Send reply")}</button></div></div>`;
+    h+=`<div class="altr"><h3 class="ph">${L("¡Hecho! Envía esta respuesta","Done! Send this reply")}</h3><p>${L("Ya tienes tu carta nueva. Tu amigo necesita esta respuesta para recibir la tuya.","You've got your new card. Your friend needs this reply to get yours.")}</p>
+      <div class="row"><button class="btn" id="trshare2">${L("Enviar respuesta","Send reply")}</button></div></div>`;
     return h;
   }
-  if(used){ return h+`<div class="altr none"><b>${L("Ya has hecho tu intercambio de hoy","You've already swapped today")}</b><small>${L("Vuelve mañana para cambiar otra.","Come back tomorrow for another.")}</small></div>`; }
+  if(used){ return h+`<div class="altr none"><b>${L("Ya has hecho tu intercambio de hoy","You've already swapped today")}</b><small>${L("Vuelve mañana para cambiar otra.","Come back tomorrow for another.")}</small>${s.trade.last?`<small>${L("¿Tu amigo aún no tiene tu carta? Mándale otra vez el mensaje.","Your friend hasn't got your card yet? Send the message again.")}</small><div class="row"><button class="btn ghost" id="trlast">${L("Volver a enviar","Send again")}</button></div>`:""}</div>`; }
   if(st.offer){
     const c=ALB.cards[st.offer.c];
     h+=`<div class="altr"><h3 class="ph">${L("Te ofrecen","They offer")}</h3><div class="altr-c">${albCard(st.offer.c,{cls:"sm"})}<div><p><b>${esc(c.n)}</b> · ${rarName(c.r)}${s.own[st.offer.c]?` · ${L("ya la tienes","you have it")}`:` · <span class="nwt">${L("no la tienes","you don't have it")}</span>`}</p></div></div>
@@ -694,8 +722,8 @@ function albTabTrade(s){
                  :`<p class="lbl">${L("No tienes repetidas para dar a cambio. Abre más sobres y vuelve.","You have no duplicates to give back. Open more packs and come back.")}</p><div class="row"><button class="btn ghost" id="trback">${L("Volver","Back")}</button></div>`}</div>`;
     return h;
   }
-  h+=`<div class="altr"><h3 class="ph">${L("Tengo un código","I have a code")}</h3><textarea id="trin" rows="3" spellcheck="false" autocomplete="off" placeholder="${L("Pega aquí el código de tu amigo","Paste your friend's code here")}"></textarea><div class="row"><button class="btn ghost" id="trread">${L("Ver oferta","See offer")}</button></div></div>
-    <div class="altr"><h3 class="ph">${L("Ofrecer una repetida","Offer a duplicate")}</h3>${dup.length?`${grid(dup,"data-offer")}${bar(`<button class="btn" id="trmake" ${st.sel?"":"disabled"}>${L("Crear código","Make code")}</button>`)}`:`<p class="lbl">${L("Aún no tienes repetidas.","You have no duplicates yet.")}</p>`}</div>`;
+  h+=`<div class="altr"><h3 class="ph">${L("Me han ofrecido una carta","I've been offered a card")}</h3><textarea id="trin" rows="3" spellcheck="false" autocomplete="off" placeholder="${L("Pega aquí el mensaje entero de tu amigo","Paste your friend's whole message here")}"></textarea><div class="row"><button class="btn" id="trpaste">${L("Pegar mensaje","Paste message")}</button></div></div>
+    <div class="altr"><h3 class="ph">${L("Ofrecer una repetida","Offer a duplicate")}</h3>${dup.length?`${grid(dup,"data-offer")}${bar(`<button class="btn" id="trmake" ${st.sel?"":"disabled"}>${L("Ofrecer carta","Offer card")}</button>`)}`:`<p class="lbl">${L("Aún no tienes repetidas.","You have no duplicates yet.")}</p>`}</div>`;
   return h;
 }
 function albBindTrade(){
@@ -703,31 +731,27 @@ function albBindTrade(){
   app.querySelectorAll("[data-offer],[data-give]").forEach(b=>b.onclick=()=>{ st.sel=b.dataset.offer||b.dataset.give; hap(6); app.querySelectorAll(".alown.sel").forEach(x=>x.classList.remove("sel")); b.classList.add("sel");
     const t=document.getElementById("trsel"), k=document.getElementById("trmake")||document.getElementById("tracc"); if(t) t.innerHTML=trSel(st); if(k) k.disabled=false; });
   on("trmake",()=>{ if(!st.sel) return; const c=ALB.cards[st.sel];
-    askSheet(L(`¿Ofrecer ${c.n}? Hoy ya no podrás hacer otro intercambio.`,`Offer ${c.n}? You won't be able to swap again today.`), L("Crear código","Make code"), ()=>{
+    askSheet(L(`¿Ofrecer ${c.n}? Hoy ya no podrás hacer otro intercambio.`,`Offer ${c.n}? You won't be able to swap again today.`), L("Ofrecer carta","Offer card"), ()=>{
       const s2=albS(); if(trUsed(s2)||!(s2.own[st.sel]>1)) return re();
       const n=Math.random().toString(36).slice(2,10); const code=trMake({k:"o",n,c:st.sel});
       s2.own[st.sel]--; s2.trade={day:albDay(), pend:{n, c:st.sel, code}}; albSave(s2); st.sel=null; re(); }); },true);
-  on("trread",()=>{ const t=document.getElementById("trin"), o=trRead(t&&t.value);
-    if(!o||o.k!=="o"){ onlToast(L("Código no válido","Invalid code")); return; }
-    if(s.redeem.includes(o.n)){ onlToast(L("Ese código ya se usó en este dispositivo","That code was already used on this device")); return; }
-    st.offer=o; st.sel=null; re(); },true);
+  { const t=document.getElementById("trin");
+    if(t) t.addEventListener("input",()=>{ if(trRead(t.value)) trIn(t.value, re); });   /* al pegar en el cuadro se lee solo */
+    on("trpaste",async()=>{ let v=t?t.value:""; if(!v.trim()) try{ v=await navigator.clipboard.readText(); }catch(e){ onlToast(L("Mantén pulsado el cuadro y elige Pegar","Press and hold the box and choose Paste")); if(t) t.focus(); return; } if(t) t.value=v.slice(0,600); trIn(v, re); },true); }
+  /* enlace de un amigo: se abre directamente su oferta o su respuesta */
+  if(st.link){ const v=st.link; st.link=null; setTimeout(()=>trIn(v, re), 50); }
   on("trback",()=>{ st.offer=null; st.sel=null; re(); },true);
   on("tracc",()=>{ if(!st.sel||!st.offer) return; const give=ALB.cards[st.sel], get=ALB.cards[st.offer.c];
     askSheet(L(`Das ${give.n} y recibes ${get.n}.`,`You give ${give.n} and get ${get.n}.`), L("Cambiar","Swap"), ()=>{
       const s2=albS(); if(trUsed(s2)||!(s2.own[st.sel]>1)||s2.redeem.includes(st.offer.n)) return re();
       s2.own[st.sel]--; const nw=!s2.own[st.offer.c]; s2.own[st.offer.c]=(s2.own[st.offer.c]||0)+1; if(nw) s2.neu[st.offer.c]=1;
       s2.redeem.push(st.offer.n); if(s2.redeem.length>50) s2.redeem=s2.redeem.slice(-50);
-      s2.trade={day:albDay()}; albSave(s2);
-      st.sent=false; st.reply=trMake({k:"r", n:st.offer.n, c:st.sel}); st.offer=null; st.sel=null; hap([12,30,12]); re(); }); },true);
-  on("trshare",()=>{ const p=albS().trade.pend; if(p) albShare(p.code, L("Mi oferta de intercambio en Formidable:","My Formidable swap offer:")); },true);
-  on("trshare2",async()=>{ await albShare(st.reply, L("Mi respuesta al intercambio en Formidable:","My Formidable swap reply:")); st.sent=true; albGoldCheck(albS()); },true);
-  on("trfin",()=>{ const t=document.getElementById("trin"), o=trRead(t&&t.value), s2=albS(), p=s2.trade.pend;
-    if(!o||o.k!=="r"||!p){ onlToast(L("Código no válido","Invalid code")); return; }
-    if(o.n!==p.n){ onlToast(L("Esa respuesta es de otro intercambio","That reply belongs to another swap")); return; }
-    const nw=!s2.own[o.c]; s2.own[o.c]=(s2.own[o.c]||0)+1; if(nw) s2.neu[o.c]=1; delete s2.trade.pend; albSave(s2); hap([12,30,12]);
-    onlToast(`${L("Recibido","Received")}: ${esc(ALB.cards[o.c].n)}`); re(); },true);
+      st.sent=false; st.reply=trMake({k:"r", n:st.offer.n, c:st.sel}); s2.trade={day:albDay(), last:st.reply}; albSave(s2); st.offer=null; st.sel=null; hap([12,30,12]); re(); }); },true);
+  on("trshare",()=>{ const p=albS().trade.pend; if(p) albShare(p.code, L(`Te cambio una carta en Formidable: ${ALB.cards[p.c].n}. Ábrela aquí:`,`I'll swap you a Formidable card: ${ALB.cards[p.c].n}. Open it here:`)); },true);
+  on("trshare2",async()=>{ await albShare(st.reply, L("¡Trato hecho! Abre esto y recibes mi carta en Formidable:","Deal! Open this to get my Formidable card:")); st.sent=true; albGoldCheck(albS()); },true);
+  on("trlast",()=>{ const c=albS().trade.last; if(c) albShare(c, L("Mi carta del intercambio en Formidable. Ábrela aquí:","My Formidable swap card. Open it here:")); },true);
   on("trcancel",()=>askSheet(L("¿Cancelar? Recuperas tu carta, pero hoy ya no podrás intercambiar.","Cancel? You get your card back, but you can't swap again today."), L("Cancelar intercambio","Cancel swap"), ()=>{
-    const s2=albS(), p=s2.trade.pend; if(p){ s2.own[p.c]=(s2.own[p.c]||0)+1; delete s2.trade.pend; albSave(s2); } re(); }, "liar"),true);
+    const s2=albS(), p=s2.trade.pend; if(p){ s2.own[p.c]=(s2.own[p.c]||0)+1; s2.redeem.push(p.n); delete s2.trade.pend; albSave(s2); } re(); }, "liar"),true);
 }
 function albumPage(){
   if(!ALB){ app.innerHTML=top(L("Álbum","Album"))+`<p class="load">${L("Cargando…","Loading…")}</p>`; bindBack(); return; }

@@ -172,8 +172,10 @@ let D = null, P = [], byClub = {}, byClubX = {}, FAM = [], CK = [];
    del primer equipo según Wikipedia, que también valen como respuesta */
 const inC = (p,k) => p.c.includes(k) || !!(p.cx && p.cx.includes(k));
 const app = document.getElementById("app");
-/* URL limpia: solo se aprovecha ?sala= (invitación online); cualquier otro parámetro se descarta */
+/* URL limpia: solo se aprovechan ?sala= (invitación online) y ?cambio=; cualquier otro parámetro se descarta */
 const URL_SALA = (()=>{ try{ return (new URLSearchParams(location.search).get("sala")||"").slice(0,12); }catch(e){ return ""; } })();
+/* ?cambio= : enlace de un intercambio de cartas (se abre en Álbum → Intercambio) */
+const URL_CAMBIO = (()=>{ try{ return (new URLSearchParams(location.search).get("cambio")||"").slice(0,300); }catch(e){ return ""; } })();
 if(location.search){ try{ history.replaceState(null, "", location.pathname + location.hash); }catch(e){} }
 (()=>{ const d=Object.getOwnPropertyDescriptor(Element.prototype,"innerHTML"); if(!d||!d.set) return;
   Object.defineProperty(app,"innerHTML",{configurable:true,get(){return d.get.call(this);},set(v){ const y=window.scrollY; d.set.call(this,v); if(y) window.scrollTo(0,y); if(typeof onlOnRender==="function") try{ onlOnRender(); }catch(e){} }}); })();
@@ -2374,7 +2376,7 @@ const DATA_SIG = () => (D.golf||[]).length+"-"+P.length+"-"+CK.length+"-"+P.redu
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.27-b";
+const APP_V="05.27-c";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
