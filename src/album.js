@@ -599,7 +599,7 @@ function trIn(text, re){
 }
 const trUsed = s => s.trade.day===albDay();
 async function albShare(code, title){
-  const txt=`${title}\n${trLink(code)}`;
+  const txt=`${title}\n${L("Abre el enlace o, si juegas desde el acceso directo, cópialo y pégalo en Álbum → Intercambio:","Open the link or, if you play from the Home Screen icon, copy it and paste it in Album → Swap:")}\n${trLink(code)}`;
   if(navigator.share){ try{ await navigator.share({text:txt}); return; }catch(e){ if(e&&e.name==="AbortError") return; } }
   try{ await navigator.clipboard.writeText(txt); onlToast(L("Mensaje copiado","Message copied")); }catch(e){ onlToast(L("No se pudo copiar","Couldn't copy")); }
 }
@@ -747,9 +747,9 @@ function albBindTrade(){
       s2.own[st.sel]--; const nw=!s2.own[st.offer.c]; s2.own[st.offer.c]=(s2.own[st.offer.c]||0)+1; if(nw) s2.neu[st.offer.c]=1;
       s2.redeem.push(st.offer.n); if(s2.redeem.length>50) s2.redeem=s2.redeem.slice(-50);
       st.sent=false; st.reply=trMake({k:"r", n:st.offer.n, c:st.sel}); s2.trade={day:albDay(), last:st.reply}; albSave(s2); st.offer=null; st.sel=null; hap([12,30,12]); re(); }); },true);
-  on("trshare",()=>{ const p=albS().trade.pend; if(p) albShare(p.code, L(`Te cambio una carta en Formidable: ${ALB.cards[p.c].n}. Ábrela aquí:`,`I'll swap you a Formidable card: ${ALB.cards[p.c].n}. Open it here:`)); },true);
-  on("trshare2",async()=>{ await albShare(st.reply, L("¡Trato hecho! Abre esto y recibes mi carta en Formidable:","Deal! Open this to get my Formidable card:")); st.sent=true; albGoldCheck(albS()); },true);
-  on("trlast",()=>{ const c=albS().trade.last; if(c) albShare(c, L("Mi carta del intercambio en Formidable. Ábrela aquí:","My Formidable swap card. Open it here:")); },true);
+  on("trshare",()=>{ const p=albS().trade.pend; if(p) albShare(p.code, L(`Te cambio una carta en Formidable: ${ALB.cards[p.c].n}.`,`I'll swap you a Formidable card: ${ALB.cards[p.c].n}.`)); },true);
+  on("trshare2",async()=>{ await albShare(st.reply, L("¡Trato hecho! Aquí tienes mi carta de Formidable.","Deal! Here's my Formidable card.")); st.sent=true; albGoldCheck(albS()); },true);
+  on("trlast",()=>{ const c=albS().trade.last; if(c) albShare(c, L("Aquí tienes mi carta del intercambio en Formidable.","Here's my Formidable swap card.")); },true);
   on("trcancel",()=>askSheet(L("¿Cancelar? Recuperas tu carta, pero hoy ya no podrás intercambiar.","Cancel? You get your card back, but you can't swap again today."), L("Cancelar intercambio","Cancel swap"), ()=>{
     const s2=albS(), p=s2.trade.pend; if(p){ s2.own[p.c]=(s2.own[p.c]||0)+1; s2.redeem.push(p.n); delete s2.trade.pend; albSave(s2); } re(); }, "liar"),true);
 }
