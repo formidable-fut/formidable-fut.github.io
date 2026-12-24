@@ -895,15 +895,20 @@ function minigol(){
   const gen = () => ({H:golfHoles(!onl&&!dly), k:0, res:[], show:false, done:false});
   const pts = () => st.res.map(q=>q.p), tot = () => pts().reduce((a,b)=>a+b,0);
   const prog = done => { if(onl) onlSendProg({filled:st.res.length, tot:tot(), done:!!done}); };
+  /* diario: a la vista en todos los hoyos, qué hace falta para superarlo */
+  const save = () => { const ace=pts().includes(0), over=tot()>GOLF_WIN;
+    return `<p class="gsave${ace?" ok":over?" warn":""}"><svg viewBox="0 0 48 48" aria-hidden="true">${ICONS.golf}</svg><span>${ace ? L("<b>¡Hoyo en uno!</b> Reto superado, pase lo que pase.","<b>Hole in one!</b> Challenge cleared, whatever happens next.")
+      : over ? (st.res.length>=GOLF_H ? L("Te has pasado de +14 y sin hoyo en uno.","Over +14 and no hole in one.") : L("Te has pasado de +14: <b>solo te salva un hoyo en uno</b>.","You're over +14: <b>only a hole in one saves you</b>."))
+      : L(`<b>Un hoyo en uno te salva el reto.</b> Si no, acaba con +${GOLF_WIN} o menos.`,`<b>A hole in one clears the challenge.</b> Otherwise, finish on +${GOLF_WIN} or less.`)}</span></p>`; };
   const render = () => {
     const H=st.H[st.k], q=st.res[st.k], end=st.k>=GOLF_H-1, rec=best();
     const pill = onl?`${L("Ronda","Round")} <em>${ONL.r+1}</em>/${ONL.rounds}` : rec!=null?`${L("Récord","Best")} <em>+${rec}</em>`:"";
-    app.innerHTML = top("Minigol", pill) + golfCard(pts(), st.done?-1:st.k) + (st.done ? `<div id="res"></div>
+    app.innerHTML = top("Minigol", pill) + golfCard(pts(), st.done?-1:st.k) + (dly&&!st.done?save():"") + (st.done ? `<div id="res"></div>
       <ol class="glist gsum">${st.H.map((h,i)=>`<li class="${st.res[i].p===0?"hit":""}"><span class="tn">${i+1}</span><b>${golfOrd(h.T,h.t,true)} ${esc(L(h.T.t,h.T.e))}<small>${st.res[i].v?esc(golfLab(h.T,st.res[i].v)):"—"}${st.res[i].p===0?"":` · ${L("era","it was")} ${esc(h.T.rk.filter(r=>r.r===h.t).map(r=>golfLab(h.T,r.v)).join(" / "))}`}</small></b><span class="gv">+${st.res[i].p}</span></li>`).join("")}</ol>
       ${onl||dly||mix?"":`<div class="row" style="margin-top:16px"><button class="btn" id="next">${L("Otra partida","Play again")}</button></div>`}`
     : golfQ(H) + (st.show ? golfGreen(H,[q]) + `<div class="res ${q.p<=3?"ok":"bad"}"><span class="ricon gp">+${q.p}</span><div><h3>${golfTitle(q)}</h3><p>${esc(golfSay(H,q))}${q.p?` ${L("Era","It was")} <b>${esc(H.T.rk.filter(r=>r.r===H.t).map(r=>golfLab(H.T,r.v)).join(" / "))}</b>.`:""}</p></div></div>
         <div class="row"><button class="btn" id="gnx">${end?L("Ver resultado","See result"):L("Siguiente hoyo","Next hole")} ${ARRW}</button></div>${golfList(H,[q])}`
-      : `${st.k===0?golfRule()+(dly?`<p class="rule">${L(`Reto diario: superado con <b>+${GOLF_WIN} o menos</b> en total, o con <b>un hoyo en uno</b>.`,`Daily challenge: cleared with <b>+${GOLF_WIN} or less</b> in total, or with <b>a hole in one</b>.`)}</p>`:""):""}<div id="srch"></div><div class="row" style="margin-top:14px"><button class="btn surr" id="gpass">${L(`No lo sé · +${GOLF_MAX}`,`No idea · +${GOLF_MAX}`)}</button></div>`));
+      : `${st.k===0?golfRule():""}<div id="srch"></div><div class="row" style="margin-top:14px"><button class="btn surr" id="gpass">${L(`No lo sé · +${GOLF_MAX}`,`No idea · +${GOLF_MAX}`)}</button></div>`));
     bindBack();
     if(st.done){ const ace=pts().includes(0); document.getElementById("res").innerHTML=resBox(st.win, `+${tot()}`, st.rec?L("¡Nuevo récord personal!","New personal best!"):ace?L("Hoyo en uno: partida ganada.","Hole in one: you win."):st.win?L("Buena vuelta.","Good round."):L(`Para ganar: +${GOLF_WIN} o menos, o un hoyo en uno.`,`To win: +${GOLF_WIN} or less, or a hole in one.`)); }
     else if(!st.show) golfSearch(H.T, v=>play(v));
@@ -2376,7 +2381,7 @@ const DATA_SIG = () => (D.golf||[]).length+"-"+P.length+"-"+CK.length+"-"+P.redu
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.27-d";
+const APP_V="05.27-e";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
