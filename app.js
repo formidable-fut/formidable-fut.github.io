@@ -1995,15 +1995,16 @@ const dyPhrase = S => { if(S.ph!=null) return S.ph; const ok=S.res.filter(Boolea
   return set[k].replace("{g}", g); };
 const svgImg = (svg) => new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=rej; im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg); });
 const BALL_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><clipPath id="b"><circle cx="50" cy="50" r="50"/></clipPath><circle cx="50" cy="50" r="50" fill="#e2a704"/><g clip-path="url(#b)"><g transform="translate(50 50) scale(1.16) translate(-50 -50)" stroke="#db9d00" stroke-width="4.5" stroke-linejoin="round"><polygon points="34.00,44.80 40.11,63.61 59.89,63.61 66.00,44.80 50.00,33.18" fill="#db9d00"/><polygon points="30.23,77.22 14.23,72.02 14.23,82.41 30.23,94.04 40.11,90.82" fill="#db9d00"/><polygon points="18.01,22.78 8.12,26.00 2.01,44.80 8.12,53.21 18.01,39.60" fill="#db9d00"/><polygon points="85.77,72.02 69.77,77.22 59.89,90.82 69.77,94.04 85.77,82.41" fill="#db9d00"/><polygon points="50.00,16.36 66.00,11.16 59.89,2.75 40.11,2.75 34.00,11.16" fill="#db9d00"/><polygon points="91.88,26.00 81.99,22.78 81.99,39.60 91.88,53.21 97.99,44.80" fill="#db9d00"/><path d="M50 16.36V33.18M66 44.8L82 39.6M59.9 63.6L69.8 77.2M40.1 63.6L30.2 77.2M34 44.8L18 39.6M82 22.8V39.6M85.8 72L91.9 53.2M59.9 90.8H40.1M14.2 72L8.1 53.2M18 22.8L34 11.2M66 11.2L82 22.8" fill="none"/></g></g></svg>';
+/* fondo de las imágenes en modo Oro: dentro del balón, como en la web */
+async function oroFondo(x, W, H){ x.fillStyle="#db9d00"; x.fillRect(0,0,W,H); try{ const b=await svgImg(BALL_SVG.replace("<svg ",'<svg width="1200" height="1200" ')), d=Math.hypot(W,H)*1.3; x.save(); x.translate(W*.5,H*.62); x.rotate(-.17); x.drawImage(b,-d/2,-d/2,d,d); x.restore(); }catch(e){} }
 async function dailyImage(S, stOv, stTop=true, lostOv, oroOv){
   /* formato de la vista previa aprobada (tarjeta ancha ~2:1), escala ×2 */
   try{ await Promise.all(['400 60px "Anton"','600 60px "Inter"','400 60px "Inter"','800 60px "Inter"'].map(f=>document.fonts.load(f))); }catch(e){}
   const k=2, W=728*k, H=(stTop?292:372)*k, dy=stTop?12*k:0, P=26*k, cv=document.createElement("canvas"); cv.width=W; cv.height=H; const x=cv.getContext("2d");
   const ok=S.res.filter(Boolean).length, n=S.order.length, perfect=ok===n, gold="#d9a83a";
   const oro = oroOv!=null ? oroOv : (document.documentElement.dataset.theme==="oro" && goldOK());
-  const T = oro ? {tx:"#2a1a03", mu:"#6b4c12", dim:"#9a7630", ph:"#4a3208", fut:"#6b4c12", on:"#7a4a00", sq:"#6b480f", sqi:"#fbe6a6", big:"#5a3a06"} : {tx:"#f3efe6", mu:"#a59f93", dim:"#6b665e", ph:"#d6d0c4", fut:"#a59f93", on:"#e2a704", sq:gold, sqi:"#3a2604", big:"#e9c46a"};
-  if(oro){ const g0=x.createRadialGradient(W/2,-H*.1,0,W/2,-H*.1,H*3); g0.addColorStop(0,"#fdf0c2"); g0.addColorStop(.3,"#f0cf73"); g0.addColorStop(.62,"#dcae4a"); g0.addColorStop(1,"#b98a2e"); x.fillStyle=g0; } else x.fillStyle="#111214";
-  x.fillRect(0,0,W,H);
+  const T = oro ? {tx:"#111214", mu:"#4f3703", dim:"#7a5600", ph:"#3a2804", fut:"#4f3703", on:"#111214", sq:"#111214", sqi:"#e2a704", big:"#111214"} : {tx:"#f3efe6", mu:"#a59f93", dim:"#6b665e", ph:"#d6d0c4", fut:"#a59f93", on:"#e2a704", sq:gold, sqi:"#3a2604", big:"#e9c46a"};
+  if(oro) await oroFondo(x,W,H); else { x.fillStyle="#111214"; x.fillRect(0,0,W,H); }
   const failed=ok<DAILY_KEEP;
   if(oro){ x.strokeStyle="rgba(74,48,6,.28)"; x.lineWidth=1.5*k; x.beginPath(); x.roundRect(9*k,9*k,W-18*k,H-18*k,17*k); x.stroke(); }
   else if(perfect){ x.strokeStyle=gold; x.lineWidth=2*k; x.beginPath(); x.roundRect(k,k,W-2*k,H-2*k,22*k); x.stroke(); }
@@ -2011,7 +2012,7 @@ async function dailyImage(S, stOv, stTop=true, lostOv, oroOv){
   /* logo: FORMIDABLE con el balón como punto, y «fut» pequeño */
   x.textAlign="left"; x.font=`400 ${26*k}px "Anton"`; x.fillStyle=T.tx;
   const lw=x.measureText("FORMIDABLE").width, by=54*k; x.fillText("FORMIDABLE",P,by);
-  const bs=Math.round(26*k*.24); try{ const ball=await svgImg(BALL_SVG); x.drawImage(ball,P+lw+2*k,by-bs,bs,bs); }catch(e){ x.fillStyle=gold; x.beginPath(); x.arc(P+lw+2*k+bs/2,by-bs/2,bs/2,0,7); x.fill(); }
+  const bs=Math.round(26*k*.24); try{ if(oro) throw 0; const ball=await svgImg(BALL_SVG); x.drawImage(ball,P+lw+2*k,by-bs,bs,bs); }catch(e){ x.fillStyle=oro?"#111214":gold; x.beginPath(); x.arc(P+lw+2*k+bs/2,by-bs/2,bs/2,0,7); x.fill(); }
   x.fillStyle=T.fut; x.font=`400 ${14*k}px "Anton"`; x.fillText("FUT",P+lw+bs+5*k,by);
   x.fillStyle=T.mu; x.font=`400 ${19*k}px "Inter"`; x.textAlign="right"; x.fillText(`#${dayNum(S.date)} · ${fmtDay(S.date)}`,W-P,by);
   /* cuadrados */
@@ -2371,7 +2372,7 @@ const DATA_SIG = () => (D.golf||[]).length+"-"+P.length+"-"+CK.length+"-"+P.redu
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.26-v";
+const APP_V="05.26-w";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
@@ -4069,9 +4070,9 @@ function albBindTrade(){
       s2.own[st.sel]--; const nw=!s2.own[st.offer.c]; s2.own[st.offer.c]=(s2.own[st.offer.c]||0)+1; if(nw) s2.neu[st.offer.c]=1;
       s2.redeem.push(st.offer.n); if(s2.redeem.length>50) s2.redeem=s2.redeem.slice(-50);
       s2.trade={day:albDay()}; albSave(s2);
-      st.reply=trMake({k:"r", n:st.offer.n, c:st.sel}); st.offer=null; st.sel=null; hap([12,30,12]); re(); }); },true);
+      st.sent=false; st.reply=trMake({k:"r", n:st.offer.n, c:st.sel}); st.offer=null; st.sel=null; hap([12,30,12]); re(); }); },true);
   on("trshare",()=>{ const p=albS().trade.pend; if(p) albShare(p.code, L("Mi oferta de intercambio en Formidable:","My Formidable swap offer:")); },true);
-  on("trshare2",()=>albShare(st.reply, L("Mi respuesta al intercambio en Formidable:","My Formidable swap reply:")),true);
+  on("trshare2",async()=>{ await albShare(st.reply, L("Mi respuesta al intercambio en Formidable:","My Formidable swap reply:")); st.sent=true; albGoldCheck(albS()); },true);
   on("trfin",()=>{ const t=document.getElementById("trin"), o=trRead(t&&t.value), s2=albS(), p=s2.trade.pend;
     if(!o||o.k!=="r"||!p){ onlToast(L("Código no válido","Invalid code")); return; }
     if(o.n!==p.n){ onlToast(L("Esa respuesta es de otro intercambio","That reply belongs to another swap")); return; }
@@ -4126,15 +4127,14 @@ function finCard(x, c, w, h, dk, gold){
 async function finImage(){
   try{ await document.fonts.load('400 60px "Anton"'); await document.fonts.load('600 40px "Inter"'); }catch(e){}
   const W=1080, H=1350, cv=document.createElement("canvas"); cv.width=W; cv.height=H; const x=cv.getContext("2d");
-  const g=x.createRadialGradient(W/2,-H*.05,0,W/2,-H*.05,H*1.15); g.addColorStop(0,"#fdf0c2"); g.addColorStop(.3,"#f0cf73"); g.addColorStop(.62,"#dcae4a"); g.addColorStop(1,"#b98a2e"); x.fillStyle=g; x.fillRect(0,0,W,H);
+  await oroFondo(x,W,H);
   x.strokeStyle="rgba(74,48,6,.28)"; x.lineWidth=3; x.beginPath(); if(x.roundRect) x.roundRect(26,26,W-52,H-52,40); else x.rect(26,26,W-52,H-52); x.stroke();
-  let ball=null; try{ ball=await svgImg(BALL_SVG); }catch(e){}
-  x.textAlign="left"; x.fillStyle="#2a1a03"; x.font='400 64px "Anton"'; const lw=x.measureText("FORMIDABLE").width, x0=(W-lw-22)/2; x.fillText("FORMIDABLE",x0,142); if(ball) x.drawImage(ball,x0+lw+6,126,16,16);
+    x.textAlign="left"; x.fillStyle="#111214"; x.font='400 64px "Anton"'; const lw=x.measureText("FORMIDABLE").width, x0=(W-lw-22)/2; x.fillText("FORMIDABLE",x0,142); x.beginPath(); x.arc(x0+lw+14,134,8,0,7); x.fill();
   const R=350, sp=finSpots(ALB.ids.length,R), ids=ALB.ids; x.save(); x.translate(W/2,585);
-  x.beginPath(); x.arc(0,0,R+16,0,7); x.fillStyle="#2a1a03"; x.fill();
+  x.beginPath(); x.arc(0,0,R+16,0,7); x.fillStyle="#111214"; x.fill();
   sp.forEach((p,k)=>{ x.save(); x.translate(p.x,p.y); finCard(x,ALB.cards[ids[k]],p.w,p.h,p.dk,0); x.restore(); }); x.restore();
-  x.textAlign="center"; x.fillStyle="#5a3a06"; x.font='400 118px "Anton"'; x.fillText(L("¡ÁLBUM COMPLETO!","ALBUM COMPLETE!"),W/2,1118,W-130);
-  x.fillStyle="#6b4c12"; x.font='600 46px "Inter"'; x.fillText(`${ids.length}/${ids.length} ${L("cartas","cards")} · ${fmdDay(madridDate())}`,W/2,1206);
+  x.textAlign="center"; x.fillStyle="#111214"; x.font='400 118px "Anton"'; x.fillText(L("¡ÁLBUM COMPLETO!","ALBUM COMPLETE!"),W/2,1118,W-130);
+  x.fillStyle="#4f3703"; x.font='600 46px "Inter"'; x.fillText(`${ids.length}/${ids.length} ${L("cartas","cards")} · ${fmdDay(madridDate())}`,W/2,1206);
   x.font='600 34px "Inter"'; x.fillText(L("Modo Oro desbloqueado","Gold mode unlocked"),W/2,1268);
   return new Promise(r=>cv.toBlob(r,"image/png"));
 }
@@ -4178,7 +4178,9 @@ function albFinale(){
   o.addEventListener("click",e=>{ if(e.target.closest("button")||!t0||performance.now()-t0<900) return; if(stage===0) boom(); else if(stage===1) gold(); });
   if(still){ t0=1; boom(); } else raf=requestAnimationFrame(draw);
 }
-const albGoldCheck = s => { if(!albFull(s)||store.get("finOK",false)) return; store.set("oroOK",true); setTimeout(()=>{ if(!document.querySelector(".pko")&&albFull(albS())) albFinale(); }, 350); };
+const albGoldCheck = s => { if(!albFull(s)||store.get("finOK",false)) return;
+  /* si la última llegó aceptando un intercambio, antes hay que mandarle la respuesta al amigo: el final espera */
+  if(location.hash.slice(1)==="album"&&ATAB==="cambio"&&ALB_TR.reply&&!ALB_TR.sent) return; store.set("oroOK",true); setTimeout(()=>{ if(!document.querySelector(".pko")&&albFull(albS())) albFinale(); }, 350); };
 
 /* ---------- portada ---------- */
 function albHome(){

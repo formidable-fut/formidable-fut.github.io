@@ -704,9 +704,9 @@ function albBindTrade(){
       s2.own[st.sel]--; const nw=!s2.own[st.offer.c]; s2.own[st.offer.c]=(s2.own[st.offer.c]||0)+1; if(nw) s2.neu[st.offer.c]=1;
       s2.redeem.push(st.offer.n); if(s2.redeem.length>50) s2.redeem=s2.redeem.slice(-50);
       s2.trade={day:albDay()}; albSave(s2);
-      st.reply=trMake({k:"r", n:st.offer.n, c:st.sel}); st.offer=null; st.sel=null; hap([12,30,12]); re(); }); },true);
+      st.sent=false; st.reply=trMake({k:"r", n:st.offer.n, c:st.sel}); st.offer=null; st.sel=null; hap([12,30,12]); re(); }); },true);
   on("trshare",()=>{ const p=albS().trade.pend; if(p) albShare(p.code, L("Mi oferta de intercambio en Formidable:","My Formidable swap offer:")); },true);
-  on("trshare2",()=>albShare(st.reply, L("Mi respuesta al intercambio en Formidable:","My Formidable swap reply:")),true);
+  on("trshare2",async()=>{ await albShare(st.reply, L("Mi respuesta al intercambio en Formidable:","My Formidable swap reply:")); st.sent=true; albGoldCheck(albS()); },true);
   on("trfin",()=>{ const t=document.getElementById("trin"), o=trRead(t&&t.value), s2=albS(), p=s2.trade.pend;
     if(!o||o.k!=="r"||!p){ onlToast(L("Código no válido","Invalid code")); return; }
     if(o.n!==p.n){ onlToast(L("Esa respuesta es de otro intercambio","That reply belongs to another swap")); return; }
@@ -761,15 +761,14 @@ function finCard(x, c, w, h, dk, gold){
 async function finImage(){
   try{ await document.fonts.load('400 60px "Anton"'); await document.fonts.load('600 40px "Inter"'); }catch(e){}
   const W=1080, H=1350, cv=document.createElement("canvas"); cv.width=W; cv.height=H; const x=cv.getContext("2d");
-  const g=x.createRadialGradient(W/2,-H*.05,0,W/2,-H*.05,H*1.15); g.addColorStop(0,"#fdf0c2"); g.addColorStop(.3,"#f0cf73"); g.addColorStop(.62,"#dcae4a"); g.addColorStop(1,"#b98a2e"); x.fillStyle=g; x.fillRect(0,0,W,H);
+  await oroFondo(x,W,H);
   x.strokeStyle="rgba(74,48,6,.28)"; x.lineWidth=3; x.beginPath(); if(x.roundRect) x.roundRect(26,26,W-52,H-52,40); else x.rect(26,26,W-52,H-52); x.stroke();
-  let ball=null; try{ ball=await svgImg(BALL_SVG); }catch(e){}
-  x.textAlign="left"; x.fillStyle="#2a1a03"; x.font='400 64px "Anton"'; const lw=x.measureText("FORMIDABLE").width, x0=(W-lw-22)/2; x.fillText("FORMIDABLE",x0,142); if(ball) x.drawImage(ball,x0+lw+6,126,16,16);
+    x.textAlign="left"; x.fillStyle="#111214"; x.font='400 64px "Anton"'; const lw=x.measureText("FORMIDABLE").width, x0=(W-lw-22)/2; x.fillText("FORMIDABLE",x0,142); x.beginPath(); x.arc(x0+lw+14,134,8,0,7); x.fill();
   const R=350, sp=finSpots(ALB.ids.length,R), ids=ALB.ids; x.save(); x.translate(W/2,585);
-  x.beginPath(); x.arc(0,0,R+16,0,7); x.fillStyle="#2a1a03"; x.fill();
+  x.beginPath(); x.arc(0,0,R+16,0,7); x.fillStyle="#111214"; x.fill();
   sp.forEach((p,k)=>{ x.save(); x.translate(p.x,p.y); finCard(x,ALB.cards[ids[k]],p.w,p.h,p.dk,0); x.restore(); }); x.restore();
-  x.textAlign="center"; x.fillStyle="#5a3a06"; x.font='400 118px "Anton"'; x.fillText(L("¡ÁLBUM COMPLETO!","ALBUM COMPLETE!"),W/2,1118,W-130);
-  x.fillStyle="#6b4c12"; x.font='600 46px "Inter"'; x.fillText(`${ids.length}/${ids.length} ${L("cartas","cards")} · ${fmdDay(madridDate())}`,W/2,1206);
+  x.textAlign="center"; x.fillStyle="#111214"; x.font='400 118px "Anton"'; x.fillText(L("¡ÁLBUM COMPLETO!","ALBUM COMPLETE!"),W/2,1118,W-130);
+  x.fillStyle="#4f3703"; x.font='600 46px "Inter"'; x.fillText(`${ids.length}/${ids.length} ${L("cartas","cards")} · ${fmdDay(madridDate())}`,W/2,1206);
   x.font='600 34px "Inter"'; x.fillText(L("Modo Oro desbloqueado","Gold mode unlocked"),W/2,1268);
   return new Promise(r=>cv.toBlob(r,"image/png"));
 }
@@ -813,7 +812,9 @@ function albFinale(){
   o.addEventListener("click",e=>{ if(e.target.closest("button")||!t0||performance.now()-t0<900) return; if(stage===0) boom(); else if(stage===1) gold(); });
   if(still){ t0=1; boom(); } else raf=requestAnimationFrame(draw);
 }
-const albGoldCheck = s => { if(!albFull(s)||store.get("finOK",false)) return; store.set("oroOK",true); setTimeout(()=>{ if(!document.querySelector(".pko")&&albFull(albS())) albFinale(); }, 350); };
+const albGoldCheck = s => { if(!albFull(s)||store.get("finOK",false)) return;
+  /* si la última llegó aceptando un intercambio, antes hay que mandarle la respuesta al amigo: el final espera */
+  if(location.hash.slice(1)==="album"&&ATAB==="cambio"&&ALB_TR.reply&&!ALB_TR.sent) return; store.set("oroOK",true); setTimeout(()=>{ if(!document.querySelector(".pko")&&albFull(albS())) albFinale(); }, 350); };
 
 /* ---------- portada ---------- */
 function albHome(){

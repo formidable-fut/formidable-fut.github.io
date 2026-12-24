@@ -1,0 +1,10 @@
+/* Modo Oro anterior (fondo con degradado y brillo en el título), guardado el 24/12/2026 por si se vuelve a él.
+   Para volver: poner estas reglas en src/shell.html en lugar de las de «dentro del balón», quitar el bloque
+   «dentro del balón» y devolver ORO_BG a degradado en src/app.js. Todo el código, en la etiqueta git «oro-degradado». */
+:root[data-theme=oro]{color-scheme:light;--bg:#e4b852;--card:#fbefc8;--ink:#2a1a03;--mute:#6b4c12;--line:rgba(74,48,6,.2);--soft:#f2d995;
+--near:#7a4a00;--near-bg:#f7e4b0}
+:root[data-theme=oro] body{background:radial-gradient(130% 70% at 50% 0%,#fdf0c2 0%,#f0cf73 30%,#dcae4a 62%,#b98a2e 100%) fixed #e4b852}
+:root[data-theme=oro] .hero h1 .fit-in,:root[data-theme=oro] .sec h2,:root[data-theme=oro] .top h2 .fit-in{color:#4a3208}
+:root[data-theme=oro] .hero h1 .fit-in{background:linear-gradient(105deg,#2a1a03 0%,#4a3208 32%,#8a5d0c 44%,#d4a64a 50%,#8a5d0c 56%,#4a3208 68%,#2a1a03 100%);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:orofoil 7s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){:root[data-theme=oro] .hero h1 .fit-in{animation:none}}
+.fin-wave{position:absolute;inset:0;background:radial-gradient(130% 70% at 50% 0%,#fdf0c2 0%,#f0cf73 30%,#dcae4a 62%,#b98a2e 100%);clip-path:circle(0 at var(--cx) var(--cy));transition:clip-path 1.1s cubic-bezier(.5,0,.2,1)}
