@@ -763,18 +763,20 @@ async function finImage(){
   const W=1080, H=1350, cv=document.createElement("canvas"); cv.width=W; cv.height=H; const x=cv.getContext("2d");
   await oroFondo(x,W,H);
   x.strokeStyle="rgba(74,48,6,.28)"; x.lineWidth=3; x.beginPath(); if(x.roundRect) x.roundRect(26,26,W-52,H-52,40); else x.rect(26,26,W-52,H-52); x.stroke();
-    x.textAlign="left"; x.fillStyle="#111214"; x.font='400 64px "Anton"'; const lw=x.measureText("FORMIDABLE").width, x0=(W-lw-22)/2; x.fillText("FORMIDABLE",x0,142); x.beginPath(); x.arc(x0+lw+14,134,8,0,7); x.fill();
+  let ball=null; try{ ball=await svgImg(BALL_SVG); }catch(e){}
+  x.textAlign="left"; x.fillStyle="#2a1a03"; x.font='400 64px "Anton"'; const lw=x.measureText("FORMIDABLE").width, x0=(W-lw-22)/2; x.fillText("FORMIDABLE",x0,142); if(ball) x.drawImage(ball,x0+lw+6,126,16,16);
   const R=350, sp=finSpots(ALB.ids.length,R), ids=ALB.ids; x.save(); x.translate(W/2,585);
-  x.beginPath(); x.arc(0,0,R+16,0,7); x.fillStyle="#111214"; x.fill();
+  x.beginPath(); x.arc(0,0,R+16,0,7); x.fillStyle="#2a1a03"; x.fill();
   sp.forEach((p,k)=>{ x.save(); x.translate(p.x,p.y); finCard(x,ALB.cards[ids[k]],p.w,p.h,p.dk,0); x.restore(); }); x.restore();
-  x.textAlign="center"; x.fillStyle="#111214"; x.font='400 118px "Anton"'; x.fillText(L("¡ÁLBUM COMPLETO!","ALBUM COMPLETE!"),W/2,1118,W-130);
-  x.fillStyle="#4f3703"; x.font='600 46px "Inter"'; x.fillText(`${ids.length}/${ids.length} ${L("cartas","cards")} · ${fmdDay(madridDate())}`,W/2,1206);
+  x.textAlign="center"; x.fillStyle="#5a3a06"; x.font='400 118px "Anton"'; x.fillText(L("¡ÁLBUM COMPLETO!","ALBUM COMPLETE!"),W/2,1118,W-130);
+  x.fillStyle="#6b4c12"; x.font='600 46px "Inter"'; x.fillText(`${ids.length}/${ids.length} ${L("cartas","cards")} · ${fmdDay(madridDate())}`,W/2,1206);
   x.font='600 34px "Inter"'; x.fillText(L("Modo Oro desbloqueado","Gold mode unlocked"),W/2,1268);
   return new Promise(r=>cv.toBlob(r,"image/png"));
 }
 function albFinale(){
   if(document.getElementById("fin")||!ALB) return; store.set("oroOK",true); store.set("finOK",true);
   const prev=theme(), ids=ALB.ids, N=ids.length, lite=LITE(), still=RM();
+  { const im=new Image(); im.src="oro.webp"; }
   const o=document.createElement("div"); o.id="fin"; o.className="pko fin"; o.setAttribute("role","dialog"); o.setAttribute("aria-label",L("Álbum completo","Album complete"));
   o.innerHTML=`<i class="fin-wave"></i><canvas></canvas><i class="fin-glow"></i><i class="fball fin-ball" aria-hidden="true"></i><i class="fin-ring"></i>
     <div class="fin-ct"><b>0</b><span>/${N}</span></div>

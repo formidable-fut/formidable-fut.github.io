@@ -62,7 +62,7 @@ def album_build():
     shutil.copytree('album',OUT+'/album',ignore=shutil.ignore_patterns('.keep'))
     return sum(len(t['cards'])+(0 if t['nocrest'] else 1) for t in teams)
 print('álbum:', album_build(), 'cartas de equipos')
-shutil.copy('vendor/mqtt.min.js',OUT+'/mqtt.min.js')
+shutil.copy('vendor/mqtt.min.js',OUT+'/mqtt.min.js'); shutil.copy('oro.webp',OUT+'/oro.webp')
 if os.path.exists(OUT+'/peerjs.min.js'): os.remove(OUT+'/peerjs.min.js')
 csp=("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
      "font-src 'self'; img-src 'self' data:; "
