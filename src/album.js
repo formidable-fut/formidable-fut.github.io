@@ -30,8 +30,8 @@ function albBuild(j){
   const fs={id:"formidable", n:"Formidable", c1:"#141518", c2:"#e2a704", cards:[]};
   GAMES.forEach((g,i)=>{ const id="f-"+g.id, k=CARD_KIT[g.id]||[g.c,"#fff"]; cards[id]={id, sec:"formidable", no:i+1, n:g.t, sub:g.s, r:"modo", kind:"game", ic:g.ic, c1:k[0], c2:k[1]}; fs.cards.push(id); });
   let no=GAMES.length;
-  cards["f-diario"]={id:"f-diario", sec:"formidable", no:++no, n:"Reto diario", sub:"5 minijuegos al día", r:"modo", kind:"game", ic:"cal", c1:"#14532d", c2:"#e2a704"}; fs.cards.push("f-diario");
-  [["album","Álbum","Colecciona, cambia, completa","modo"],["logo","El sello","Minijuegos de fútbol","ultra"],["balon","El balón","Edición dorada","oro"]].forEach(([k,n,sub,r])=>{
+  cards["f-diario"]={id:"f-diario", sec:"formidable", no:++no, n:L("Reto diario","Daily challenge"), sub:L("5 minijuegos al día","5 minigames a day"), r:"modo", kind:"game", ic:"cal", c1:"#14532d", c2:"#e2a704"}; fs.cards.push("f-diario");
+  [["album",L("Álbum","Album"),L("Colecciona, cambia, completa","Collect, swap, complete"),"modo"],["logo",L("El sello","The seal"),L("Minijuegos de fútbol","Football minigames"),"ultra"],["balon",L("El balón","The ball"),L("Edición dorada","Gold edition"),"oro"]].forEach(([k,n,sub,r])=>{
     const id="f-"+k; cards[id]={id, sec:"formidable", no:++no, n, sub, r, kind:k, c1:k==="album"?"#1d1e21":"#141518", c2:"#e2a704"}; fs.cards.push(id); });
   secs.push(fs);
   ((j&&j.teams)||[]).forEach(t=>{
@@ -206,7 +206,7 @@ function albRxView(k0){
   const close=()=>{ o.classList.add("out"); document.body.classList.remove("pkon"); setTimeout(()=>{ o.remove(); if(location.hash.slice(1)==="album") albumPage(); },220); };
   let seen=-1; const draw=()=>{ const k=list[i], g=RXG[RX[k].g], on=rxFavs().includes(k); o.dataset.r=g==="gold"?"oro":"escudo";
     o.innerHTML=`<i class="pko-tint"></i><button class="pko-x" aria-label="${L("Cerrar","Close")}">✕</button><div class="pko-st"><div class="rxbig open ${g}" style="--fs:${rxFs(k)}px"><span class="tx">${rxHtml(k)}</span></div></div>
-      <div class="alv-tx"><b>Chat</b><span><em class="rx-${g}">${g==="gold"?L("Oro","Gold"):L("Plata","Silver")}</em></span><small>${on?L("La tienes a mano en el chat","It's to hand in the chat"):L("★ para tenerla a mano en el chat","★ to have it to hand in the chat")}</small></div>
+      <div class="alv-tx"><b>Chat</b><span><em class="rx-${g}">${g==="gold"?L("Oro","Gold"):L("Plata","Silver")}</em></span><small>${on?L("La tienes a mano en el chat","Quick access in the chat"):L("★ para tenerla a mano en el chat","★ for quick access in the chat")}</small></div>
       <div class="alv-nav"><button class="btn ghost" data-a="p" aria-label="${L("Anterior","Previous")}" ${i?"":"disabled"}>←</button><span>${i+1}/${list.length}</span><button class="btn ghost avf${on?" on":""}" data-a="f" aria-label="${L("Favorita","Favourite")}">★</button><button class="btn ghost" data-a="n" aria-label="${L("Siguiente","Next")}" ${i<list.length-1?"":"disabled"}>→</button></div>`;
     rxShape(o.querySelector(".rxbig"), k!==seen); seen=k;
     o.querySelector(".pko-x").onclick=close;
@@ -218,7 +218,7 @@ function rxFavSet(k, on){ const f=rxFavs();
   else { const h=f.indexOf(k); if(h>=0) f[h]=null; }
   rxFavSave(f); return true; }
 /* fila de reacciones del escaparate y selector de hueco */
-const rxFavRow = () => `<div class="alfav-h rx"><b>${L("Mis reacciones","My reactions")}</b><small>${L("A mano en el chat","To hand in chat")}</small></div><div class="rxfav">${rxFavs().map((k,h)=>k==null?`<button type="button" class="alfav-e" data-rxp="${h}"><span>+</span><small>${L("Elegir","Choose")}</small></button>`:`<button type="button" class="rxc ${RXG[RX[k].g]}" data-rxp="${h}">${rxHtml(k)}</button>`).join("")}</div>`;
+const rxFavRow = () => `<div class="alfav-h rx"><b>${L("Mis reacciones","My reactions")}</b><small>${L("A mano en el chat","Quick access in chat")}</small></div><div class="rxfav">${rxFavs().map((k,h)=>k==null?`<button type="button" class="alfav-e" data-rxp="${h}"><span>+</span><small>${L("Elegir","Choose")}</small></button>`:`<button type="button" class="rxc ${RXG[RX[k].g]}" data-rxp="${h}">${rxHtml(k)}</button>`).join("")}</div>`;
 function albRxPick(slot){
   const f=rxFavs(), cur=f[slot], list=rxPrem().filter(k=>!f.includes(k));
   if(cur==null&&!list.length){ onlToast(rxPrem().length?L("Ya tienes todas las tuyas puestas","All of yours are already in"):L("Aún no tienes reacciones: salen en los sobres","No reactions yet: they come in packs")); return; }
