@@ -599,7 +599,7 @@ function trIn(text, re){
 }
 const trUsed = s => s.trade.day===albDay();
 async function albShare(code, title){
-  const txt=`${title}\n${L("Pega el enlace en Álbum → Intercambio:","Paste the link in Album → Swap:")}\n${trLink(code)}`;
+  const txt=`${title}\n${L("Abre el enlace o pégalo en Intercambio:","Open the link or paste it in Swap:")}\n${trLink(code)}`;
   if(navigator.share){ try{ await navigator.share({text:txt}); return; }catch(e){ if(e&&e.name==="AbortError") return; } }
   try{ await navigator.clipboard.writeText(txt); onlToast(L("Mensaje copiado","Message copied")); }catch(e){ onlToast(L("No se pudo copiar","Couldn't copy")); }
 }
