@@ -2099,6 +2099,11 @@ a.btn{display:inline-grid;place-items:center;text-decoration:none}
 .alslots i.on{display:grid;place-items:center;border:1.5px solid #d9a83a;background:#1d1e21;box-shadow:0 4px 10px -6px rgba(217,168,58,.7)}.alslots i.on .fball{width:13px;height:13px;border:0;transform:none}
 .alslots i:nth-child(odd){transform:translateY(3px)}
 :root[data-theme=dark] .alhome{box-shadow:0 0 0 1px rgba(255,255,255,.1) inset}
+.alhome.full,:root[data-theme=dark] .alhome.full{box-shadow:0 0 0 2px #e2a704 inset}
+.alhome.full b{color:#f3c53c;margin-top:6px}
+.alhome.full .k>span:last-child{color:#f3c53c}
+:root[data-theme=oro] .alhome.full b,:root[data-theme=oro] .alhome.full .k>span:last-child{color:var(--oro-t)}
+:root[data-theme=oro] .alhome.full{box-shadow:0 0 0 2px var(--oro-t) inset}
 @media(prefers-reduced-motion:reduce){.pko-arw{animation:none}}
 /* Modo ligero (Android y equipos con poca memoria): menos capas de GPU para que no desaparezcan cartas al desplazar ni se atasque la apertura de balones */
 html.lite .ac.sm,html.lite .ac.sm *{will-change:auto!important}

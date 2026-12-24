@@ -871,7 +871,7 @@ const albGoldCheck = s => { if(!albFull(s)||store.get("finOK",false)) return;
 function albHome(){
   if(!ALB) return "";
   const s=albS(), own=albOwned(s), tot=ALB.ids.length; setTimeout(()=>albGoldCheck(s), 0);
-  const pick=["f-balon","f-logo","f-album"];
-  return `<a class="alhome" href="#album"><span class="tx"><span class="k"><span>${L("Álbum","Album")}</span><i class="albar"><i style="width:${tot?Math.max(own?3:0,Math.round(own/tot*100)):0}%"></i></i><span>${own}/${tot}</span></span><b>${L("Colecciona cartas","Collect cards")}</b><small>${albN(s)?`<em class="pkc">${PACK_MINI}${albN(s)} ${albN(s)>1?L("sobres por abrir","packs to open"):L("sobre por abrir","pack to open")}</em>`:L("Gana sobres jugando cada día","Earn packs by playing every day")}</small></span>
+  const full=albFull(s);
+  return `<a class="alhome${full?" full":""}" href="#album"><span class="tx"><span class="k"><span>${L("Álbum","Album")}</span><i class="albar"><i style="width:${tot?Math.max(own?3:0,Math.round(own/tot*100)):0}%"></i></i><span>${own}/${tot}</span></span><b>${full?L("Álbum completo","Album complete"):L("Colecciona cartas","Collect cards")}</b><small>${albN(s)?`<em class="pkc">${PACK_MINI}${albN(s)} ${albN(s)>1?L("sobres por abrir","packs to open"):L("sobre por abrir","pack to open")}</em>`:full?L("Tienes todas las cartas","You have every card"):L("Gana sobres jugando cada día","Earn packs by playing every day")}</small></span>
     <span class="alslots" aria-hidden="true">${Array.from({length:8},(_,k)=>(k<Math.max(own?1:0,Math.round(own/tot*8))?`<i class="on"><i class="fball"></i></i>`:`<i></i>`)).join("")}</span></a>`;
 }
