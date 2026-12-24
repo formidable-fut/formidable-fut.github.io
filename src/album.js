@@ -667,9 +667,12 @@ function albTabPacks(s){
     </ul>
     <p class="foot">${L("Las diarias cambian cada día. Tu colección se guarda en este dispositivo: pásala a otro con la copia de seguridad (Reto diario → Estadísticas).","Dailies change every day. Your collection is saved on this device: move it with the backup (Daily challenge → Stats).")}</p>`;
 }
+const trSel = st => st.sel&&ALB.cards[st.sel] ? `${L("Elegida","Picked")}: <b>${esc(ALB.cards[st.sel].n)}</b>` : L("Elige una carta repetida","Pick a duplicate");
 function albTabTrade(s){
   const used=trUsed(s), pend=s.trade.pend, dup=albDupes(s), st=ALB_TR;
   const grid=(ids,attr)=>`<div class="algrid tr">${ids.map(id=>`<button class="alown${st.sel===id?" sel":""}" ${attr}="${esc(id)}" aria-label="${esc(ALB.cards[id].n)}">${lzCard(id)}<em class="tg">×${s.own[id]}</em></button>`).join("")}</div>`;
+  /* barra con el botón, siempre a la vista abajo mientras se elige: la lista puede ser larguísima */
+  const bar=btns=>`<div class="trbar"><p id="trsel">${trSel(st)}</p><div class="row">${btns}</div></div>`;
   let h=`<p class="rule">${L("Cambia <b>una carta repetida al día</b> con un amigo. Uno crea el código, el otro lo pega y devuelve otro código con su carta.","Swap <b>one duplicate card a day</b> with a friend. One makes a code, the other pastes it and sends back a code with their card.")}</p>`;
   if(pend){
     h+=`<div class="altr"><h3 class="ph">${L("Esperando a tu amigo","Waiting for your friend")}</h3><div class="altr-c">${albCard(pend.c,{cls:"sm"})}<div><p>${L("Has ofrecido esta carta. Envía el código y pega aquí la respuesta.","You offered this card. Send the code and paste the reply here.")}</p>
@@ -687,17 +690,18 @@ function albTabTrade(s){
   if(st.offer){
     const c=ALB.cards[st.offer.c];
     h+=`<div class="altr"><h3 class="ph">${L("Te ofrecen","They offer")}</h3><div class="altr-c">${albCard(st.offer.c,{cls:"sm"})}<div><p><b>${esc(c.n)}</b> · ${rarName(c.r)}${s.own[st.offer.c]?` · ${L("ya la tienes","you have it")}`:` · <span class="nwt">${L("no la tienes","you don't have it")}</span>`}</p></div></div>
-      ${dup.length?`<p class="lbl">${L("Elige qué repetida das a cambio","Pick which duplicate you give back")}</p>${grid(dup,"data-give")}<div class="row"><button class="btn" id="tracc" ${st.sel?"":"disabled"}>${L("Aceptar intercambio","Accept swap")}</button><button class="btn ghost" id="trback">${L("Cancelar","Cancel")}</button></div>`
+      ${dup.length?`<p class="lbl">${L("Elige qué repetida das a cambio","Pick which duplicate you give back")}</p>${grid(dup,"data-give")}${bar(`<button class="btn" id="tracc" ${st.sel?"":"disabled"}>${L("Aceptar intercambio","Accept swap")}</button><button class="btn ghost" id="trback">${L("Cancelar","Cancel")}</button>`)}`
                  :`<p class="lbl">${L("No tienes repetidas para dar a cambio. Abre más sobres y vuelve.","You have no duplicates to give back. Open more packs and come back.")}</p><div class="row"><button class="btn ghost" id="trback">${L("Volver","Back")}</button></div>`}</div>`;
     return h;
   }
   h+=`<div class="altr"><h3 class="ph">${L("Tengo un código","I have a code")}</h3><textarea id="trin" rows="3" spellcheck="false" autocomplete="off" placeholder="${L("Pega aquí el código de tu amigo","Paste your friend's code here")}"></textarea><div class="row"><button class="btn ghost" id="trread">${L("Ver oferta","See offer")}</button></div></div>
-    <div class="altr"><h3 class="ph">${L("Ofrecer una repetida","Offer a duplicate")}</h3>${dup.length?`${grid(dup,"data-offer")}<div class="row"><button class="btn" id="trmake" ${st.sel?"":"disabled"}>${L("Crear código","Make code")}</button></div>`:`<p class="lbl">${L("Aún no tienes repetidas.","You have no duplicates yet.")}</p>`}</div>`;
+    <div class="altr"><h3 class="ph">${L("Ofrecer una repetida","Offer a duplicate")}</h3>${dup.length?`${grid(dup,"data-offer")}${bar(`<button class="btn" id="trmake" ${st.sel?"":"disabled"}>${L("Crear código","Make code")}</button>`)}`:`<p class="lbl">${L("Aún no tienes repetidas.","You have no duplicates yet.")}</p>`}</div>`;
   return h;
 }
 function albBindTrade(){
   const s=albS(), st=ALB_TR, re=()=>albumPage();
-  app.querySelectorAll("[data-offer],[data-give]").forEach(b=>b.onclick=()=>{ st.sel=b.dataset.offer||b.dataset.give; re(); });
+  app.querySelectorAll("[data-offer],[data-give]").forEach(b=>b.onclick=()=>{ st.sel=b.dataset.offer||b.dataset.give; hap(6); app.querySelectorAll(".alown.sel").forEach(x=>x.classList.remove("sel")); b.classList.add("sel");
+    const t=document.getElementById("trsel"), k=document.getElementById("trmake")||document.getElementById("tracc"); if(t) t.innerHTML=trSel(st); if(k) k.disabled=false; });
   on("trmake",()=>{ if(!st.sel) return; const c=ALB.cards[st.sel];
     askSheet(L(`¿Ofrecer ${c.n}? Hoy ya no podrás hacer otro intercambio.`,`Offer ${c.n}? You won't be able to swap again today.`), L("Crear código","Make code"), ()=>{
       const s2=albS(); if(trUsed(s2)||!(s2.own[st.sel]>1)) return re();

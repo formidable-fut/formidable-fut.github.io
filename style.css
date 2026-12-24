@@ -2248,3 +2248,6 @@ body.hasanc.chatf{padding-bottom:140px}
 .ac.sm{perspective:none}.ac.sm .ac-in{transform:none!important;transform-style:flat!important}
 .ac.sm .ac-f,.ac.sm .ac-f *{backface-visibility:visible!important;-webkit-backface-visibility:visible!important}
 .lz{display:block;aspect-ratio:5/7;border-radius:8px;background:rgba(128,120,100,.14)}.lz:not(:empty){background:none}
+.trbar{position:sticky;bottom:0;z-index:6;margin:0 -16px -16px;padding:10px 16px calc(12px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);border-radius:0 0 18px 18px;display:flex;flex-direction:column;gap:8px}
+.trbar p{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.trbar .btn{flex:1}
+body.hasanc .trbar{bottom:calc(74px + env(safe-area-inset-bottom));padding-bottom:12px}
