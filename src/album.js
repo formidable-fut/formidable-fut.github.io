@@ -761,7 +761,7 @@ function albumPage(){
   const tabs=[["album",L("Álbum","Album")],["sobres",L("Sobres","Packs")+(albN(s)?` <em class="tn">${albN(s)}</em>`:"")],["cambio",L("Intercambio","Swap")]];
   app.innerHTML = top(L("Álbum","Album"), `<em>${own}</em>/${ALB.ids.length}`) + `
     <div class="seg altabs">${tabs.map(([k,t])=>`<button data-tab="${k}" class="${ATAB===k?"on":""}">${t}</button>`).join("")}</div>
-    <div class="alw">${ATAB==="sobres"?albTabPacks(s):ATAB==="cambio"?albTabTrade(s):albTabAlbum(s)}</div>${albIlim()?`<div class="surrow row"><button class="btn surr" id="albreset">${L("Reiniciar álbum (pruebas)","Reset album (testing)")}</button></div>`:""}`;
+    <div class="alw">${ATAB==="sobres"?albTabPacks(s):ATAB==="cambio"?albTabTrade(s):albTabAlbum(s)}</div>${albIlim()?`<div class="surrow row"><button class="btn surr" id="albreset">${L("Reiniciar álbum (pruebas)","Reset album (testing)")}</button></div>${albFull(s)?`<div class="surrow row"><button class="btn surr" id="albtest">${L("Probar final por intercambio","Test ending by swap")}</button></div>`:""}`:""}`;
   bindBack(); albLazy(app);
   app.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{ ATAB=b.dataset.tab; if(ATAB!=="cambio") ALB_TR={}; albumPage(); window.scrollTo(0,0); });
   app.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>albView(b.dataset.view));
@@ -777,6 +777,15 @@ function albumPage(){
   const pk=app.querySelector(".alpk .pk"); if(pk){ albTilt(pk,{max:10, idle:true, onTap:()=>{ if(albN(albS())) albOpen(); }}); }
   on("alopen", albOpen, true); on("finrep", albFinale, true);
   /* solo con ILIM: borra cartas, reacciones, favoritas y sobres de este dispositivo y empieza de cero */
+  /* pruebas (ILIM): quita una carta y copia el enlace de un amigo ficticio que la ofrece; libera el intercambio de hoy */
+  on("albtest",()=>{ const s0=albS(); if(s0.trade.pend||(s0.trade.last&&!s0.trade.sent)) return onlToast(L("Termina antes el intercambio que tienes a medias","Finish your swap in progress first"));
+    const fav=albFavs(s0), c=ALB.ids.filter(id=>!fav.includes(id)).sort((a,b)=>s0.own[a]-s0.own[b])[0]; if(!c) return;
+    if(!albDupes(s0).some(id=>id!==c)) return onlToast(L("Necesitas alguna repetida para dar a cambio","You need a duplicate to give back"));
+    askSheet(L(`Se quita ${ALB.cards[c].n} de tu álbum y se copia un enlace para recuperarla.`,`${ALB.cards[c].n} will be removed from your album and a link to get it back will be copied.`), L("Quitar y copiar","Remove and copy"), async()=>{
+      const s2=albS(); delete s2.own[c]; s2.trade={day:""}; albSave(s2); store.set("finOK",false); ALB_TR={}; ATAB="cambio";
+      const code=trMake({k:"o", n:"t"+Math.random().toString(36).slice(2,9), c}); let ok=true;
+      try{ await navigator.clipboard.writeText(trLink(code)); }catch(e){ ok=false; }
+      albumPage(); window.scrollTo(0,0); if(ok) onlToast(L("Enlace copiado: dale a Pegar mensaje","Link copied: tap Paste message")); else { const t=document.getElementById("trin"); if(t) t.value=trLink(code); onlToast(L("Dale a Pegar mensaje","Tap Paste message")); } }, "liar"); },true);
   on("albreset",()=>askSheet(L("¿Borrar todas tus cartas, reacciones y sobres de este dispositivo? No se puede deshacer.","Delete all your cards, reactions and packs on this device? This can't be undone."), L("Borrar todo","Delete all"), ()=>{ store.set("album",null); store.set("finOK",false); store.set("oroOK",false); ALB_TR={}; albS(); albumPage(); window.scrollTo(0,0); onlToast(L("Álbum a cero","Album reset")); }, "liar"),true);
   if(ATAB==="cambio") albBindTrade();
 }
