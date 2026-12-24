@@ -2073,6 +2073,11 @@ body.hasanc.chatf{padding-bottom:140px}
 @media(max-width:350px){.fin-bt .row .btn{font-size:12px;letter-spacing:0}}
 @media(max-height:700px){.fin-un{margin-top:10px;padding:8px 12px}.fin-un b{font-size:15px}.fin-un small{font-size:12px}.fin-bt{margin-top:10px}.fin-tx{top:calc(var(--cy) + var(--d)/2 + 14px)}}
 @media(prefers-reduced-motion:reduce){.fin *{animation:none!important;transition:none!important}}
+/* cartas pequeñas: sin capa propia en la tarjeta gráfica (una por carta agotaba la memoria del iPhone) */
+.ac.sm,.ac.sm *{will-change:auto!important}
+.ac.sm{perspective:none}.ac.sm .ac-in{transform:none!important;transform-style:flat!important}
+.ac.sm .ac-f,.ac.sm .ac-f *{backface-visibility:visible!important;-webkit-backface-visibility:visible!important}
+.lz{display:block;aspect-ratio:5/7;border-radius:8px;background:rgba(128,120,100,.14)}.lz:not(:empty){background:none}
 </style>
 </head>
 <body>

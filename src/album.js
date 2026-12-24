@@ -596,13 +596,23 @@ function albFavSet(id, on){
 function albPick(slot){
   const s=albS(), f=albFavs(s), list=ALB.ids.filter(id=>s.own[id]>0&&!f.includes(id));
   const o=document.createElement("div"); o.className="alpick"; document.body.classList.add("pkon");
-  o.innerHTML=`<div class="alpick-bg"></div><div class="alpick-s"><div class="alpick-h"><b>${L("Elige una favorita","Pick a favourite")}</b><button class="pko-x" aria-label="${L("Cerrar","Close")}">✕</button></div><div class="algrid">${list.map(id=>`<button class="alown" data-pick="${esc(id)}">${albCard(id,{cls:"sm"})}</button>`).join("")}</div></div>`;
-  document.body.appendChild(o);
+  o.innerHTML=`<div class="alpick-bg"></div><div class="alpick-s"><div class="alpick-h"><b>${L("Elige una favorita","Pick a favourite")}</b><button class="pko-x" aria-label="${L("Cerrar","Close")}">✕</button></div><div class="algrid">${list.map(id=>`<button class="alown" data-pick="${esc(id)}" aria-label="${esc(ALB.cards[id].n)}">${lzCard(id)}</button>`).join("")}</div></div>`;
+  document.body.appendChild(o); albLazy(o, o.querySelector(".alpick-s"));
   const close=()=>{ o.remove(); document.body.classList.remove("pkon"); };
   o.querySelector(".alpick-bg").onclick=close; o.querySelector(".pko-x").onclick=close;
   o.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{ const s2=albS(), f2=albFavs(s2); f2[slot]=b.dataset.pick; s2.fav=f2; albSave(s2); hap(10); close(); albumPage(); });
 }
 
+/* cuadrículas de cartas: solo existen las que se ven (y un poco más arriba y abajo); el resto es un hueco del mismo tamaño.
+   Con las 295 dibujadas a la vez, Safari se quedaba sin memoria y cerraba la página. */
+const lzCard = id => `<span class="lz" data-lz="${esc(id)}"></span>`;
+let LZ_IO=[];
+function albLazy(root, scroller){
+  LZ_IO=LZ_IO.filter(x=>{ if(x.root.isConnected&&x.root!==root) return true; x.io.disconnect(); return false; });
+  const els=root.querySelectorAll(".lz"); if(!els.length) return;
+  const io=new IntersectionObserver(l=>l.forEach(e=>{ const t=e.target; if(e.isIntersecting){ if(!t.firstChild) t.innerHTML=albCard(t.dataset.lz,{cls:"sm"}); } else if(t.firstChild) t.textContent=""; }), {root:scroller||null, rootMargin:"500px 0px"});
+  els.forEach(e=>io.observe(e)); LZ_IO.push({root,io});
+}
 /* nombre en la carta: se reduce si es largo para que quepa entero */
 const albNm = n => { const l=[...String(n)].length; return `<div class="ac-nm"${l>12?` style="font-size:${Math.max(6.4,10.4*12/l).toFixed(2)}cqw"`:""}>${esc(n)}</div>`; };
 /* ---------- página ---------- */
@@ -616,7 +626,7 @@ function albTabAlbum(s){
     const cl=albCol().includes(sec.id);
     return `<section class="alsec${cl?" cl":""}" id="al-${esc(sec.id)}"><button type="button" class="alsh" data-col="${esc(sec.id)}" aria-expanded="${!cl}"><span class="dot" style="--c1:${esc(sec.c1)};--c2:${esc(sec.c2)}"></span><h3>${esc(sec.n)}</h3><span class="ct">${o}/${sec.cards.length}</span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
       <div class="algrid">${sec.cards.map(id=>{ const c=ALB.cards[id], n=s.own[id]||0;
-        return n ? `<button class="alown" data-view="${esc(id)}" aria-label="${esc(c.n)}">${albCard(id,{cls:"sm"})}${n>1?`<em class="tg">×${n}</em>`:""}${s.neu[id]?`<em class="tg nw">${L("Nueva","New")}</em>`:""}</button>`
+        return n ? `<button class="alown" data-view="${esc(id)}" aria-label="${esc(c.n)}">${lzCard(id)}${n>1?`<em class="tg">×${n}</em>`:""}${s.neu[id]?`<em class="tg nw">${L("Nueva","New")}</em>`:""}</button>`
                  : `<div class="alslot r-${c.r}"><span class="no">${String(c.no).padStart(2,"0")}</span><small>${esc(c.n)}</small></div>`; }).join("")}</div></section>${sec.id==="formidable"?albRxSec(s):""}`; }).join("")}`;
 }
 /* anuncio con recompensa (vista previa hasta activar AdSense): 1 sobre por anuncio, máximo 2 al día */
@@ -659,7 +669,7 @@ function albTabPacks(s){
 }
 function albTabTrade(s){
   const used=trUsed(s), pend=s.trade.pend, dup=albDupes(s), st=ALB_TR;
-  const grid=(ids,attr)=>`<div class="algrid tr">${ids.map(id=>`<button class="alown${st.sel===id?" sel":""}" ${attr}="${esc(id)}">${albCard(id,{cls:"sm"})}<em class="tg">×${s.own[id]}</em></button>`).join("")}</div>`;
+  const grid=(ids,attr)=>`<div class="algrid tr">${ids.map(id=>`<button class="alown${st.sel===id?" sel":""}" ${attr}="${esc(id)}" aria-label="${esc(ALB.cards[id].n)}">${lzCard(id)}<em class="tg">×${s.own[id]}</em></button>`).join("")}</div>`;
   let h=`<p class="rule">${L("Cambia <b>una carta repetida al día</b> con un amigo. Uno crea el código, el otro lo pega y devuelve otro código con su carta.","Swap <b>one duplicate card a day</b> with a friend. One makes a code, the other pastes it and sends back a code with their card.")}</p>`;
   if(pend){
     h+=`<div class="altr"><h3 class="ph">${L("Esperando a tu amigo","Waiting for your friend")}</h3><div class="altr-c">${albCard(pend.c,{cls:"sm"})}<div><p>${L("Has ofrecido esta carta. Envía el código y pega aquí la respuesta.","You offered this card. Send the code and paste the reply here.")}</p>
@@ -722,7 +732,7 @@ function albumPage(){
   app.innerHTML = top(L("Álbum","Album"), `<em>${own}</em>/${ALB.ids.length}`) + `
     <div class="seg altabs">${tabs.map(([k,t])=>`<button data-tab="${k}" class="${ATAB===k?"on":""}">${t}</button>`).join("")}</div>
     <div class="alw">${ATAB==="sobres"?albTabPacks(s):ATAB==="cambio"?albTabTrade(s):albTabAlbum(s)}</div>${albIlim()?`<div class="surrow row"><button class="btn surr" id="albreset">${L("Reiniciar álbum (pruebas)","Reset album (testing)")}</button></div>`:""}`;
-  bindBack();
+  bindBack(); albLazy(app);
   app.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{ ATAB=b.dataset.tab; if(ATAB!=="cambio") ALB_TR={}; albumPage(); window.scrollTo(0,0); });
   app.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>albView(b.dataset.view));
   app.querySelectorAll("[data-favv]").forEach(b=>b.onclick=()=>albView(b.dataset.favv, albFavs(albS()).filter(x=>x&&albS().own[x]>0)));
