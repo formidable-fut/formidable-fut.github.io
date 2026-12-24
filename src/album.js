@@ -827,7 +827,7 @@ function albFinale(){
   const prev=theme(), ids=ALB.ids, N=ids.length, lite=LITE(), still=RM();
   { const im=new Image(); im.src="oro.webp"; }
   const o=document.createElement("div"); o.id="fin"; o.className="pko fin"; o.setAttribute("role","dialog"); o.setAttribute("aria-label",L("Álbum completo","Album complete"));
-  o.innerHTML=`<i class="fin-wave"></i><canvas></canvas><i class="fin-glow"></i><i class="fball fin-ball" aria-hidden="true"></i><i class="fin-ring"></i>
+  o.innerHTML=`<i class="fin-wave"></i><canvas></canvas><div class="fin-lg" aria-label="Formidable.fut">FORMIDABLE<i></i></div><i class="fin-glow"></i><i class="fball fin-ball" aria-hidden="true"></i><i class="fin-ring"></i>
     <div class="fin-ct"><b>0</b><span>/${N}</span></div>
     <div class="fin-tx"><h2>${L("¡Álbum completo!","Album complete!")}</h2><p class="fin-n">${N}/${N} ${L("cartas","cards")}</p>
       <div class="fin-un"><i class="fball" aria-hidden="true"></i><span><b>${L("Has desbloqueado el modo Oro","You've unlocked Gold mode")}</b><small>${L("Cámbialo cuando quieras con el botón Día / Noche / Oro","Switch any time with the Day / Night / Gold button")}</small></span></div>
@@ -835,7 +835,7 @@ function albFinale(){
   document.body.appendChild(o); document.body.classList.add("pkon");
   const setTh=t=>{ document.documentElement.dataset.theme=t; store.set("theme",t); };
   const cv=o.querySelector("canvas"), x=cv.getContext("2d"), num=o.querySelector(".fin-ct b"), W=innerWidth, H=innerHeight, D=Math.min(2,window.devicePixelRatio||1);
-  const av=H-370, R=Math.max(56,Math.min(W*.36,av*.42,170)), cx=W/2, cy=Math.round(22+Math.max(R,av/2)); cv.width=W*D; cv.height=H*D; o.style.setProperty("--cx",cx+"px"); o.style.setProperty("--cy",cy+"px"); o.style.setProperty("--d",R*2+"px");
+  const lb=Math.round(o.querySelector(".fin-lg").getBoundingClientRect().bottom)+8, av=H-348-lb, R=Math.max(56,Math.min(W*.36,av*.42,170)), cx=W/2, cy=Math.round(lb+Math.max(R,av/2)); cv.width=W*D; cv.height=H*D; o.style.setProperty("--cx",cx+"px"); o.style.setProperty("--cy",cy+"px"); o.style.setProperty("--d",R*2+"px");
   let img=null, raf=0, stage=0, tm=[]; const later=(f,ms)=>tm.push(setTimeout(f,ms));
   finImage().then(b=>{ img=b; }).catch(()=>{});
   /* cartas: salen de todos los lados, en orden, y van cayendo en su sitio */
