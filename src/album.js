@@ -705,7 +705,7 @@ function albTabTrade(s){
   if(pend){
     h+=`<div class="altr"><h3 class="ph">${L("Esperando a tu amigo","Waiting for your friend")}</h3><div class="altr-c">${albCard(pend.c,{cls:"sm"})}<div><p>${L("Has ofrecido esta carta. Envíale el mensaje a tu amigo y, cuando te conteste, abre su enlace o pega aquí lo que te mande.","You offered this card. Send your friend the message and, when they reply, open their link or paste what they send.")}</p>
       <div class="row"><button class="btn ghost" id="trshare">${L("Enviar a tu amigo","Send to your friend")}</button></div></div></div>
-      <textarea id="trin" rows="3" spellcheck="false" autocomplete="off" placeholder="${L("Pega aquí el mensaje entero de tu amigo","Paste your friend's whole message here")}"></textarea>
+      <textarea id="trin" rows="3" spellcheck="false" autocomplete="off" placeholder="${L("Abre el enlace de tu amigo o pégalo aquí si estás por acceso directo","Open your friend's link, or paste it here if you're using the Home Screen icon")}"></textarea>
       <div class="row"><button class="btn" id="trpaste">${L("Pegar mensaje","Paste message")}</button><button class="btn ghost" id="trcancel">${L("Cancelar","Cancel")}</button></div></div>`;
     return h;
   }
@@ -722,7 +722,7 @@ function albTabTrade(s){
                  :`<p class="lbl">${L("No tienes repetidas para dar a cambio. Abre más sobres y vuelve.","You have no duplicates to give back. Open more packs and come back.")}</p><div class="row"><button class="btn ghost" id="trback">${L("Volver","Back")}</button></div>`}</div>`;
     return h;
   }
-  h+=`<div class="altr"><h3 class="ph">${L("Me han ofrecido una carta","I've been offered a card")}</h3><textarea id="trin" rows="3" spellcheck="false" autocomplete="off" placeholder="${L("Pega aquí el mensaje entero de tu amigo","Paste your friend's whole message here")}"></textarea><div class="row"><button class="btn" id="trpaste">${L("Pegar mensaje","Paste message")}</button></div></div>
+  h+=`<div class="altr"><h3 class="ph">${L("Me han ofrecido una carta","I've been offered a card")}</h3><textarea id="trin" rows="3" spellcheck="false" autocomplete="off" placeholder="${L("Abre el enlace de tu amigo o pégalo aquí si estás por acceso directo","Open your friend's link, or paste it here if you're using the Home Screen icon")}"></textarea><div class="row"><button class="btn" id="trpaste">${L("Pegar mensaje","Paste message")}</button></div></div>
     <div class="altr"><h3 class="ph">${L("Ofrecer una repetida","Offer a duplicate")}</h3>${dup.length?`${grid(dup,"data-offer")}${bar(`<button class="btn" id="trmake" ${st.sel?"":"disabled"}>${L("Ofrecer carta","Offer card")}</button>`)}`:`<p class="lbl">${L("Aún no tienes repetidas.","You have no duplicates yet.")}</p>`}</div>`;
   return h;
 }
