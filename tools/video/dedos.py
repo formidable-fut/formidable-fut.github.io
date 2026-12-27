@@ -28,16 +28,16 @@ def monta(guion, voces):
         r = R["c1"] + .12; R["r"] = r; return R, r
     def cierra(R, a, r, baja, son_="bien"):
         nonlocal t
-        s(r, son_); f = di(a, r + .06); R["baja"] = baja; s(baja, "dedo"); t = f + .34; ron.append(R)
-    R, r = ronda("mm", "a1", 2.2, "a2"); cierra(R, "a2", r, w("a2", busca("a2", "baja"), r + .06))
-    R, r = ronda("conexion", "b1", 3.2, "b2"); R["sol"] = [w("b2", i, r + .06) for i in range(3)]; cierra(R, "b2", r, w("b2", busca("b2", "otro"), r + .06))
-    R, r = ronda("impostor", "c1", 4.0, "c2"); z = r + .06; R["trampa"] = w("c2", busca("c2", "owen"), z); R["gano"] = w("c2", busca("c2", "pues"), z); R["r2"] = w("c2", busca("c2", "henry"), z)
+        s(r, son_); f = di(a, r + .06); R["baja"] = baja; s(baja, "dedo"); t = f + .24; ron.append(R)
+    R, r = ronda("mm", "a1", 1.9, "a2"); cierra(R, "a2", r, w("a2", busca("a2", "baja"), r + .06))
+    R, r = ronda("conexion", "b1", 2.9, "b2"); R["sol"] = [w("b2", i, r + .06) for i in range(3)]; cierra(R, "b2", r, w("b2", busca("b2", "otro"), r + .06))
+    R, r = ronda("impostor", "c1", 3.4, "c2"); z = r + .06; R["trampa"] = w("c2", busca("c2", "owen"), z); R["gano"] = w("c2", busca("c2", "pues"), z); R["r2"] = w("c2", busca("c2", "henry"), z)
     s(R["gano"] + .15, "fuera"); s(R["r2"], "bien"); cierra(R, "c2", r, R["r2"] + .45, "elige")
-    R, r = ronda("trayectoria", "d1", 4.4, "d2"); cierra(R, "d2", r, r + .06 + D["d2"] - .1)
-    R, r = ronda("oculto", "e1", 4.6, "e2"); L = 17; orden = [3, 12, 8, 1, 15, 6, 10, 4, 14, 0, 9, 16, 2, 11, 5, 13, 7]; ini = R["c0"] - 1.3
+    R, r = ronda("trayectoria", "d1", 3.5, "d2"); cierra(R, "d2", r, w("d2", busca("d2", "la"), r + .06) + .25)
+    R, r = ronda("oculto", "e1", 3.6, "e2"); L = 17; orden = [3, 12, 8, 1, 15, 6, 10, 4, 14, 0, 9, 16, 2, 11, 5, 13, 7]; ini = R["c0"] - 1.3
     R["let"] = [0.] * L
     for k, i in enumerate(orden): R["let"][i] = ini + (r - ini) * ((k + 1) / L) ** .9; s(R["let"][i], "letra")
-    cierra(R, "e2", r, r + .06 + D["e2"] - .1)
+    cierra(R, "e2", r, w("e2", busca("e2", "te"), r + .06) + .25)
     ev["f"] = t; s(t, "pasa"); t = di("f1", t + .08) + .30; ev["f2"] = t; s(t, "gana"); t = di("f2", t + .04) + .30
     ev["f3"] = t; ev["web"] = w("f3", busca("f3", "te"), t); t = di("f3", t) + .30
     ev["f4"] = t; s(t, "entra"); t = di("f4", t) + .55; dur = round(t * FPS) / FPS
