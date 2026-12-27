@@ -11,7 +11,7 @@
    adsClient: tu id de AdSense "ca-pub-XXXXXXXXXXXXXXXX". Vacío = sin anuncios.
    adsSlots: ids de bloque de anuncio de AdSense (opcional; sin ellos solo van los anuncios automáticos).
    owner / nif / email: datos del titular para el aviso legal (obligatorio con publicidad, art. 10 LSSI). */
-const SITE = { name:"Formidable.fut", domain:"", kofi:"formidablefut", adsClient:"", adsSlots:{home:"", daily:"", end:"", game:""}, adsReward:false, owner:"", nif:"", addr:"", email:"contact@formidablefut.com", bugs:"bugs@formidablefut.com", goat:"formidablefut" };
+const SITE = { name:"Formidable.fut", domain:"formidablefut.com", kofi:"formidablefut", adsClient:"", adsSlots:{home:"", daily:"", end:"", game:""}, adsReward:false, owner:"", nif:"", addr:"", email:"contact@formidablefut.com", bugs:"bugs@formidablefut.com", goat:"formidablefut" };
 const kofiBox = () => SITE.kofi ? `<a class="kofi" href="https://ko-fi.com/${encodeURIComponent(SITE.kofi)}" target="_blank" rel="noopener"><span aria-hidden="true">☕</span><span><b>Invítame a un café</b><small>Ayuda a mantener Formidable gratis</small></span></a>`
   : `<button type="button" class="kofi soon" data-kofi-soon><span aria-hidden="true">☕</span><span><b>Invítame a un café</b><small>Muy pronto · Ayuda a mantener Formidable gratis</small></span></button>`;
 document.addEventListener("click", e=>{ if(e.target.closest("[data-kofi-soon]")) onlToast("Las donaciones llegarán muy pronto. ¡Gracias!"); });
@@ -48,7 +48,7 @@ function gFoot(){ let f=document.getElementById("gfoot"); if(!f){ f=document.cre
 const bugHref = () => `mailto:${SITE.bugs}?subject=${encodeURIComponent(L("Error en Formidable.fut","Bug in Formidable.fut"))}&body=${encodeURIComponent(L("¿Qué ha pasado?","What happened?")+"\n\n\n---\n"+L("Versión","Version")+" "+APP_V+" · "+((location.hash||"#").slice(1).split("/")[0]||L("portada","home")))}`;
 const bugLink = () => SITE.bugs?`<p class="bugl"><a href="#" data-bug>${L("¿Has visto un error? Avísanos","Spotted a mistake? Let us know")}</a></p>`:"";
 document.addEventListener("click",e=>{ const a=e.target.closest&&e.target.closest("[data-bug]"); if(a) a.href=bugHref(); },true);
-const siteFoot = (kofi=true) => `<footer class="sfoot">${kofi?kofiBox():""}<nav><a href="#legal">Aviso legal</a><a href="#privacidad">Privacidad</a><a href="#cookies">Cookies</a><span class="fbtns">${fmodeBtn()}${langBtn()}</span></nav>${bugLink()}<p>© ${new Date().getFullYear()} ${esc(SITE.name)}. Juego no oficial, sin relación con clubes, ligas ni federaciones. Los nombres de futbolistas y clubes se usan solo como datos informativos.</p><p class="src">${srcTx()}</p></footer>`;
+const siteFoot = (kofi=true) => `<footer class="sfoot">${kofi?kofiBox():""}<nav><a href="#legal">Aviso legal</a><a href="#privacidad">Privacidad</a><a href="#cookies">Cookies</a><span class="fbtns">${fmodeBtn()}${langBtn()}</span></nav>${bugLink()}${SITE.domain?`<p class="fweb" data-noi18n>${esc(SITE.domain)}</p>`:""}<p>© ${new Date().getFullYear()} ${esc(SITE.name)}. Juego no oficial, sin relación con clubes, ligas ni federaciones. Los nombres de futbolistas y clubes se usan solo como datos informativos.</p><p class="src">${srcTx()}</p></footer>`;
 const ARRW = '<svg class="arw" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const FOTOS_LOCALES = {};
 const FOTO_API = { base: "", url: p => null };
@@ -2602,7 +2602,7 @@ const DATA_SIG = () => APP_V+"-"+(D.golf||[]).length+"-"+P.length+"-"+CK.length+
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.28-j";
+const APP_V="05.28-k";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
@@ -2616,7 +2616,7 @@ function verWatch(){ verCheck(); let hid=0;
   document.addEventListener("visibilitychange",()=>{ if(document.hidden) hid=Date.now(); else if(Date.now()-hid>60000) verCheck(); });
   window.addEventListener("hashchange",()=>{ if(verNew) verGo(); else if((location.hash||"#").slice(1)==="diario") verCheck(); });
   setInterval(verCheck, 30*60000); }
-if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+if("serviceWorker" in navigator && /\.github\.io$|^(www\.)?formidablefut\.com$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 const brokerOf = code => BROKERS[ONL_ALPHA.indexOf(code[0]) % BROKERS.length];
 const onlAvail = () => typeof window.mqtt === "object" && !!(window.crypto && crypto.subtle);

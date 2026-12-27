@@ -2,7 +2,7 @@
 """Descarga de Wikipedia (inglés) las páginas con rankings largos para Minigol. Se ejecuta en GitHub Actions.
 Salida: out/rk/<n>.html.gz y out/rk/index.json (título pedido -> fichero, título real)."""
 import gzip, json, os, re, sys, time, urllib.parse, urllib.request
-UA = "FormidableFutBot/1.0 (https://formidable-fut.github.io; datos de minijuegos)"
+UA = "FormidableFutBot/1.0 (https://formidablefut.com; datos de minijuegos)"
 PAGES = [l.strip() for l in open(os.path.join(os.path.dirname(__file__), "rankings_pages.txt"), encoding="utf-8") if l.strip() and not l.startswith("#")]
 OUT = os.environ.get("OUT_RK", "out/rk"); os.makedirs(OUT, exist_ok=True); idx = {}
 for i, t in enumerate(PAGES):

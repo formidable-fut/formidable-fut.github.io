@@ -4,7 +4,7 @@ Se ejecuta en GitHub Actions (tiene internet). Solo descarga y recorta: el anál
 Salida en out/: map.json, wiki.json.gz, wd.json.gz, candidates.json, meta.json
 """
 import json, gzip, re, sys, time, os, urllib.parse, urllib.request
-UA = "FormidableFutBot/1.0 (https://formidable-fut.github.io; datos de minijuegos)"
+UA = "FormidableFutBot/1.0 (https://formidablefut.com; datos de minijuegos)"
 WP = "https://en.wikipedia.org/w/api.php"; WD = "https://www.wikidata.org/w/api.php"; SQ = "https://query.wikidata.org/sparql"
 OUT = "out"; os.makedirs(OUT, exist_ok=True)
 MIN_SITELINKS = int(os.environ.get("MIN_SITELINKS", "40")); MAX_CAND = int(os.environ.get("MAX_CAND", "3000"))

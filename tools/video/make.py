@@ -7,7 +7,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 W, H, FPS = 1080, 1920, 30
 VOCES = ["es-ES-AlvaroNeural", "es-ES-XimenaNeural", "es-MX-DaliaNeural", "en-US-BrianMultilingualNeural", "en-US-AvaMultilingualNeural"]  # rotan entre vídeos
 VOZ = os.environ.get("VOZ", "")
-URL = os.environ.get("WEB_URL", "formidable-fut.github.io")  # en pantalla; en voz se dice «Formidable punto fut»
+URL = os.environ.get("WEB_URL", "formidablefut.com")  # en pantalla; en voz se dice «Formidable punto fut»
 def elegir_voz(fecha, k=0):
     global VOZ
     if not os.environ.get("VOZ"): VOZ = VOCES[(datetime.date.fromisoformat(fecha).toordinal() + k) % len(VOCES)]
