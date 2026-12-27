@@ -21,7 +21,7 @@ const kofiBtn = () => SITE.kofi ? `<a class="kofi-h" href="https://ko-fi.com/${e
 const adPrev = () => false;   /* true: simula los anuncios (solo para diseñar; los de verdad van con SITE.adsClient) */
 const AD_SIZES = {home:"320×100 / 300×250", daily:"300×250", end:"300×250", game:"320×50 / 320×100"};
 /* con el identificador puesto se verifica la web en AdSense (etiqueta y ads.txt); los anuncios se cargan solo con adsLive:true (cuando Google apruebe la web y el mensaje de consentimiento esté publicado) */
-const adsOn = () => !!SITE.adsClient && SITE.adsLive;
+const adsOn = () => !!SITE.adsClient && SITE.adsLive && /^(www\.)?formidablefut\.com$|^localhost$/.test(location.hostname);
 /* vista de ejemplo: con ?verads en la dirección, los huecos se rellenan con un recuadro (solo en esa pestaña, sin cargar nada de Google) */
 const AD_DEMO = (()=>{ try{ if(new URLSearchParams(location.search).has("verads")) sessionStorage.setItem("ffut-verads","1"); return !!sessionStorage.getItem("ffut-verads"); }catch(e){ return false; } })();
 const adSlot = name => AD_DEMO ? `<div class="ad prev ad-${name}"><span class="adl">Publicidad</span><div class="adbox"><b>Anuncio de ejemplo</b><small>${AD_SIZES[name]||""}</small></div></div>` : adsOn() ? `<div class="ad" data-ad="${name}"><span class="adl">Publicidad</span></div>`
@@ -2642,7 +2642,7 @@ const DATA_SIG = () => APP_V+"-"+(D.golf||[]).length+"-"+P.length+"-"+CK.length+
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.28-u";
+const APP_V="05.28-v";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */

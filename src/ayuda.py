@@ -112,7 +112,7 @@ def legales(OUT,WEB,csp,ver):
     site=re.search(r'^const SITE = .*$',js,re.M).group(0); on=re.search(r'^const adsOn = .*$',js,re.M).group(0)
     i=js.index('function legalPage(kind){'); fn=js[i:js.index('\n}\n',i)+3]
     code=site+'\n'+on+"""
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])), location={host:SITE.domain}, app={}, bindBack=()=>{}, siteFoot=()=>"";
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])), location={host:SITE.domain,hostname:SITE.domain}, app={}, bindBack=()=>{}, siteFoot=()=>"";
 let LANG="es", TI=""; const top=t=>{ TI=t; return ""; };
 """+fn+"""
 const out={}; for(const l of ["es","en"]) for(const k of ["privacidad","cookies","legal"]){ LANG=l; legalPage(k); out[l+k]=[TI,app.innerHTML]; } console.log(JSON.stringify(out));"""
