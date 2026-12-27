@@ -53,12 +53,8 @@ function albS(){
   return s;
 }
 const albSave = s => store.set("album", s);
-const albIlim = () => !!store.get("ilim", false);
+const albIlim = () => false;   /* true: sobres ilimitados y botones de prueba (apagado en la web pública) */
 const albN = s => albIlim() ? 99 : s.packs;
-document.addEventListener("click", e=>{ const b=e.target.closest&&e.target.closest(".ilim:not(.adt)"); if(!b) return; const on=!albIlim(); store.set("ilim", on);
-  document.querySelectorAll(".ilim:not(.adt)").forEach(x=>x.classList.toggle("on", on)); onlToast(on?"ILIM ✓":"ILIM ✕");
-  if(!on && document.documentElement.dataset.theme==="oro" && !store.get("oroOK",false)){ document.documentElement.dataset.theme="light"; store.set("theme","light"); }
-  { const mb=document.getElementById("mode"); if(mb) mb.outerHTML=modeBtn(); } if(location.hash.slice(1)==="album") albumPage(); else if(!location.hash.slice(1)) route(); });
 const albOwned = s => ALB ? ALB.ids.filter(id=>s.own[id]>0).length : 0;
 const albDupes = s => ALB ? ALB.ids.filter(id=>s.own[id]>1) : [];
 
@@ -671,9 +667,7 @@ function albRewardPlay(){
   const iv=setInterval(()=>{ t--; if(t>0){ btn.textContent=t; return; } clearInterval(iv); btn.disabled=false; btn.textContent=L("Recoger 1 sobre","Collect 1 pack"); }, 1000);
   btn.onclick=()=>{ o.remove(); const s2=albS(); s2.rw = (s2.rw&&s2.rw.d===albDay()) ? {d:s2.rw.d, n:s2.rw.n+1} : {d:albDay(), n:1}; albSave(s2); albGrant(1, L("Anuncio visto","Ad watched")); if(location.hash.slice(1)==="album") albumPage(); };
 }
-document.addEventListener("click", e=>{ if(e.target.closest&&e.target.closest("#alrwbtn")) albRewardPlay();
-  const ad=e.target.closest&&e.target.closest(".ilim.adt"); if(!ad) return; const on=!store.get("adprev",true); store.set("adprev", on);
-  document.querySelectorAll(".ilim.adt").forEach(x=>x.classList.toggle("on", on)); onlToast(on?"Anuncios de prueba ✓":"Anuncios de prueba ✕"); route(); });
+document.addEventListener("click", e=>{ if(e.target.closest&&e.target.closest("#alrwbtn")) albRewardPlay(); });
 function albTabPacks(s){
   const S=albSubs(), firsts=GAMES.filter(g=>s.first[g.id]).length, today=!!s.daily[albDay()];
   const row=(ok,t,sub,extra="")=>`<li class="${ok?"ok":""}"><span class="ck">${ok?"✓":""}</span><span class="tx"><b>${t}</b>${sub?`<small>${sub}</small>`:""}</span>${extra}</li>`;

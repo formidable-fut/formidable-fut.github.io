@@ -72,6 +72,8 @@ head=sh[:sh.index('<script>')]
 head=head.replace('<meta charset="utf-8">','<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="'+csp+'">\n<meta name="referrer" content="no-referrer">',1)
 html=head+'<script src="theme.js"></script>\n<link rel="stylesheet" href="style.css">\n</head>\n'+body+'<script src="mqtt.min.js"></script>\n<script src="app.js"></script>\n</body>\n</html>\n'
 html=html.replace('</head>\n</head>','</head>')
+WEB='https://'+(re.search(r'domain:"([^"]*)"',js).group(1) or 'formidable-fut.github.io')   # dirección pública (SITE.domain en app.js)
+html=html.replace('__WEB__',WEB)
 h=lambda f: hashlib.sha1(open(OUT+'/'+f,'rb').read()).hexdigest()[:8]
 for f in ['app.js','style.css','theme.js','mqtt.min.js']:
     html=html.replace('"'+f+'"','"'+f+'?v='+h(f)+'"')
