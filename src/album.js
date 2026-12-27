@@ -61,7 +61,7 @@ const albDupes = s => ALB ? ALB.ids.filter(id=>s.own[id]>1) : [];
 const PACK_MINI = '<svg class="pkmini" viewBox="0 0 24 32" aria-hidden="true"><rect x="2" y="1" width="20" height="30" rx="2.5"/><path d="M2 6.5h20M2 25.5h20" /><circle cx="12" cy="16" r="4.2"/></svg>';
 function albGrant(n, why){
   const s=albS(); s.packs+=n; albSave(s);
-  if(location.hash.slice(1)==="album"){ if(!document.getElementById("pko")) albumPage(); onlToast(`<span class="altoast">${PACK_MINI}<span><b>+${n} ${n>1?L("sobres","packs"):L("sobre","pack")}</b><small>${esc(why)}</small></span></span>`); return; }
+  if(location.hash.slice(1)==="album"||(typeof onlEnJuego==="function"&&onlEnJuego())){ if(location.hash.slice(1)==="album"&&!document.getElementById("pko")) albumPage(); onlToast(`<span class="altoast">${PACK_MINI}<span><b>+${n} ${n>1?L("sobres","packs"):L("sobre","pack")}</b><small>${esc(why)}</small></span></span>`); return; }
   onlToast(`<a class="altoast" href="#album">${PACK_MINI}<span><b>+${n} ${n>1?L("sobres","packs"):L("sobre","pack")}</b><small>${esc(why)}</small></span><em>${L("Abrir","Open")}</em></a>`);
 }
 

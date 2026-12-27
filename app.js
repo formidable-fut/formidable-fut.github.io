@@ -117,7 +117,7 @@ const I18N_EN = {
 "Alemania campeona del Mundo 2014":"Germany, 2014 world champions","Argentina campeona del Mundo 2022":"Argentina, 2022 world champions","Brasil campeona del Mundo 2002":"Brazil, 2002 world champions","España campeona del Mundo 2010":"Spain, 2010 world champions","Francia campeona del Mundo 2018":"France, 2018 world champions","Italia campeona del Mundo 2006":"Italy, 2006 world champions","de Estambul":"of Istanbul","de Mourinho":"under Mourinho","de la MSN":"of the MSN","del Superdepor":"of Superdepor","del milagro":"of the miracle","del sextete":"of the sextuple","del triplete":"of the treble","los Invencibles":"the Invincibles",
 "españoles":"Spanish","brasileños":"Brazilian","marfileños":"Ivorian","marroquíes":"Moroccan","Arabia Saudí":"Saudi Arabia","Irán":"Iran","Malí":"Mali","Panamá":"Panama","Perú":"Peru","Rumanía":"Romania","Sudáfrica":"South Africa","Sudán":"Sudan","Túnez":"Tunisia","Etiopía":"Ethiopia","Unión Soviética":"Soviet Union","Irlanda del Norte":"Northern Ireland","Estrella Roja":"Red Star Belgrade","Steaua Bucarest":"Steaua Bucharest","Núremberg":"Nuremberg",
 // mayor o menor, versus, mina, letra, ping pong, qdm
-"¿El segundo tiene más o menos…":"Does the second have more or less…","… menos":"… less","Le toca a":"Up next:","Turno de":"Turn:","Te toca.":"Your turn.","Te toca,":"Your turn,","Pasa el móvil a":"Pass the phone to","Pasando a":"Passing to","; que los demás no miren":"; no peeking, everyone else",": ver mis cartas":": see my cards","Tus cartas:":"Your cards:","Elige la carta que juegas en este tema (cada carta solo se usa una vez):":"Pick the card you play for this topic (each card is used only once):","· gana quien tenga más…":"· highest wins…","A cada uno le tocan 5 futbolistas. En cada tema, por turnos y sin que miren los demás, elegís qué carta jugáis; luego se destapan. Gana el tema quien tenga más. Cada carta solo se usa una vez.":"Everyone gets 5 players. For each topic, in turns and without the others looking, you choose which card to play; then they're revealed. The highest wins the topic. Each card is used only once.","Empate: punto para los dos":"Tie: a point each","Empate en cabeza":"Tie at the top","Empate entre todos":"Everyone tied","Punto para":"Point for","Ronda para":"Round to","Nadie puntúa":"Nobody scores","Esta ronda queda desierta":"Nobody wins this round",
+"¿El segundo tiene más o menos…":"Does the second have more or less…","… menos":"… less","Le toca a":"Up next:","Turno de":"Turn:","Te toca.":"Your turn.","Te toca,":"Your turn,","Pasa el móvil a":"Pass the phone to","Pasando a":"Passing to","Los demás se han retirado":"Everyone else is out","Todos se han rendido":"Everyone gave up","Te has rendido.":"You gave up.","; que los demás no miren":"; no peeking, everyone else",": ver mis cartas":": see my cards","Tus cartas:":"Your cards:","Elige la carta que juegas en este tema (cada carta solo se usa una vez):":"Pick the card you play for this topic (each card is used only once):","· gana quien tenga más…":"· highest wins…","A cada uno le tocan 5 futbolistas. En cada tema, por turnos y sin que miren los demás, elegís qué carta jugáis; luego se destapan. Gana el tema quien tenga más. Cada carta solo se usa una vez.":"Everyone gets 5 players. For each topic, in turns and without the others looking, you choose which card to play; then they're revealed. The highest wins the topic. Each card is used only once.","Empate: punto para los dos":"Tie: a point each","Empate en cabeza":"Tie at the top","Empate entre todos":"Everyone tied","Punto para":"Point for","Ronda para":"Round to","Nadie puntúa":"Nobody scores","Esta ronda queda desierta":"Nobody wins this round",
 "Una mina es":"A mine is","Una mina jugó":"A mine played","Una mina sigue":"A mine is still","Una mina tiene":"A mine has","minas jugaron":"mines played","minas siguen":"mines are still","minas son":"mines are","minas tienen":"mines have","Te lo han pisado":"Someone took it first","dicho en alto":"said out loud","dichos en alto":"said out loud","dichos":"said","dicho":"said","En voz alta":"Out loud","en alto":"out loud","es el último en pie":"is the last one standing","Último en pie":"Last one standing","ha sido":"was","Ha dicho":"Said","Has sido":"You were","se ha rendido":"gave up","se han rendido":"gave up","rendición":"surrender","Letra a letra":"Letter by letter","Cualquier jugador de la base, uno por turno.":"Any player in the database, one per turn.","Solo jugadores con 150+ goles, uno por turno.":"Only players with 150+ goals, one per turn.","Solo cuentan los de nuestra base.":"Only players in our database count.",". Solo cuentan los que estén en nuestra base.":". Only players in our database count.","Si no aparece, no está en nuestra base: decidid vosotros.":"If it doesn't show up, it isn't in our database: you decide.","No quedan más en la base: punto para los que siguen vivos":"No more left in the database: a point for those still standing",
 "Por turnos, cada uno escribe un jugador del tema en su tiempo (fallar no penaliza). Si se te acaba el tiempo, quedas eliminado. Gana el último en pie.":"In turns, each person types a player for the topic within their time (misses aren't penalised). If your time runs out, you're out. Last one standing wins.","Por turnos, decid jugadores del tema. Hay minas escondidas: quien pise una queda eliminado y cambia el tema. 30 s por turno. Gana el último en pie.":"In turns, name players for the topic. There are hidden mines: whoever steps on one is out and the topic changes. 30 s per turn. Last one standing wins.","Por turnos, cada uno dice si el segundo jugador tiene más o menos. Si fallas, quedas eliminado. Gana el último en pie.":"In turns, each person says whether the second player has more or less. Miss and you're out. Last one standing wins.",
 "Sale un tema. Por turnos, cada uno dice cuántos sabría decir en 30 segundos, siempre más que el anterior. A quien le toca puede, en vez de pujar, decirle «¡Mientes!» al anterior: ese tendrá que demostrarlo.":"A topic appears. In turns, each person says how many they could name in 30 seconds, always more than the previous bid. Instead of bidding, the next person can say “You're lying!” to the previous one, who then has to prove it.","¿Cuántos sabrías decir en":"How many could you name in","¿Cuántos eres capaz de decir en":"How many can you name in","¿Cuántos haces,":"How many can you do,","¿Cuántos?":"How many?","Sube la puja de":"Raise the bid of","Sube la puja o dice «¡Mientes!»":"Raises the bid or says “You're lying!”","o dile «¡Mientes!».":"or tell them “You're lying!”.","le ha dicho «¡Mientes!».":"told them “You're lying!”.","dice que miente.":"says they're lying.","al anterior, que tendrá que demostrarlo":"to the previous one, who has to prove it","¿Quién tiene que demostrarlo?":"Who has to prove it?","tiene que decir":"has to name","que decir":"to name","¿Lo ha conseguido":"Did they make it","Nadie ha pujado aún":"No bids yet","diciendo cuántos sabría decir en":"saying how many they could name in","s y seguís en orden. A quien le toca, sube la puja o le dice":"s and continue in order. Whoever's turn it is raises the bid or tells","pujas por turnos; el siguiente sube o dice «¡Mientes!»":"bids in turns; the next one raises or says “You're lying!”","pujas por turnos · el siguiente sube o dice «¡Mientes!» · 30 s para escribirlos":"bids in turns · the next one raises or says “You're lying!” · 30 s to type them",". Contadlo en alto; aquí podéis comprobar los dudosos.":". Count out loud; you can check the doubtful ones here.","s · podéis seguir comprobando arriba":"s · you can keep checking above","¡Quién lo ha dicho primero?":"Who said it first?","¿Quién lo ha dicho primero?":"Who said it first?","¿Quién ha dicho":"Who said","Mirad todos la pantalla. Quien lo sepa, que lo diga y lo escriba. Si es correcto, elegís quién se lleva el punto.":"Everyone look at the screen. Whoever knows it says it and types it. If it's right, you choose who gets the point.","quien lo sepa, que lo diga y lo escriba":"whoever knows it says it and types it","A ver quién es más rápido":"Let's see who's fastest","Al mejor de 5":"Best of 5",
@@ -263,8 +263,8 @@ const photo = p => { const u=fotoDe(p); return `<div class="photo"><span class="
 const pn = (p, txt) => { const t = txt||p.n; const len=Math.max(6,...t.split(/\s+/).map(w=>w.length)); return `<div class="pname" style="--len:${len}">${esc(t)}</div>`; };
 const tt = t => { const w=String(t).split(' '); return w.length>1 ? `${esc(w.slice(0,-1).join(' '))} <span class="lt">${esc(w[w.length-1])}</span>` : esc(t); };
 const top = (title, pill) => { const g=GAMES.find(x=>x.id===location.hash.slice(1)); return `<div class="top"><button class="back" id="back" aria-label="Volver"><svg width="18" height="18" viewBox="0 0 20 20"><path d="M13 3L6 10l7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>${g?`<span class="ic" aria-hidden="true" style="--cb:${CARD_KIT[g.id][0]};--cf:${CARD_KIT[g.id][1]}"><svg viewBox="0 0 48 48">${ICONS[g.ic]}</svg></span>`:""}<h2 class="fit"><span class="fit-in">${esc(title)}</span></h2>${pill?`<span class="pill">${pill}</span>`:""}</div>`; };
-const bindBack = () => document.getElementById("back").onclick = () => { location.hash = ""; };
-const on = (id, fn, noAsk) => { const el=document.getElementById(id); if(!el) return; el.onclick = (id==="give"&&!noAsk) ? ()=>askSheet(/Terminar/.test(el.textContent)?"¿Terminar sin puntos?":"¿Rendirte? Perderás este reto.", /Terminar/.test(el.textContent)?"Terminar":"Me rindo", fn, "liar") : fn; };
+const bindBack = () => document.getElementById("back").onclick = () => { if(typeof onlEnJuego==="function"&&onlEnJuego()) return onlSalir(); location.hash = ""; };
+const on = (id, fn, noAsk) => { const el=document.getElementById(id); if(!el) return; el._fn=fn; el.onclick = (id==="give"&&!noAsk) ? ()=>askSheet(/Terminar/.test(el.textContent)?"¿Terminar sin puntos?":"¿Rendirte? Perderás este reto.", /Terminar/.test(el.textContent)?"Terminar":"Me rindo", fn, "liar") : fn; };
 const resBox = (win, title, body) => `<div class="res ${win?"ok":"bad"}"><span class="ricon" aria-hidden="true">${win?"✓":"✕"}</span><div><h3>${title}</h3>${body?`<p>${body}</p>`:""}</div></div>`;
 
 let LAST_PICK = "";
@@ -401,6 +401,8 @@ setTimeout(fitAll,400); setTimeout(fitAll,1500);
 if(document.fonts){ document.fonts.ready.then(fitAll); document.fonts.addEventListener&&document.fonts.addEventListener("loadingdone", fitAll); }
 
 /* ---------- 1 y 2: dos clubes ---------- */
+/* pantalla de juego dentro de una partida (online, local, personalizada o diario): sin selectores que cambien de ronda */
+const enPartida = () => document.body.classList.contains("inparty") || document.body.classList.contains("inmix");
 const partyNoLimit = id => typeof PARTY!=="undefined" && partyOn() && PARTY.playing && PARTY.order[PARTY.r]===id;
 /* ---------- Sin repetidos: en la misma partida no se repite pregunta hasta agotar (se reinicia al volver al menú) ---------- */
 const NOREP = {}; let NOREP_OFF = false;
@@ -442,7 +444,7 @@ function pairGame(mode){
   const render = () => {
     const p = P[st.pi];
     app.innerHTML = top(mode==="compatriota"?"Compatriota":"Conexión", streakPill(id)) +
-      `${mode!=="compatriota"&&!partyNoLimit(id)&&!(typeof ONL!=="undefined"&&ONL&&ONL.playing)?`<div class="seg modeseg" style="margin-top:10px">${[2,3].map(k=>`<button class="${k===n?"on":""}" data-n="${k}">${k} equipos</button>`).join("")}</div>`:""}
+      `${mode!=="compatriota"&&!enPartida()?`<div class="seg modeseg" style="margin-top:10px">${[2,3].map(k=>`<button class="${k===n?"on":""}" data-n="${k}">${k} equipos</button>`).join("")}</div>`:""}
       <p class="rule">${mode==="compatriota"?"Di un jugador de la <b>misma nacionalidad</b> que haya jugado en estos dos clubes.":`Di un jugador que haya jugado en estos ${n===3?"tres":"dos"} clubes.`} ${lim()>3?"Sin límite de intentos.":"Tres intentos."}</p>
       <div class="board">${mode==="compatriota"?`<div class="player">${photo(p)}${pn(p)}${st.done?`<div class="nat">${natTxt(p.nat)}</div>`:""}</div>`:""}
       <div class="clubs${n===3?" c3":""}">${st.cs.map(clubChip).join('<span class="amp">+</span>')}</div></div>
@@ -1153,12 +1155,13 @@ function mm(){
     on("mmend",()=>{ if(st.over) return; askEnd(()=>{ if(st.over) return; st.over=true; render(); PARTY.playing=false; award([]); const last=PARTY.r===PARTY.rounds-1;
       showSheet("bad", `<span class="sh-ic">✕</span><div class="sh-tx"><b>Nadie puntúa</b><small>Ronda terminada</small></div><button class="btn" id="shgo">${last?"Ver clasificación":"Siguiente ronda"}</button>`); document.getElementById("shgo").onclick=nextRound; armNext(); }); });
     if(st.over&&!local) document.getElementById("res").innerHTML=dly?resBox(st.score>=GOAL, `Racha de ${st.score}`, st.score>=GOAL?"":`Necesitabas ${GOAL}.`):resBox(st.score>0&&(st.cap||st.score>=rec()), st.cap?"¡Perfecto!":`Racha de ${st.score}`, "");
-    GAME={id, timeout(){ if(!st.over&&!st.rev) guess(0); }};
+    GAME={id, timeout(){ if(!st.over&&!st.rev) guess(0); }, surr(){ if(st.over) return; st.over=true; st.rev=null; if(onl) onlSendProg({filled:st.score, left:0, done:true}); render(); bumpStreak(id,false); }};
   };
   const guess = dir => {
     const q=st.seq[st.k], va=P[q.a][q.k], vb=P[q.b][q.k], ok = dir!==0 && (vb===va || (dir>0 ? vb>va : vb<va));
     st.rev={ok}; render();
     setTimeout(()=>{
+      if(st.over) return;
       st.rev=null; st.k++;
       if(local){ if(!ok){ st.alive[st.turn]=false; const a=pls.map((p,i)=>i).filter(i=>st.alive[i]); if(a.length<=1){ st.over=true; render(); PARTY.playing=false; award(a); const last=PARTY.r===PARTY.rounds-1;
             showSheet(a.length?"ok":"bad", `<span class="sh-ic">✓</span><div class="sh-tx"><b>Punto para ${a.map(i=>esc(pls[i].n)).join(" y ")}</b><small>Último en pie</small></div><button class="btn" id="shgo">${last?"Ver clasificación":"Siguiente ronda"}</button>`); document.getElementById("shgo").onclick=nextRound; armNext(); return; } }
@@ -1422,6 +1425,7 @@ function reto(){
     });
     on("again",()=>{ st=fresh(); render(); });
     on("give",()=>askSheet("¿Te rindes en este reto?","Me rindo",()=>{ st.gave=true; st.cand=null; st.sel=null; bumpStreak(id,false); render(); }),true);
+    if(onl) GAME={id, timeout(){}, surr(){ if(done) return; st.gave=true; st.cand=null; st.sel=null; bumpStreak(id,false); render(); }};
     if(anim) countUp(document.getElementById("tot"), anim.from, st.total);
   };
   st=fresh(); render();
@@ -1513,7 +1517,7 @@ const famous = minClubs => rnd(FAM.filter(i=>P[i].c.length>=(minClubs||1)));
 const NICHE = ["pistas-nicho"];
 function pistas(niche){
   const id = niche ? "pistas-nicho" : "pistas";
-  const solo = !partyNoLimit(id) && !(typeof ONL!=="undefined"&&ONL&&ONL.playing) && !(typeof dailyOnFor==="function"&&dailyOnFor("pistas"));
+  const solo = !enPartida();
   guessGame({ id, title:"Por pistas", max:6,
     rule: niche ? "Sale cualquier jugador de la base. Cada fallo, una pista nueva. 6 intentos." : "Cada fallo desbloquea una pista nueva. Tienes 6 intentos.",
     head: () => solo ? `<div class="seg modeseg" style="margin-top:10px"><button class="${niche?"":"on"}" data-pm="pistas">Normal</button><button class="${niche?"on":""}" data-pm="pistas-nicho">Experto</button></div>` : "",
@@ -2398,7 +2402,7 @@ const DATA_SIG = () => (D.golf||[]).length+"-"+P.length+"-"+CK.length+"-"+P.redu
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.28-a";
+const APP_V="05.28-b";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
@@ -2516,14 +2520,14 @@ function onlHostRecv(conn, m){
   if(m.t==="pick") return onlDuelPick(i, m.r, m.i);
   if(m.t==="qbid"||m.t==="qliar"||m.t==="qpk"||m.t==="qgive") return onlQdmEvent(i, m);
   if(m.t==="chk"||m.t==="chgive") return onlChEvent(i, m);
-  if(m.t==="cdp") return onlCdEvent(i, m);
+  if(m.t==="cdp"||m.t==="cdgive") return onlCdEvent(i, m);
   if(m.t==="try") return onlAttemptEvent(i, m.r, m.n, !!m.ok, cleanAns(m.a));
   if(m.t==="prog") return onlProgEvent(i, m.r, m.d);
   if(m.t==="csel") return onlCoopSel(i, m.r, m.k);
   if(m.t==="cpick") return onlCoopPick(i, m.r, m.k, m.i);
   if(m.t==="surr") return onlDuelSurrender(i, m.r);
   if(m.t==="quit") return onlRetire(i);
-  if(m.t==="flag"){ if(ONL.round&&m.r===ONL.round.r&&!ONL.round.over) onlBroadcast({t:"gaveup", r:m.r, by:i, quit:!!m.quit}); return; }
+  if(m.t==="flag"){ if(ONL.round&&m.r===ONL.round.r&&!ONL.round.over){ onlGv(i); onlBroadcast({t:"gaveup", r:m.r, by:i, quit:!!m.quit}); } return; }
   if(m.t==="bye") return conn.close();
 }
 function onlStart(){
@@ -2547,7 +2551,7 @@ function onlNextRound(r){
   if(M.kind==="cards"){
     clearTimeout(ONL.cd&&ONL.cd.to);
     const d=cdDeal(ONL.players.length);
-    ONL.cd={r, hands:d.hands, cats:d.cats, round:0, plays:ONL.players.map(()=>null), used:ONL.players.map(()=>[]), sc:ONL.players.map(()=>0), rev:null, over:false};
+    ONL.cd={r, hands:d.hands, cats:d.cats, round:0, plays:ONL.players.map(()=>null), used:ONL.players.map(()=>[]), sc:ONL.players.map(()=>0), gave:ONL.players.map(()=>false), n0:ONL.players.filter((p,j)=>onlActive(j)).length, rev:null, over:false};
     onlBroadcast({t:"round", r, rounds:ONL.cfg.rounds, game, seed, players:onlPublic()});
     cdArm(); return cdBroadcast();
   }
@@ -2629,7 +2633,7 @@ function onlCheckRaceEnd(){
     if(R.kind==="reto"){ const L=LEVELS_1000[OG[R.game].lv]; const ok=ids.filter(i=>R.prog[i].done&&R.prog[i].total>=L.t);
       if(ok.length){ const mx=Math.max(...ok.map(i=>R.prog[i].total)); w=ok.filter(i=>R.prog[i].total===mx); }
       note=ids.map(i=>`${ONL.players[i].n} ${R.prog[i].total}`).join(" · ")+` (objetivo ${L.t})`; }
-    else if(R.kind==="golf"){ const ok=ids.filter(i=>R.prog[i].done); if(ok.length){ const mn=Math.min(...ok.map(i=>R.prog[i].tot)); w=ok.filter(i=>R.prog[i].tot===mn); note=ok.sort((a,b)=>R.prog[a].tot-R.prog[b].tot).map(i=>`${ONL.players[i].n} +${R.prog[i].tot}`).join(" · "); } }
+    else if(R.kind==="golf"){ const ok=ids.filter(i=>R.prog[i].done&&!(R.gv&&R.gv.has(i))); if(ok.length){ const mn=Math.min(...ok.map(i=>R.prog[i].tot)); w=ok.filter(i=>R.prog[i].tot===mn); note=ok.sort((a,b)=>R.prog[a].tot-R.prog[b].tot).map(i=>`${ONL.players[i].n} +${R.prog[i].tot}`).join(" · "); } }
     else { const mx=ids.length?Math.max(...ids.map(i=>R.prog[i].filled)):0; if(mx>0) w=ids.filter(i=>R.prog[i].filled===mx);
       note=ids.map(i=>`${ONL.players[i].n} ${R.prog[i].filled}${R.kind==="mmr"?"":"/"+(R.kind==="t5"?5:9)}`).join(" · ")+(R.kind==="mmr"?" (racha)":""); }
     onlAward(w); return onlBroadcast({t:"end", r:R.r, win:w, note, players:onlPublic()});
@@ -2692,7 +2696,7 @@ function onlProgPts(){
     ids.filter(ok).forEach(i=>{ pts[i]=100+rankBon(i,ok)+10*Math.max(0,SLOTS.length-(R.prog[i].picks||[]).length); }); }
   else if(R.kind==="cvs"||R.kind==="t5"){ const N=R.kind==="cvs"?9:5, full=j=>R.prog[j]&&R.prog[j].filled===N;
     ids.forEach(i=>{ const f=R.prog[i].filled; if(f>0) pts[i]=Math.round(f/N*100)+(f===N?rankBon(i,full):0); }); }
-  else if(R.kind==="golf") ids.forEach(i=>{ const x=100-5*(R.prog[i].tot+GOLF_MAX*(GOLF_H-R.prog[i].filled)); if(x>0) pts[i]=x; });
+  else if(R.kind==="golf") ids.filter(i=>!(R.gv&&R.gv.has(i))).forEach(i=>{ const x=100-5*(R.prog[i].tot+GOLF_MAX*(GOLF_H-R.prog[i].filled)); if(x>0) pts[i]=x; });
   else ids.forEach(i=>{ if(R.prog[i].filled>0) pts[i]=10*R.prog[i].filled; });
   const w=Object.keys(pts).map(Number).sort((a,b)=>pts[b]-pts[a]);
   onlAward(w, pts); onlBroadcast({t:"end", r:R.r, win:w, pts, note:w.map(i=>`${ONL.players[i].n} +${pts[i]}`).join(" · "), players:onlPublic()});
@@ -2766,7 +2770,7 @@ function onlQdmCheck(){
   const q=ONL.qdm; if(!q||q.phase==="over") return;
   if(q.phase==="prove"){ if(!onlActive(q.bidder)) qFinish(false); return; }
   const alive=ONL.players.map((p,j)=>j).filter(j=>onlActive(j)&&!q.out.includes(j)), last=q.bids[q.bids.length-1];
-  if(!alive.length || (alive.length===1 && (!last || last.i===alive[0]))){ if(last) return qProve(null); const R=ONL.round; R.over=true; q.phase="over"; onlAward([]); qBroadcast(); return onlBroadcast({t:"end", r:q.r, win:[], players:onlPublic(), duel:true}); }
+  if(!alive.length || (alive.length===1 && (!last || last.i===alive[0]))){ if(last) return qProve(null); const R=ONL.round, w=q.out.length?alive:[]; R.over=true; q.phase="over"; onlAward(w); qBroadcast(); return onlBroadcast({t:"end", r:q.r, win:w, players:onlPublic(), duel:true}); }
   if(!alive.includes(q.turn)) q.turn=qNext(q.turn);
   qBroadcast();
 }
@@ -2799,7 +2803,7 @@ function onlineQdm(){
     qdmClock("qclk", ONL.qEnd, null);
     if(q.bidder===me){ const s=qdmSearch(document.getElementById("srch"), T, v=>send({t:"qpk", v}), new Set(q.found)); if(keep){ s.value=keep.v; if(keep.v) s.dispatchEvent(new Event("input")); } if(!chatOpen()) s.focus({preventScroll:true}); }
   } else clearInterval(window.QDMT);
-  if(over) onlBarOff(); else onlBarOn(false);
+  if(over) onlBarOff(); else onlBarOn(false, q.phase==="prove"?q.bidder!==me:q.out.includes(me));
 }
 /* ---- juegos por turnos online (Ping Pong, Letra, Mina): el anfitrión lleva el turno y el reloj ---- */
 const chPub = () => { const c=ONL.ch; return {r:c.r, sub:c.sub, desc:c.desc, used:c.used, alive:c.alive, turn:c.turn, miss:c.miss, ev:c.ev, over:c.over, left:Math.max(0,c.end-Date.now()), hold:Math.max(0,(c.hold||0)-Date.now())}; };
@@ -2811,11 +2815,11 @@ function chEnd(w, note){ const c=ONL.ch, R=ONL.round; if(!c||c.over||!R||R.over)
 function chElim(i, ev){ const c=ONL.ch; c.alive[i]=false; c.ev=ev; const a=chAlive(); if(a.length<=1){ c.ending=true; clearTimeout(c.to); chBroadcast(); return setTimeout(()=>chEnd(a, a.length?`${ONL.players[a[0]].n} es el último en pie`:""), CH_FLASH); }
   if(c.sub==="mina"){ c.desc=chDesc(c.sub, Math.random); c.T=chTopic(c.desc); c.used=[]; ev.nt=1; }
   const hold=ev.nt?CH_HOLD:CH_FLASH;
-  if(c.turn===i) chNext(hold); else chArm(hold); chBroadcast(); }
+  if(c.turn===i) chNext(hold); else if(ev.nt) chArm(hold); chBroadcast(); }   /* quien se rinde fuera de su turno no le quita tiempo al que juega */
 function chTimeUp(){ const c=ONL.ch; if(!c||c.over||c.ending) return; chElim(c.turn, {k:"time", by:c.turn, n:Date.now()}); }
 function onlChEvent(i, m){
   const c=ONL.ch; if(!c||c.over||c.ending||m.r!==c.r||!onlActive(i)) return;
-  if(m.t==="chgive"){ if(c.alive[i]&&c.turn===i&&Date.now()>=(c.hold||0)-300) chElim(i, {k:"give", by:i, n:Date.now()}); return; }
+  if(m.t==="chgive"){ if(c.alive[i]) chElim(i, {k:"give", by:i, n:Date.now()}); return; }
   if(m.t!=="chk"||c.turn!==i||typeof m.v!=="string"||m.v.length>64) return;
   if(Date.now()>c.end+600||Date.now()<(c.hold||0)-300) return;
   const v=m.v;
@@ -2839,58 +2843,64 @@ function onlineChain(){
   const qi=document.getElementById("q"), keep=qi?{v:qi.value}:null;
   const [cb,cf]=CARD_KIT[c.sub]; app.style.setProperty("--cb",cb); app.style.setProperty("--cf",cf);
   document.body.classList.add("chainon");
-  app.innerHTML = chView({kind:c.sub, T, used:c.used, over:c.over, canType:mine, mine, canGive:mine, turnName:c.over?null:ONL.players[c.turn].n,
+  app.innerHTML = chView({kind:c.sub, T, used:c.used, over:c.over, canType:mine, mine, canGive:false, turnName:c.over?null:ONL.players[c.turn].n,
     miss:c.miss&&c.miss.by===me?`${qLabel(c.miss.v)} ${c.miss.why}`:null,
     alive:ONL.players.map((p,i)=>({n:p.n, on:!!c.alive[i]&&p.on&&!p.ret, turn:i===c.turn&&!c.over, dead:!!(c.ev&&c.ev.by===i&&(c.ev.k==="boom"||c.ev.k==="time"))})), pill:`Ronda <em>${ONL.r+1}</em>/${ONL.rounds}`});
   document.getElementById("back").onclick=()=>askSheet("¿Salir de la sala?", "Salir", onlLeave, "liar");
   const send=m=>{ m.r=c.r; if(ONL.role==="host") onlChEvent(0,m); else onlSend(ONL.conn,m); };
   if(!c.over){ const k=c.r+":"+c.turn+":"+c.used.length+":"+dk.length; if(ONL.chClk!==k){ ONL.chClk=k; ONL.chEnd=Date.now()+c.left; } qdmClock("qclk", ONL.chEnd, null, CH_SEC(c.sub)); } else clearInterval(window.QDMT);
-  on("chgive",()=>{ document.getElementById("chgive").disabled=true; send({t:"chgive"}); });
   if(mine){ const s=chSearch(document.getElementById("srch"), c.sub, v=>send({t:"chk", v}), new Set(c.used), c.desc, T.ty); if(keep&&keep.v){ s.value=keep.v; s.dispatchEvent(new Event("input")); } if(!chatOpen()) s.focus({preventScroll:true}); }
   if(c.ev && c.ev.n!==ONL.chEv){ ONL.chEv=c.ev.n; const who=ONL.players[c.ev.by]?esc(ONL.players[c.ev.by].n):"", tp=c.ev.nt&&!c.over&&chAlive2(c)>1?T.t:null;
     if(c.ev.k==="boom"||c.ev.k==="time"||c.ev.k==="give") chFx({bad:true, head:c.ev.by===me?"Has sido <em>ELIMINADO</em>":outH(ONL.players[c.ev.by]?ONL.players[c.ev.by].n:""), topic:tp, newT:true});
     else if(c.ev.k==="new") chFx({head:"Tema agotado", topic:T.t, newT:true});
     else if(c.ev.k==="start") chFx({topic:T.t}); }
-  if(c.over) onlBarOff(); else onlBarOn(false);
+  if(c.over) onlBarOff(); else onlBarOn(false, !c.alive[me]);
 }
 /* ---- Cartas online: todos eligen a la vez; el anfitrión destapa cuando han elegido todos (o se acaba el tiempo) ---- */
-const cdPub = () => { const c=ONL.cd; return {r:c.r, hands:c.hands, cats:c.cats, round:c.round, picked:c.plays.map(x=>x!=null), used:c.used, sc:c.sc, rev:c.rev, over:c.over, left:Math.max(0,c.end-Date.now())}; };
+/* sigue jugando: conectado, sin abandonar y sin rendirse */
+const cdIn = j => onlActive(j) && !(ONL.cd.gave&&ONL.cd.gave[j]);
+const cdPub = () => { const c=ONL.cd; return {gave:c.gave, r:c.r, hands:c.hands, cats:c.cats, round:c.round, picked:c.plays.map(x=>x!=null), used:c.used, sc:c.sc, rev:c.rev, over:c.over, left:Math.max(0,c.end-Date.now())}; };
 function cdBroadcast(){ onlBroadcast({t:"cd", c:cdPub()}); }
 function cdArm(){ const c=ONL.cd; clearTimeout(c.to); c.end=Date.now()+CD_SEC*1000; c.to=setTimeout(cdResolve, CD_SEC*1000+900); }
 function cdResolve(){
   const c=ONL.cd; if(!c||c.over||c.rev) return; clearTimeout(c.to);
-  ONL.players.forEach((p,j)=>{ if(c.plays[j]==null && onlActive(j)){ const av=c.hands[j].filter(i=>!c.used[j].includes(i)); c.plays[j]=av[Math.floor(Math.random()*av.length)]; c.used[j].push(c.plays[j]); } });
-  const k=c.cats[c.round], w=cdWinners(k, c.plays.map((x,j)=>onlActive(j)?x:null)); w.forEach(j=>c.sc[j]++);
+  ONL.players.forEach((p,j)=>{ if(c.plays[j]==null && cdIn(j)){ const av=c.hands[j].filter(i=>!c.used[j].includes(i)); c.plays[j]=av[Math.floor(Math.random()*av.length)]; c.used[j].push(c.plays[j]); } });
+  const k=c.cats[c.round], w=cdWinners(k, c.plays.map((x,j)=>cdIn(j)?x:null)); w.forEach(j=>c.sc[j]++);
   c.rev={plays:c.plays.slice(), w, k}; cdBroadcast();
   c.to=setTimeout(()=>{ c.round++; c.rev=null; c.plays=ONL.players.map(()=>null);
-    if(c.round>=CD_N){ c.over=true; const R=ONL.round; if(R) R.over=true; const act=ONL.players.map((p,j)=>j).filter(onlActive), mx=Math.max(...act.map(j=>c.sc[j])), win=act.filter(j=>c.sc[j]===mx&&mx>0);
+    if(c.round>=CD_N){ c.over=true; const R=ONL.round; if(R) R.over=true; const act=ONL.players.map((p,j)=>j).filter(cdIn), mx=Math.max(...act.map(j=>c.sc[j])), win=act.filter(j=>c.sc[j]===mx&&mx>0);
       onlAward(win); cdBroadcast(); return onlBroadcast({t:"end", r:c.r, win, note:act.map(j=>`${ONL.players[j].n} ${c.sc[j]}`).join(" · "), players:onlPublic(), duel:true}); }
     cdArm(); cdBroadcast(); }, 4500);
 }
 function onlCdEvent(i, m){
-  const c=ONL.cd; if(!c||c.over||c.rev||m.r!==c.r||m.round!==c.round||!onlActive(i)) return;
+  const c=ONL.cd; if(!c||c.over||m.r!==c.r) return;
+  if(m.t==="cdgive"){ if(cdIn(i)){ c.gave[i]=true; onlCdCheck(); } return; }
+  if(c.rev||m.round!==c.round||!cdIn(i)) return;
   if(c.plays[i]!=null || !c.hands[i] || !c.hands[i].includes(m.c) || c.used[i].includes(m.c)) return;
   c.plays[i]=m.c; c.used[i].push(m.c);
-  if(ONL.players.every((p,j)=>!onlActive(j)||c.plays[j]!=null)) return cdResolve();
+  if(ONL.players.every((p,j)=>!cdIn(j)||c.plays[j]!=null)) return cdResolve();
   cdBroadcast();
 }
-function onlCdCheck(){ const c=ONL.cd; if(!c||c.over) return; if(!c.rev && ONL.players.every((p,j)=>!onlActive(j)||c.plays[j]!=null)) return cdResolve(); cdBroadcast(); }
+function onlCdCheck(){ const c=ONL.cd; if(!c||c.over) return; const inn=ONL.players.map((p,j)=>j).filter(cdIn), R=ONL.round;
+  /* si solo queda uno (o nadie), la ronda termina ya */
+  if(!inn.length||(inn.length===1&&c.n0>1)){ clearTimeout(c.to); c.over=true; c.rev=null; if(R) R.over=true; onlAward(inn); cdBroadcast(); return onlBroadcast({t:"end", r:c.r, win:inn, note:inn.length?"Los demás se han retirado":"Todos se han rendido", players:onlPublic(), duel:true}); }
+  if(!c.rev && inn.every(j=>c.plays[j]!=null)) return cdResolve(); cdBroadcast(); }
 function onlineCartas(){
   if(!ONL||ONL.kind!=="cards"){ location.hash=ONL?"online-sala":"online"; return; }
   const c=ONL.cdState; if(!c){ app.innerHTML=top("Versus","")+`<p class="wait">Repartiendo…</p>`; return; }
   const me=ONL.me, k=c.cats[c.round], N=j=>(ONL.players[j]||{n:"?"}).n;
   const [cb,cf]=CARD_KIT.cartas; app.style.setProperty("--cb",cb); app.style.setProperty("--cf",cf);
-  const mine=!c.rev&&!c.over&&!c.picked[me];
-  const waiting=ONL.players.map((p,j)=>j).filter(j=>ONL.players[j].on&&!ONL.players[j].ret&&!c.picked[j]&&j!==me).map(N);
+  const out=j=>!!(c.gave&&c.gave[j]), mine=!c.rev&&!c.over&&!c.picked[me]&&!out(me);
+  const waiting=ONL.players.map((p,j)=>j).filter(j=>ONL.players[j].on&&!ONL.players[j].ret&&!c.picked[j]&&!out(j)&&j!==me).map(N);
   app.innerHTML = cdView({cats:c.cats, round:c.over?CD_N:c.round, over:false, pill:`Ronda <em>${ONL.r+1}</em>/${ONL.rounds}`,
     score:ONL.players.map((p,j)=>({n:p.n, s:c.sc[j]||0, me:j===me})).filter((x,j)=>ONL.players[j].on||c.sc[j]),
     reveal:c.rev?Object.assign(c.rev.plays.map((i,j)=>({n:N(j), i, win:c.rev.w.includes(j)})).filter((x,j)=>x.i!=null),{k:c.rev.k}):null,
-    msg:c.rev?(c.rev.w.length?`Ronda para ${c.rev.w.map(j=>`<b>${esc(N(j))}</b>`).join(" y ")}`:"Nadie puntúa"):(!mine&&!c.over?`Esperando a ${waiting.length?waiting.map(esc).join(", "):"los demás"}…`:null),
-    hand:c.over?null:c.hands[me], used:c.used[me]||[], canPick:mine}) + (mine||(!c.rev&&!c.over)?QCLK("qclk"):"");
+    msg:c.rev?(c.rev.w.length?`Ronda para ${c.rev.w.map(j=>`<b>${esc(N(j))}</b>`).join(" y ")}`:"Nadie puntúa"):(!mine&&!c.over?`${out(me)?"Te has rendido. ":""}Esperando a ${waiting.length?waiting.map(esc).join(", "):"los demás"}…`:null),
+    hand:c.over||out(me)?null:c.hands[me], used:c.used[me]||[], canPick:mine}) + (mine||(!c.rev&&!c.over)?QCLK("qclk"):"");
   document.getElementById("back").onclick=()=>askSheet("¿Salir de la sala?", "Salir", onlLeave, "liar");
   if(!c.rev&&!c.over){ const key=c.r+":"+c.round; if(ONL.cdClk!==key){ ONL.cdClk=key; ONL.cdEnd=Date.now()+c.left; } qdmClock("qclk", ONL.cdEnd, null, CD_SEC); } else clearInterval(window.QDMT);
   app.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{ app.querySelectorAll("[data-c]").forEach(x=>x.disabled=true); const m={t:"cdp", r:c.r, round:c.round, c:+b.dataset.c}; if(ONL.role==="host") onlCdEvent(0,m); else onlSend(ONL.conn,m); });
-  if(c.over) onlBarOff(); else onlBarOn(false);
+  if(c.over) onlBarOff(); else onlBarOn(false, out(me));
 }
 /* ---- invitado ---- */
 async function onlJoin(name, code){ try{ await onlJoin2(name, code); }catch(e){ onlLeave("Error al unirse: "+(e&&e.message||e)); } }
@@ -2935,7 +2945,7 @@ function onlHandle(m, local){
       if(!Number.isInteger(m.r)||!OG[m.game]) return;
       if(okPlayers(m.players)) ONL.players=m.players.map(p=>({n:cleanName(p.n),s:p.s,on:!!p.on,ret:!!p.ret,h:p.h||[]}));
       if(m.r===0||!ONL.hist) ONL.hist=[]; ONL.hist[m.r]=m.game; if(m.r>0) tapGuard();
-      const M=OG[m.game]; ONL.gave=[]; onlGaveBadge(); clearInterval(ONL.nxT); ONL.r=m.r; ONL.rounds=m.rounds; ONL.og=m.game; ONL.kind=M.kind; ONL.game=M.route; ONL.retoLv=M.lv; ONL.myDone=false; ONL.prog={}; ONL.mySel=null; ONL.over=false; sheetOff();
+      const M=OG[m.game]; ONL.gave=[]; onlGaveBadge(); clearInterval(ONL.nxT); ONL.r=m.r; ONL.rounds=m.rounds; ONL.og=m.game; ONL.kind=M.kind; ONL.game=M.route; ONL.retoLv=M.lv; ONL.myDone=false; ONL.prog={}; ONL.mySel=null; ONL.over=false; ONL.surr=false; document.body.classList.remove("onlw"); sheetOff(); { const q=document.getElementById("ask"); if(q) q.remove(); }
       if(ONL.retired){ ONL.playing=false; if(location.hash==="#online-sala") onlineLobby(); break; }
       ONL.playing=true;
       if(M.kind==="cards"){ ONL.cdState=null; if(location.hash==="#online-cartas") route(); else location.hash="online-cartas"; }
@@ -2987,16 +2997,16 @@ const onlAttempt = (id, n, ok) => {
 const onlineResult = (id, win) => {
   if(id && id.startsWith("reto-")) id="reto-1000";
   if(!ONL || !ONL.playing || id!==ONL.game) return false;
-  ONL.playing=false; onlBarOff();
+  ONL.playing=false; onlBarOff(); const sr=!!ONL.surr, W=(ms,...x)=>{ document.body.classList.add("onlw"); const k=ONL.r; setTimeout(()=>{ if(ONL&&!ONL.over&&ONL.r===k) onlWait(...x); }, ms); };
   if(ONL.kind==="reto"||ONL.kind==="cvs"||ONL.kind==="t5"||ONL.kind==="mmr"||ONL.kind==="golf"){
     if(!ONL.myDone){ if(ONL.role==="host") onlRaceEvent(0,"out",ONL.r); else onlSend(ONL.conn,{t:"out", r:ONL.r}); }
-    setTimeout(()=>{ if(ONL&&!ONL.over) showSheet("ok", `<span class="sh-ic">⏳</span><div class="sh-tx"><b>¡Hecho!</b><small>Esperando a que terminen los demás…</small></div>`); }, 600);
+    W(600, sr?"bad":"ok", sr?"✕":"⏳", sr?"Te has rendido":"¡Hecho!", "Esperando a que terminen los demás…");
     return true;
   }
   const a=win?cleanAns(LAST_PICK):""; if(ONL.role==="host") onlRaceEvent(0, win?"win":"out", ONL.r, a); else onlSend(ONL.conn,{t:win?"win":"out", r:ONL.r, a});
-  if(win && ATT.includes(id)){ setTimeout(()=>{ if(ONL&&!ONL.over) showSheet("ok", `<span class="sh-ic">✓</span><div class="sh-tx"><b>¡Acertado!</b><small>Esperando a ver si alguien lo iguala…</small></div>`); }, 100); return true; }
-  if(!win) setTimeout(()=>{ if(ONL&&!ONL.over) showSheet("bad", `<span class="sh-ic">✕</span><div class="sh-tx"><b>Sin intentos</b><small>Esperando a que acaben los demás…</small></div>`); }, 250);
-  else setTimeout(()=>{ if(ONL&&!ONL.over) showSheet("ok", `<span class="sh-ic">✓</span><div class="sh-tx"><b>¡Correcto!</b><small>${onlPuntos()?"Esperando a que respondan los demás…":"Comprobando quién ha sido el primero…"}</small></div>`); }, 100);
+  if(win && ATT.includes(id)){ W(100, "ok", "✓", "¡Acertado!", "Esperando a ver si alguien lo iguala…"); return true; }
+  if(!win) W(250, "bad", "✕", sr?"Te has rendido":"Sin intentos", "Esperando a que acaben los demás…");
+  else W(100, "ok", "✓", "¡Correcto!", onlPuntos()?"Esperando a que respondan los demás…":"Comprobando quién ha sido el primero…");
   return true;
 };
 
@@ -3059,13 +3069,14 @@ function onlineCoop(){
 /* ---- barra de ronda online: tiempo por intento, rendirse, abandonar ---- */
 const TURN_S = window.FFUT_TURN || 45;
 const FLAG_SVG = '<svg class="wflag" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M5 4.5c3-1.6 5.5 1.6 8.5 0s4.5-.8 5.5-.3v8.6c-1 -.5-2.5-1.3-5.5.3s-5.5-1.6-8.5 0z" fill="currentColor"/></svg>';
-const onlFlag = quit => { if(!ONL||ONL.r<0) return; if(ONL.role==="host") onlBroadcast({t:"gaveup", r:ONL.r, by:0, quit:!!quit}); else onlSend(ONL.conn,{t:"flag", r:ONL.r, quit:!!quit}); };
+const onlGv = i => { const R=ONL.round; if(R) (R.gv=R.gv||new Set()).add(i); };   /* quién se ha rendido en la ronda */
+const onlFlag = quit => { if(!ONL||ONL.r<0) return; if(ONL.role==="host"){ onlGv(0); onlBroadcast({t:"gaveup", r:ONL.r, by:0, quit:!!quit}); } else onlSend(ONL.conn,{t:"flag", r:ONL.r, quit:!!quit}); };
 let OT = {end:0, iv:null};
-function onlBarOn(showTimer=true){
+function onlBarOn(showTimer=true, noGive=false){
   let b=document.getElementById("obar");
   if(!b){ b=document.createElement("div"); b.id="obar"; b.innerHTML=`<span class="ot"><i></i><b>${TURN_S}</b></span><button id="ogive">✕ Rendirse</button><button id="oquit">Abandonar</button>`; document.body.appendChild(b);
     b.querySelector("#ogive").onclick=onlGiveUp; b.querySelector("#oquit").onclick=onlQuit; }
-  b.classList.toggle("nt", !showTimer);
+  b.classList.toggle("nt", !showTimer); b.classList.toggle("ng", !!noGive);
 }
 function onlBarOff(){ const b=document.getElementById("obar"); if(b) b.remove(); clearInterval(OT.iv); OT.iv=null; }
 function onlTimerReset(){
@@ -3081,17 +3092,45 @@ function onlTimeout(){
   if(!ONL.playing) return;
   if(GAME.timeout) GAME.timeout(); else onlGiveUp();
 }
-function onlGiveUp(){
-  if(!ONL) return;
-  onlFlag(false);
-  if(location.hash==="#online-chain"){ const c=ONL.chState; if(!c||c.over||c.turn!==ONL.me) return; if(ONL.role==="host") onlChEvent(0,{t:"chgive", r:c.r}); else onlSend(ONL.conn,{t:"chgive", r:c.r}); return; }
-  if(location.hash==="#online-qdm"){ const q=ONL.qdmState; if(!q||q.phase==="over") return; if(ONL.role==="host") onlQdmEvent(0,{t:"qgive", r:q.r}); else onlSend(ONL.conn,{t:"qgive", r:q.r}); return; }
-  if(location.hash==="#online-duelo"){ const d=ONL.duelState; if(!d||d.over) return; if(ONL.role==="host") onlDuelSurrender(0, d.r); else onlSend(ONL.conn,{t:"surr", r:d.r}); onlBarOff(); return; }
-  if(!ONL.playing) return;
-  if(location.hash==="#online-coop"){ ONL.playing=false; onlBarOff(); if(ONL.role==="host") onlRaceEvent(0,"out",ONL.r); else onlSend(ONL.conn,{t:"out", r:ONL.r}); showSheet("bad", `<span class="sh-ic">✕</span><div class="sh-tx"><b>Te has rendido</b><small>Esperando a los demás…</small></div>`); return; }
-  if(GAME.surr) return GAME.surr();
-  const g=document.getElementById("give"); if(g) g.click(); else bumpStreak(ONL.game,false);
+/* ¿puede rendirse ahora mismo? (en su turno o fuera de él, pero solo si sigue jugando la ronda) */
+function onlCanGive(){
+  const h=location.hash, me=ONL&&ONL.me; if(!ONL||ONL.r<0||ONL.over) return false;
+  if(h==="#online-chain"){ const c=ONL.chState; return !!c&&!c.over&&!!c.alive[me]; }
+  if(h==="#online-qdm"){ const q=ONL.qdmState; return !!q&&q.phase!=="over"&&(q.phase==="prove"?q.bidder===me:!q.out.includes(me)); }
+  if(h==="#online-duelo"){ const d=ONL.duelState; return !!d&&!d.over&&!(d.gave&&d.gave[me])&&d.left[me]!==0; }
+  if(h==="#online-cartas"){ const c=ONL.cdState; return !!c&&!c.over&&!(c.gave&&c.gave[me]); }
+  return !!ONL.playing;
 }
+function onlGiveUp(){
+  if(!onlCanGive()) return; const r=ONL.r;
+  askSheet("¿Rendirte? Pierdes esta ronda.", "Me rindo", ()=>{ if(ONL&&ONL.r===r&&onlCanGive()) onlRendirse(); }, "liar");
+}
+function onlRendirse(){
+  const h=location.hash, r=ONL.r, send=(m,f)=>{ m.r=r; if(ONL.role==="host") f(0,m); else onlSend(ONL.conn,m); };
+  onlFlag(false);
+  if(h==="#online-chain") return send({t:"chgive"}, onlChEvent);
+  if(h==="#online-qdm") return send({t:"qgive"}, onlQdmEvent);
+  if(h==="#online-cartas") return send({t:"cdgive"}, onlCdEvent);
+  if(h==="#online-duelo") return send({t:"surr"}, (i,m)=>onlDuelSurrender(i,m.r));
+  ONL.surr=true;
+  if(h==="#online-coop"){ ONL.playing=false; onlBarOff(); onlineCoop(); send({t:"out"}, (i,m)=>onlRaceEvent(i,"out",m.r)); if(ONL&&!ONL.over) onlWait("bad","✕","Te has rendido","Esperando a los demás…"); return; }
+  if(GAME.surr) return GAME.surr();
+  const g=document.getElementById("give"); if(g&&g._fn) g._fn(); else bumpStreak(ONL.game,false);
+}
+/* espera a que acaben los demás: el juego deja de responder y se puede abandonar */
+function onlWait(cls, ic, t, sub){
+  document.body.classList.add("onlw"); const ae=document.activeElement; if(ae&&ae.blur&&app.contains(ae)) ae.blur();
+  showSheet(cls, `<span class="sh-ic">${ic}</span><div class="sh-tx"><b>${t}</b><small>${sub}</small></div><button class="lnk" id="wquit">${ONL.role==="host"?"Terminar partida y volver a la sala":"Abandonar"}</button>`);
+  on("wquit", onlQuit);
+}
+/* en plena partida online: ningún enlace, selector ni «atrás» saca al jugador sin preguntarle */
+const onlEnJuego = () => !!(ONL && ONL.r>=0 && ONL.game && !ONL.retired && (ONL.playing||ONL.over||ONL.kind) && location.hash.slice(1)===ONL.game);
+const onlSalir = () => askSheet("¿Salir de la sala?", "Salir", ()=>onlLeave(), "liar");
+const onHash = () => {
+  const h=location.hash.slice(1);
+  if(ONL && ONL.r>=0 && ONL.game && ONL.kind && !ONL.retired && app.dataset.game===ONL.game && h!==ONL.game && !/^online-fin$/.test(h)){ history.pushState(null,"","#"+ONL.game); return onlSalir(); }
+  route();
+};
 function onlQuit(){
   if(!ONL) return;
   askSheet(ONL.role==="host"?"¿Terminar la partida para todos y volver a la sala?":"¿Abandonar la partida y volver a la sala?", ONL.role==="host"?"Terminar":"Abandonar", ()=>{
@@ -3372,7 +3411,7 @@ function onlineDuel(){
   const used=new Set((d.used||[]).flat());
   if(live) live._items(plItems(used));
   else if(mine) playerSearch(document.getElementById("srch"), i=>{ if(ONL.role==="host") onlDuelPick(0, d.r, i); else onlSend(ONL.conn,{t:"pick", r:d.r, i}); }, used);
-  if(d.over || !mine) { if(d.over||gave) onlBarOff(); else onlBarOn(false); clearInterval(OT.iv); }
+  if(d.over || !mine) { if(d.over) onlBarOff(); else onlBarOn(false, gave||d.left[me]===0); clearInterval(OT.iv); }
   else { onlBarOn(true); const key=d.r+":"+myT; if(OT.key!==key){ OT.key=key; onlTimerReset(); } }
 }
 function onlineEnd(){
@@ -3453,7 +3492,7 @@ const albDupes = s => ALB ? ALB.ids.filter(id=>s.own[id]>1) : [];
 const PACK_MINI = '<svg class="pkmini" viewBox="0 0 24 32" aria-hidden="true"><rect x="2" y="1" width="20" height="30" rx="2.5"/><path d="M2 6.5h20M2 25.5h20" /><circle cx="12" cy="16" r="4.2"/></svg>';
 function albGrant(n, why){
   const s=albS(); s.packs+=n; albSave(s);
-  if(location.hash.slice(1)==="album"){ if(!document.getElementById("pko")) albumPage(); onlToast(`<span class="altoast">${PACK_MINI}<span><b>+${n} ${n>1?L("sobres","packs"):L("sobre","pack")}</b><small>${esc(why)}</small></span></span>`); return; }
+  if(location.hash.slice(1)==="album"||(typeof onlEnJuego==="function"&&onlEnJuego())){ if(location.hash.slice(1)==="album"&&!document.getElementById("pko")) albumPage(); onlToast(`<span class="altoast">${PACK_MINI}<span><b>+${n} ${n>1?L("sobres","packs"):L("sobre","pack")}</b><small>${esc(why)}</small></span></span>`); return; }
   onlToast(`<a class="altoast" href="#album">${PACK_MINI}<span><b>+${n} ${n>1?L("sobres","packs"):L("sobre","pack")}</b><small>${esc(why)}</small></span><em>${L("Abrir","Open")}</em></a>`);
 }
 
@@ -4263,7 +4302,7 @@ function albHome(){
 }
 
 const ROUTES = {"pistas-nicho":()=>pistas(true), cartas, "online-cartas":onlineCartas, mote, "online-chain":onlineChain, pingpong:()=>chainGame("pingpong"), letra:()=>chainGame("letra"), mina:()=>chainGame("mina"), mm, "online-qdm":onlineQdm, qdm, minigol, top5, "online-coop":onlineCoop, online:onlineHome, "online-sala":onlineLobby, "online-duelo":onlineDuel, "online-fin":onlineEnd, fiesta:partySetup, mezcla:mixSetup, diario:dailyPage, album:()=>albumPage(), legal:()=>legalPage("legal"), privacidad:()=>legalPage("privacidad"), cookies:()=>legalPage("cookies"), "mezcla-fin":mixEnd, "fiesta-turno":partyTurn, "fiesta-duelo":partyDuel, "fiesta-reto":partyReto, "fiesta-fin":partyEnd, compatriota:()=>pairGame("compatriota"), conexion:()=>pairGame("conexion"), conexion3:()=>pairGame("conexion3"), trayectoria, companeros, "reto-1000":reto, exacto, pistas, impostor, comparador, oculto, cuadricula, colores};
-const route = () => { const h=location.hash.slice(1); GAME={}; if(typeof adVignette==="function") adVignette(); if(typeof albOnVisit==="function") try{ albOnVisit(h); }catch(e){}
+const route = () => { const h=location.hash.slice(1); GAME={}; document.body.classList.remove("onlw"); if(typeof adVignette==="function") adVignette(); if(typeof albOnVisit==="function") try{ albOnVisit(h); }catch(e){}
   if(typeof curSess==="function"){ const S=curSess(); if(S&&S.playing&&!S.done&&h!==S.order[S.r]){ S.playing=false; saveDaily(); } }
   if(typeof mixOn==="function"&&mixOn()&&MIX.playing&&h!==mixHash(mixCur())){ MIX.playing=false; saveMix(); }
   if(!h) for(const k in NOREP) delete NOREP[k]; document.body.classList.remove("chainon"); const inP=(partyOn()&&PARTY.playing&&h===PARTY.order[PARTY.r]) || (ONL&&ONL.game===h&&(ONL.playing||ONL.over)); if(!inP) sheetOff(); document.body.classList.toggle("inparty", !!inP); const inD=typeof dailyOnFor==="function"&&dailyOnFor(h)&&!inP; document.body.classList.toggle("inmix", inD || (typeof mixOn==="function"&&mixOn()&&MIX.playing&&MIX.r<MIX.rounds&&h===mixHash(mixCur())&&!inP)); const inO=!!(ONL&&((h===ONL.game&&(ONL.playing||ONL.over))||h==="online-duelo"||h==="online-coop")); document.body.classList.toggle("inonl", inO); if(!inO&&typeof onlBarOff==="function") onlBarOff(); if(typeof onlGaveBadge==="function") setTimeout(onlGaveBadge,0); window.scrollTo(0,0); app.className = ROUTES[h] ? "wrap game" : "wrap home"; const g=GAMES.find(x=>x.id===(h==="pistas-nicho"?"pistas":h));  app.dataset.game = h||"home"; { /* color del juego; en salas, menús y demás se quita para que no se quede el del último juego visto */
@@ -4286,7 +4325,7 @@ Promise.all([fetch("data.json",{cache:"no-cache"}).then(r=>{ try{ DATA_TAG=r.hea
   FAM = P.map((p,i)=>i).filter(i=>{ const p=P[i];
     if(p.src) return !p.ap && p.f!=null && (p.f>=100 || (p.f>=70 && bigYears(p)>=5));
     return p.g>=80 || p.t>=10 || p.pj>=550; });
-  window.addEventListener("hashchange", route);
+  window.addEventListener("hashchange", onHash);
   route();
   verWatch();
 }).catch(e=>{ app.innerHTML='<p class="load">No se pudieron cargar los datos. Recarga la página.</p>'; console.error(e); });
