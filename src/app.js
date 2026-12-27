@@ -11,7 +11,7 @@
    adsClient: tu id de AdSense "ca-pub-XXXXXXXXXXXXXXXX". Vacío = sin anuncios.
    adsSlots: ids de bloque de anuncio de AdSense (opcional; sin ellos solo van los anuncios automáticos).
    owner / nif / email: datos del titular para el aviso legal (obligatorio con publicidad, art. 10 LSSI). */
-const SITE = { name:"Formidable.fut", domain:"", kofi:"", adsClient:"", adsSlots:{home:"", daily:"", end:"", game:""}, adsReward:false, owner:"", nif:"", addr:"", email:"" };
+const SITE = { name:"Formidable.fut", domain:"", kofi:"", adsClient:"", adsSlots:{home:"", daily:"", end:"", game:""}, adsReward:false, owner:"", nif:"", addr:"", email:"contact@formidablefut.com", bugs:"bugs@formidablefut.com" };
 const kofiBox = () => SITE.kofi ? `<a class="kofi" href="https://ko-fi.com/${encodeURIComponent(SITE.kofi)}" target="_blank" rel="noopener"><span aria-hidden="true">☕</span><span><b>Invítame a un café</b><small>Ayuda a mantener Formidable gratis</small></span></a>`
   : `<button type="button" class="kofi soon" data-kofi-soon><span aria-hidden="true">☕</span><span><b>Invítame a un café</b><small>Muy pronto · Ayuda a mantener Formidable gratis</small></span></button>`;
 document.addEventListener("click", e=>{ if(e.target.closest("[data-kofi-soon]")) onlToast("Las donaciones llegarán muy pronto. ¡Gracias!"); });
@@ -43,8 +43,12 @@ function adsFill(){
 const srcTx = () => { const v=/^\d{4}-\d\d-\d\d/.exec((D&&D.version)||""), u=v?fmdDay(v[0]):"";
   return L(`Goles, partidos, selección, Champions y trayectorias: Wikipedia y Wikidata, actualizados cada semana${u?` (última: ${u})`:""}. Asistencias y rojas: Transfermarkt (oct. 2025), solo retirados; títulos, solo en parte de la base.`,`Goals, appearances, caps, Champions League and careers: Wikipedia and Wikidata, updated weekly${u?` (last: ${u})`:""}. Assists and red cards: Transfermarkt (Oct 2025), retired players only; titles, part of the database only.`); };
 function gFoot(){ let f=document.getElementById("gfoot"); if(!f){ f=document.createElement("footer"); f.id="gfoot"; f.className="sfoot gfoot"; app.after(f); }
-  f.innerHTML=`<nav><a href="#legal">Aviso legal</a><a href="#privacidad">Privacidad</a><a href="#cookies">Cookies</a><span class="fbtns">${fmodeBtn()}${langBtn()}</span></nav>${adSlot("game")}<p>© ${new Date().getFullYear()} ${esc(SITE.name)} · Juego no oficial</p><p class="src">${srcTx()}</p>`; }
-const siteFoot = (kofi=true) => `<footer class="sfoot">${kofi?kofiBox():""}<nav><a href="#legal">Aviso legal</a><a href="#privacidad">Privacidad</a><a href="#cookies">Cookies</a><span class="fbtns">${fmodeBtn()}${langBtn()}</span></nav><p>© ${new Date().getFullYear()} ${esc(SITE.name)}. Juego no oficial, sin relación con clubes, ligas ni federaciones. Los nombres de futbolistas y clubes se usan solo como datos informativos.</p><p class="src">${srcTx()}</p></footer>`;
+  f.innerHTML=`<nav><a href="#legal">Aviso legal</a><a href="#privacidad">Privacidad</a><a href="#cookies">Cookies</a><span class="fbtns">${fmodeBtn()}${langBtn()}</span></nav>${adSlot("game")}${bugLink()}<p>© ${new Date().getFullYear()} ${esc(SITE.name)} · Juego no oficial</p><p class="src">${srcTx()}</p>`; }
+/* aviso de errores: abre el correo con la versión y la pantalla ya escritas */
+const bugHref = () => `mailto:${SITE.bugs}?subject=${encodeURIComponent(L("Error en Formidable.fut","Bug in Formidable.fut"))}&body=${encodeURIComponent(L("¿Qué ha pasado?","What happened?")+"\n\n\n---\n"+L("Versión","Version")+" "+APP_V+" · "+((location.hash||"#").slice(1).split("/")[0]||L("portada","home")))}`;
+const bugLink = () => SITE.bugs?`<p class="bugl"><a href="#" data-bug>${L("¿Has visto un error? Avísanos","Spotted a mistake? Let us know")}</a></p>`:"";
+document.addEventListener("click",e=>{ const a=e.target.closest&&e.target.closest("[data-bug]"); if(a) a.href=bugHref(); },true);
+const siteFoot = (kofi=true) => `<footer class="sfoot">${kofi?kofiBox():""}<nav><a href="#legal">Aviso legal</a><a href="#privacidad">Privacidad</a><a href="#cookies">Cookies</a><span class="fbtns">${fmodeBtn()}${langBtn()}</span></nav>${bugLink()}<p>© ${new Date().getFullYear()} ${esc(SITE.name)}. Juego no oficial, sin relación con clubes, ligas ni federaciones. Los nombres de futbolistas y clubes se usan solo como datos informativos.</p><p class="src">${srcTx()}</p></footer>`;
 const ARRW = '<svg class="arw" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const FOTOS_LOCALES = {};
 const FOTO_API = { base: "", url: p => null };
@@ -2021,6 +2025,7 @@ function legalPage(kind){
       <h3>Hosting</h3><p>The hosting provider may record technical data such as your IP address to serve the site and protect it from attacks.</p>
       ${ads?`<h3>Advertising</h3><p>We show ads through Google AdSense. With your consent, Google may use cookies or identifiers to personalise ads; without it, ads are not personalised. You can change your choice at any time from the consent message. More information: <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">how Google uses data</a>.</p>`:""}
       ${don?`<h3>Donations</h3><p>Donations are handled by Ko-fi and its payment providers under their own policies; we only receive what they show to creators.</p>`:""}
+      ${mail?`<h3>If you email us</h3><p>We use your address and message only to reply and fix the problem, and delete them when they are no longer needed.</p>`:""}
       <h3>Your rights</h3><p>${mail?`You can request access, rectification or deletion of any data at ${mail}, and complain`:"You can delete everything from your browser settings, and complain"} to the Spanish Data Protection Agency (aepd.es).</p>`]
     : ["Política de privacidad", `<p><b>Responsable:</b> ${who}${mail?` (${mail})`:""}.</p>
       <h3>Qué guardamos</h3><p>Esta web no tiene cuentas de usuario ni te pide datos personales. Tu progreso, rachas, ajustes e idioma se guardan solo en tu dispositivo (almacenamiento local) y nunca se nos envían.</p>
@@ -2028,6 +2033,7 @@ function legalPage(kind){
       <h3>Alojamiento</h3><p>El proveedor de alojamiento puede registrar datos técnicos como tu dirección IP para servir la web y protegerla de ataques.</p>
       ${ads?`<h3>Publicidad</h3><p>Mostramos anuncios mediante Google AdSense. Con tu consentimiento, Google puede usar cookies o identificadores para personalizar los anuncios; sin él, los anuncios no se personalizan. Puedes cambiar tu elección cuando quieras desde el mensaje de consentimiento. Más información: <a href="https://policies.google.com/technologies/partner-sites?hl=es" target="_blank" rel="noopener">cómo usa Google los datos</a>.</p>`:""}
       ${don?`<h3>Donaciones</h3><p>Las donaciones las gestionan Ko-fi y sus proveedores de pago con sus propias políticas; solo recibimos lo que muestran a los creadores.</p>`:""}
+      ${mail?`<h3>Si nos escribes</h3><p>Usamos tu correo y tu mensaje solo para contestarte y arreglar el problema, y los borramos cuando ya no hacen falta.</p>`:""}
       <h3>Tus derechos</h3><p>${mail?`Puedes pedir acceso, rectificación o supresión de tus datos en ${mail}, y reclamar`:"Puedes borrarlo todo desde los ajustes de tu navegador, y reclamar"} ante la Agencia Española de Protección de Datos (aepd.es).</p>`],
     cookies: en ? ["Cookie policy", `<h3>Our own storage</h3><p>We use your browser's local storage only for things you ask for: progress, streaks, dark mode and language. This is technically necessary and needs no consent.</p>
       ${ads?`<h3>Advertising cookies</h3><p>Google AdSense may set cookies to show, measure and, with your consent, personalise ads. Before any of them are used, a consent message managed by Google (a certified consent platform) lets you accept, reject or choose.</p>
@@ -2506,7 +2512,7 @@ const DATA_SIG = () => APP_V+"-"+(D.golf||[]).length+"-"+P.length+"-"+CK.length+
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.28-g";
+const APP_V="05.28-h";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
