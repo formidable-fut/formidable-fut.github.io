@@ -134,3 +134,4 @@ Norway = NOR
 Finland = FIN
 Latvia = LVA
 North Macedonia = MKD
+Johan Cruijff=Johan Cruyff

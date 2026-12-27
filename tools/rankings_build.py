@@ -169,6 +169,12 @@ add("ESP-p", "jugador con más partidos con España", "Spain caps", "p", A, "Spa
 for c, es, en, n in [("ARG", "Argentina", "Argentina", "Players"), ("BRA", "Brasil", "Brazil", "Player"), ("FRA", "Francia", "France", "Name"), ("GER", "Alemania", "Germany", "Player"), ("ITA", "Italia", "Italy", "Player"), ("POR", "Portugal", "Portugal", "Player")]:
     add(c + "-g", f"máximo goleador de la selección de {es}", f"{en} goals", "p", G, f"List of {en} international footballers", [n, "Goals"])
     add(c + "-p", f"jugador con más partidos con {es}", f"{en} caps", "p", A, f"List of {en} international footballers", [n, "Caps"])
+add("ENG-g", "máximo goleador de la selección de Inglaterra", "England goals", "p", G, "List of England international footballers", ["Player", "Goals"])
+add("ENG-p", "jugador con más partidos con Inglaterra", "England caps", "p", A, "List of England international footballers", ["Player", "Caps"])
+add("NED-g", "máximo goleador de la selección de Países Bajos", "Netherlands goals", "p", G, "List of Netherlands international footballers", ["name", "number ofgoals"], alls=True)
+add("hist-p", "jugador con más partidos oficiales de la historia", "Most official appearances ever", "p", A, "List of men's footballers with the most official appearances", ["Player", "Total"])
+add("bay-g", "máximo goleador del Bayern de Múnich en la Bundesliga", "Bayern Munich league goals", "p", G, "List of FC Bayern Munich players", ["Player", "League goals"])
+add("bay-p", "jugador con más partidos del Bayern de Múnich en la Bundesliga", "Bayern Munich league appearances", "p", A, "List of FC Bayern Munich players", ["Player", "League apps"])
 add("ucl-c", "club con más puntos en la historia de la Champions", "Clubs by all-time Champions League points", "c", PTS, "European Cup and UEFA Champions League records and statistics", ["Club", "Pts"])
 add("esp-c", "club con más puntos en la historia de LaLiga", "Clubs by all-time LaLiga points", "c", PTS, "es:Anexo:Clasificación histórica de la Primera División de España", ["Equipo", "Puntos"])
 add("eng-c", "club con más puntos en la historia de la Premier League", "Clubs by all-time Premier League points", "c", PTS, "Premier League records and statistics", ["Club", "Pts"])

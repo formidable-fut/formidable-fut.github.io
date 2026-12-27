@@ -12,7 +12,7 @@ COL = set("blanco negro rojo azul celeste amarillo verde granate morado naranja 
 # clubes de la base cuyo uniforme habitual es de un solo color
 SOLO = {"wer": "verde", "wob": "verde", "bay": "rojo", "com": "azul", "hof": "azul", "dzg": "azul", "zen": "azul"}
 # el mismo club con otro nombre en alguna trayectoria
-IGUAL = {"Strasbourg": "stb", "Augsburg": "aug", "Al Nassr": "ana"}
+IGUAL = {"Strasbourg": "stb", "Augsburg": "aug", "Al Nassr": "ana", "Tottenham Hotspur": "tot", "Wolverhampton Wanderers": "wol", "Zenit St. Petersburg": "zen", "Zenit Saint Petersburg": "zen", "Al-Ahli Jeddah": "aah"}
 # nombres que comparten varios clubes: solo se asignan a jugadores de esos países
 PAIS = {"Nacional": {"URU", "ARG", "CHI"}, "Olimpia": {"PAR", "ARG", "URU"}}
 def norm(s): return unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()

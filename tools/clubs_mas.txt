@@ -77,7 +77,7 @@ Doncaster Rovers|ENG|rojo/blanco||Doncaster Rovers
 +Monza|ITA|rojo/blanco||Monza
 +Padova|ITA|blanco/rojo||Padova
 +Catania|ITA|rojo/azul||Catania
-+Vicenza|ITA|rojo/blanco||Vicenza
++Vicenza|ITA|rojo/blanco||Vicenza;AC Vicenza 1902
 +Pisa|ITA|azul/negro||Pisa
 +Siena|ITA|blanco/negro||Siena
 +Venezia|ITA|naranja/negro/verde||Venezia
@@ -122,7 +122,7 @@ Uerdingen|GER|azul/rojo||Bayer Uerdingen;Uerdingen;KFC Uerdingen 05
 Kickers Offenbach|GER|rojo/blanco||Kickers Offenbach
 +Hansa Rostock|GER|azul/blanco/rojo||Hansa Rostock
 Eintracht Braunschweig|GER|amarillo/azul||Eintracht Braunschweig
-Paderborn|GER|azul/negro||SC Paderborn;Paderborn;SC Paderborn 07
+Paderborn|GER|azul/negro||SC Paderborn;Paderborn;SC Paderborn 07;Paderborn 07
 Darmstadt|GER|azul/blanco||Darmstadt 98;SV Darmstadt 98;Darmstadt
 Heidenheim|GER|rojo/azul/blanco||Heidenheim;1. FC Heidenheim
 Holstein Kiel|GER|azul/blanco/rojo||Holstein Kiel
@@ -175,7 +175,7 @@ Moreirense|POR|verde/blanco||Moreirense
 +Twente|NED|rojo|rojo|Twente
 +Vitesse|NED|amarillo/negro||Vitesse;Vitesse Arnhem
 +Utrecht|NED|rojo/blanco||Utrecht
-+Heerenveen|NED|azul/blanco||Heerenveen
++Heerenveen|NED|azul/blanco||Heerenveen;SC Heerenveen
 +Groningen|NED|verde/blanco||Groningen
 NEC Nijmegen|NED|rojo/verde/negro||NEC Nijmegen;NEC
 ADO Den Haag|NED|amarillo/verde||ADO Den Haag
@@ -198,7 +198,7 @@ Cambuur|NED|amarillo/azul||Cambuur;SC Cambuur
 +Club Brujas|BEL|azul/negro||Club Brugge;Club Brujas
 +Standard de Lieja|BEL|rojo/blanco|rojo|Standard Liège;Standard de Lieja
 +Gante|BEL|azul/blanco||Gent;Gante
-+Genk|BEL|azul/blanco||Genk
++Genk|BEL|azul/blanco||Genk;Racing Genk
 Amberes|BEL|rojo/blanco||Royal Antwerp;Amberes;Antwerp
 Sint-Truiden|BEL|amarillo/azul||Sint-Truiden
 Charleroi|BEL|negro/blanco||Charleroi
@@ -298,9 +298,9 @@ AIK|SWE|negro/amarillo||AIK
 Malmö|SWE|celeste/blanco|celeste|Malmö;Malmö FF
 Goteborg|SWE|azul/blanco||IFK Göteborg;Goteborg
 Helsingborg|SWE|rojo/azul||Helsingborg
-Djurgården|SWE|celeste/azul|azul|Djurgården
+Djurgården|SWE|celeste/azul|azul|Djurgården;Djurgårdens IF
 Hammarby|SWE|verde/blanco||Hammarby
-+Rosenborg|NOR|blanco/negro||Rosenborg
++Rosenborg|NOR|blanco/negro||Rosenborg;Rosenborg BK
 Molde|NOR|azul/blanco||Molde
 Bodø-Glimt|NOR|amarillo/negro|amarillo|Bodø/Glimt;Bodø-Glimt
 Brann|NOR|rojo/blanco|rojo|Brann
