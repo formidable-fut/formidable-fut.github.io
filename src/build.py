@@ -66,7 +66,7 @@ shutil.copy('vendor/mqtt.min.js',OUT+'/mqtt.min.js'); shutil.copy('oro.webp',OUT
 if os.path.exists(OUT+'/peerjs.min.js'): os.remove(OUT+'/peerjs.min.js')
 csp=("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
      "font-src 'self'; img-src 'self' data:; "
-     "connect-src 'self' wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 wss://test.mosquitto.org:8081; "
+     "connect-src 'self' https://formidablefut.goatcounter.com wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 wss://test.mosquitto.org:8081; "
      "base-uri 'none'; form-action 'none'; object-src 'none'")
 # AdSense: con SITE.adsClient puesto en app.js se abre la CSP a la red de anuncios, se añade la verificación y se genera ads.txt
 ADS=re.search(r'adsClient:"([^"]*)"',js).group(1); REF='no-referrer'

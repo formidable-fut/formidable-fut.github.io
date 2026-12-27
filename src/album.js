@@ -412,7 +412,7 @@ function albOpen(){
   const pk=o.querySelector(".pk"), cap=o.querySelector(".pko-cap"), stk=o.querySelector(".stk"), fx=o.querySelector(".pko-fx"), st=o.querySelector(".pko-st");
   let t=0, slicing=false, done=false, lastTick=0, dir=0, lastSp=0;
   const setT=v=>{ t=v; pk.style.setProperty("--t",v.toFixed(3)); const tick=Math.floor(v*14); if(tick>lastTick){ hap(4); lastTick=tick; } };
-  const finish=()=>{ if(done) return; done=true; setT(1); tilt.stop(); pk.classList.remove("slicing","press"); hap([24,30,50]);
+  const finish=()=>{ if(done) return; done=true; stat("sobre-abierto"); setT(1); tilt.stop(); pk.classList.remove("slicing","press"); hap([24,30,50]);
     const ids=albRoll(), s=albS(); if(!albIlim()) s.packs=Math.max(0,s.packs-1);
     const isNew=ids.map(id=>{ const n=!s.own[id]; s.own[id]=(s.own[id]||0)+1; if(n) s.neu[id]=1; return n; });
     ids.rx=albRollRx(s, ids.god); albSave(s);
@@ -820,7 +820,7 @@ function albFinale(){
   if(document.getElementById("fin")||!ALB) return; store.set("oroOK",true); store.set("finOK",true);
   const prev=theme(), ids=ALB.ids, N=ids.length, lite=LITE(), still=RM();
   { const im=new Image(); im.src="oro.webp"; }
-  const o=document.createElement("div"); o.id="fin"; o.className="pko fin"; o.setAttribute("role","dialog"); o.setAttribute("aria-label",L("Álbum completo","Album complete"));
+  stat("album-completo"); const o=document.createElement("div"); o.id="fin"; o.className="pko fin"; o.setAttribute("role","dialog"); o.setAttribute("aria-label",L("Álbum completo","Album complete"));
   o.innerHTML=`<i class="fin-wave"></i><canvas></canvas><div class="fin-lg" aria-label="Formidable.fut">FORMIDABLE<i></i></div><i class="fin-glow"></i><i class="fball fin-ball" aria-hidden="true"></i><i class="fin-ring"></i>
     <div class="fin-ct"><b>0</b><span>/${N}</span></div>
     <div class="fin-tx"><h2>${L("¡Álbum completo!","Album complete!")}</h2><p class="fin-n">${N}/${N} ${L("cartas","cards")}</p>
