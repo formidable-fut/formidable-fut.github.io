@@ -118,7 +118,7 @@ let LANG="es", TI=""; const top=t=>{ TI=t; return ""; };
 const out={}; for(const l of ["es","en"]) for(const k of ["privacidad","cookies","legal"]){ LANG=l; legalPage(k); out[l+k]=[TI,app.innerHTML]; } console.log(JSON.stringify(out));"""
     T=json.loads(subprocess.run(['node','-e',code],capture_output=True,text=True,check=True).stdout)
     for k,l,f,o in LEG:
-        t,b=T[l+k]; es=l=='es'
+        t,b=T[l+k]; es=l=='es'; b=re.sub(r'<p><button[^>]*data-ckset>.*?</button></p>',f'<p><a href="./#cookies">{"Ir a esa sección" if es else "Go to that section"}</a></p>',b)
         open(OUT+'/'+f,'w',encoding='utf8').write(f'''<!DOCTYPE html>
 <html lang="{l}">
 <head>

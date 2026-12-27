@@ -11,7 +11,7 @@
    adsClient: tu id de AdSense "ca-pub-XXXXXXXXXXXXXXXX". Vacío = sin anuncios.
    adsSlots: ids de bloque de anuncio de AdSense (opcional; sin ellos solo van los anuncios automáticos).
    owner / nif / email: datos del titular para el aviso legal (obligatorio con publicidad, art. 10 LSSI). */
-const SITE = { name:"Formidable.fut", domain:"formidablefut.com", kofi:"formidablefut", adsClient:"ca-pub-4613065671521511", adsSlots:{home:"6054210671", daily:"7221475199", end:"4595311859", game:"9903478857"}, adsLive:true, adsReward:false, owner:"", nif:"", addr:"", email:"contact@formidablefut.com", bugs:"bugs@formidablefut.com", goat:"formidablefut" };
+const SITE = { name:"Formidable.fut", domain:"formidablefut.com", kofi:"formidablefut", adsClient:"ca-pub-4613065671521511", adsSlots:{home:"6054210671", daily:"7221475199", end:"4595311859", game:"9903478857", side:""}, adsLive:true, adsReward:false, owner:"", nif:"", addr:"", email:"contact@formidablefut.com", bugs:"bugs@formidablefut.com", goat:"formidablefut" };
 const kofiBox = () => SITE.kofi ? `<a class="kofi" href="https://ko-fi.com/${encodeURIComponent(SITE.kofi)}" target="_blank" rel="noopener"><span aria-hidden="true">☕</span><span><b>Invítame a un café</b><small>Ayuda a mantener Formidable gratis</small></span></a>`
   : `<button type="button" class="kofi soon" data-kofi-soon><span aria-hidden="true">☕</span><span><b>Invítame a un café</b><small>Muy pronto · Ayuda a mantener Formidable gratis</small></span></button>`;
 document.addEventListener("click", e=>{ if(e.target.closest("[data-kofi-soon]")) onlToast("Las donaciones llegarán muy pronto. ¡Gracias!"); });
@@ -35,9 +35,28 @@ let VIGN_T = 0, VIGN_N = 0;
 const adVignette = () => { if(!adPrev() || document.body.classList.contains("pkon")) return; VIGN_N++; if(VIGN_N<4 || Date.now()-VIGN_T<3*60*1000) return; VIGN_T=Date.now(); VIGN_N=0;
   const v=document.createElement("div"); v.className="advig"; v.innerHTML=`<div class="advig-c"><span class="adl">Publicidad</span><div class="adbox"><b>Anuncio a pantalla completa</b><small>AdSense lo enseña al cambiar de página, como mucho cada pocos minutos</small></div><button type="button" class="btn">Cerrar anuncio</button></div>`;
   v.querySelector("button").onclick=()=>v.remove(); document.body.appendChild(v); };
+/* ordenador: un anuncio a cada lado, en el margen libre; nunca encima del juego. --side es lo que hay entre el borde de la pantalla
+   y la columna: los avisos y las burbujas del chat lo usan para salir siempre dentro de la zona de juego */
+let RAIL_T=0, RAIL_K="", RAIL_H=null;
+const RAIL_NO=["legal","privacidad","cookies"];
+function rails(force){
+  const root=document.documentElement, vw=root.clientWidth, desk=vw>=900, col=app.getBoundingClientRect(), side=desk?Math.max(0,Math.round(vw-col.right)):0;
+  root.style.setProperty("--side", side+"px");
+  const h=location.hash.slice(1), bar=(document.getElementById("obar")||{}).offsetHeight||0, w=Math.min(300,side-40), H=Math.min(600,innerHeight-bar-56);
+  const ok=(adsOn()||AD_DEMO) && desk && w>=160 && H>=400 && !RAIL_NO.includes(h) && !(typeof PSLUG!=="undefined"&&PSLUG&&h===PSLUG);
+  const old=document.querySelectorAll(".rail"); if(!ok){ old.forEach(x=>x.remove()); RAIL_K=""; return; }
+  const k=w+"x"+Math.round(H/40), now=Date.now(), nav=h!==RAIL_H; RAIL_H=h;
+  /* se renuevan solo si cambia el hueco o si la persona cambia de pantalla pasado un minuto; nunca en mitad de una partida */
+  if(old.length && k===RAIL_K && !(nav && !enPartida() && now-RAIL_T>60000)) return;
+  old.forEach(x=>x.remove()); RAIL_K=k; RAIL_T=now;
+  for(const s of ["l","r"]){ const a=document.createElement("aside"); a.className="rail rail-"+s; a.dataset.noi18n=""; a.style.cssText=`width:${w}px;top:${Math.max(8,Math.round((innerHeight-bar-H-22)/2))}px;${s==="l"?"left":"right"}:${Math.round((side-w)/2)}px`;
+    a.innerHTML=`<span class="adl">${L("Publicidad","Advertisement")}</span>`+(AD_DEMO?`<div class="adbox" style="height:${H}px"><b>${L("Anuncio de ejemplo","Sample ad")}</b><small>${w}×${H}</small></div>`:`<ins class="adsbygoogle" style="display:inline-block;width:${w}px;height:${H}px" data-ad-client="${SITE.adsClient}" data-ad-slot="${SITE.adsSlots.side||SITE.adsSlots.game}"></ins>`);
+    document.body.appendChild(a); if(!AD_DEMO) try{ (window.adsbygoogle=window.adsbygoogle||[]).push({}); }catch(e){} }
+}
+let railTm=0; window.addEventListener("resize",()=>{ clearTimeout(railTm); railTm=setTimeout(()=>{ try{ rails(); }catch(e){} },300); });
 let ADS_LOADED=false;
 function adsFill(){
-  adAnchor();
+  adAnchor(); try{ rails(); }catch(e){}
   if(!adsOn() || AD_DEMO) return;
   if(!ADS_LOADED){ ADS_LOADED=true; const sc=document.createElement("script"); sc.async=true; sc.crossOrigin="anonymous"; sc.src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client="+encodeURIComponent(SITE.adsClient); document.head.appendChild(sc); }
   document.querySelectorAll(".ad[data-ad]:not([data-done])").forEach(el=>{ if(!el.parentElement||!el.parentElement.offsetWidth) return;   /* nunca en un pie oculto */
@@ -2104,6 +2123,11 @@ async function panelLoad(R){
   }catch(e){ const x=box(); if(!x) return; const k=e&&e.message==="clave";
     x.innerHTML=`<p class="rule">${k?"Clave incorrecta.":"No se han podido cargar los datos. Prueba otra vez en un momento; si usas un bloqueador de anuncios, puede estar parándolo."}</p>`; }
 }
+/* volver a abrir el mensaje de consentimiento de Google */
+document.addEventListener("click",e=>{ if(!e.target.closest||!e.target.closest("[data-ckset]")) return;
+  const no=()=>onlToast(L("Ahora mismo no hay nada que elegir: aún no se muestran anuncios personalizados.","There is nothing to choose right now: no personalised ads are being shown."));
+  const f=window.googlefc; if(!f||typeof f.showRevocationMessage!=="function"){ no(); return; }
+  try{ f.callbackQueue=f.callbackQueue||[]; f.callbackQueue.push(f.showRevocationMessage); }catch(x){ no(); } });
 /* ---------- Páginas legales ---------- */
 function legalPage(kind){
   const en=LANG==="en", who=esc(SITE.owner||SITE.name), mail=esc(SITE.email||""), dom=esc(SITE.domain||location.host), ads=!!SITE.adsClient, don=!!SITE.kofi, mailLi=mail?`<li>${en?"Contact":"Contacto"}: <a href="mailto:${mail}">${mail}</a></li>`:"";
@@ -2140,10 +2164,10 @@ function legalPage(kind){
       <h3>Tus derechos</h3><p>${mail?`Puedes pedir acceso, rectificación o supresión de tus datos en ${mail}, y reclamar`:"Puedes borrarlo todo desde los ajustes de tu navegador, y reclamar"} ante la Agencia Española de Protección de Datos (aepd.es).</p>`],
     cookies: en ? ["Cookie policy", `<h3>Our own storage</h3><p>We use your browser's local storage only for things you ask for: progress, streaks, dark mode and language. This is technically necessary and needs no consent.</p>
       ${ads?`<h3>Advertising cookies</h3><p>Google AdSense may set cookies to show, measure and, with your consent, personalise ads. Before any of them are used, a consent message managed by Google (a certified consent platform) lets you accept, reject or choose.</p>
-      <h3>How to change your choice</h3><p>Use the privacy and cookies link that the consent message leaves at the bottom of the page once ads are active, or delete this site's data from your browser settings.</p>`:`<p>This site uses no advertising or tracking cookies.</p>`}`]
+      <h3>How to change your choice</h3><p>At any time, with the “Change my choice” button in this section of the website, or by deleting this site's data from your browser settings.</p>${adsOn()?`<p><button type="button" class="btn ghost" data-ckset>Change my choice</button></p>`:""}`:`<p>This site uses no advertising or tracking cookies.</p>`}`]
     : ["Política de cookies", `<h3>Almacenamiento propio</h3><p>Usamos el almacenamiento local del navegador solo para lo que tú pides: progreso, rachas, modo noche e idioma. Es técnicamente necesario y no requiere consentimiento.</p>
       ${ads?`<h3>Cookies de publicidad</h3><p>Google AdSense puede usar cookies para mostrar, medir y, si lo aceptas, personalizar anuncios. Antes de usarlas, un mensaje de consentimiento gestionado por Google (plataforma de consentimiento certificada) te deja aceptar, rechazar o elegir.</p>
-      <h3>Cómo cambiar tu elección</h3><p>Usa el enlace de privacidad y cookies que deja el mensaje de consentimiento al pie de la página cuando los anuncios están activos, o borra los datos de esta web desde los ajustes de tu navegador.</p>`:`<p>Esta web no usa cookies de publicidad ni de seguimiento.</p>`}`]
+      <h3>Cómo cambiar tu elección</h3><p>Cuando quieras, con el botón «Cambiar mi elección» de esta sección en la web, o borrando los datos de esta web desde los ajustes de tu navegador.</p>${adsOn()?`<p><button type="button" class="btn ghost" data-ckset>Cambiar mi elección</button></p>`:""}`:`<p>Esta web no usa cookies de publicidad ni de seguimiento.</p>`}`]
   }[kind];
   app.innerHTML = top(T[0], "") + `<article class="legal" data-noi18n>${T[1]}</article>${siteFoot()}`;
   bindBack();
@@ -2618,7 +2642,7 @@ const DATA_SIG = () => APP_V+"-"+(D.golf||[]).length+"-"+P.length+"-"+CK.length+
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.28-t";
+const APP_V="05.28-u";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
