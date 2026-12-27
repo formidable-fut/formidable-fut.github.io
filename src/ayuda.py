@@ -100,4 +100,43 @@ def build(OUT,WEB,bugs,names_en,csp,ver):
 </html>
 '''
         open(OUT+'/'+P["file"],'w',encoding='utf8').write(doc)
-    open(OUT+'/sitemap.xml','w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(f'<url><loc>{WEB}/{x}</loc></url>' for x in ('',ES["file"],EN["file"]))+'</urlset>\n')
+    legales(OUT,WEB,csp,ver)
+    open(OUT+'/sitemap.xml','w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(f'<url><loc>{WEB}/{x}</loc></url>' for x in ('',ES["file"],EN["file"],'privacidad.html','privacy.html'))+'</urlset>\n')
+
+# Privacidad, cookies y aviso legal también como páginas con dirección propia (AdSense y otras webs no admiten «#privacidad»).
+# El texto es el mismo de la app: se saca de legalPage() con node, para no tenerlo escrito dos veces.
+LEG=[("privacidad","es","privacidad.html","privacy.html"),("privacidad","en","privacy.html","privacidad.html"),("cookies","es","cookies.html","cookies-en.html"),("cookies","en","cookies-en.html","cookies.html"),("legal","es","aviso-legal.html","legal-notice.html"),("legal","en","legal-notice.html","aviso-legal.html")]
+def legales(OUT,WEB,csp,ver):
+    import re,json,subprocess
+    js=open('app.js',encoding='utf8').read()
+    site=re.search(r'^const SITE = .*$',js,re.M).group(0); on=re.search(r'^const adsOn = .*$',js,re.M).group(0)
+    i=js.index('function legalPage(kind){'); fn=js[i:js.index('\n}\n',i)+3]
+    code=site+'\n'+on+"""
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])), location={host:SITE.domain}, app={}, bindBack=()=>{}, siteFoot=()=>"";
+let LANG="es", TI=""; const top=t=>{ TI=t; return ""; };
+"""+fn+"""
+const out={}; for(const l of ["es","en"]) for(const k of ["privacidad","cookies","legal"]){ LANG=l; legalPage(k); out[l+k]=[TI,app.innerHTML]; } console.log(JSON.stringify(out));"""
+    T=json.loads(subprocess.run(['node','-e',code],capture_output=True,text=True,check=True).stdout)
+    for k,l,f,o in LEG:
+        t,b=T[l+k]; es=l=='es'
+        open(OUT+'/'+f,'w',encoding='utf8').write(f'''<!DOCTYPE html>
+<html lang="{l}">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="{csp}">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{t} · Formidable.fut</title>
+<link rel="canonical" href="{WEB}/{f}">
+<link rel="alternate" hreflang="{l}" href="{WEB}/{f}">
+<link rel="alternate" hreflang="{'en' if es else 'es'}" href="{WEB}/{o}">
+<link rel="icon" href="favicon.ico">
+<script src="theme.js{ver["theme.js"]}"></script>
+<link rel="stylesheet" href="style.css{ver["style.css"]}">
+{CSS}
+</head>
+<body>
+<main class="ay"><div class="nv"><a href="./">← {"Ir a Formidable" if es else "Go to Formidable"}</a><a href="{o}">{"🇬🇧 English" if es else "🇪🇸 Español"}</a></div>
+<h1 style="font-size:clamp(34px,10vw,56px)">{t}</h1>{b}</main>
+</body>
+</html>
+''')
