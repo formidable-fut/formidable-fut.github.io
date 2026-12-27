@@ -2064,13 +2064,20 @@ async function panelLoad(R){
   const rng={start:iso(a), end:iso(b)}, vis={...rng, path_by_name:"true", include_paths:"visita", limit:8};
   const list=(t,l,none)=>`<h3 class="ph">${t}</h3>${l.length?`<div class="plist">${l.map(([k,v])=>`<div><i style="width:${Math.max(2,v/l[0][1]*100)}%"></i><span>${esc(k)}</span><b>${v}</b></div>`).join("")}</div>`:`<p class="rule">${none||"Todavía no hay datos."}</p>`}`;
   try{
-    const H=await pGet("hits",{...rng, limit:100, group:"day"}), hits=H.hits||[], g=p=>{ const x=hits.find(h=>h.path===p); return x?x.count:0; };
+    const hits=[]; for(let i=0;i<4;i++){ const q=[["start",rng.start],["end",rng.end],["limit","100"],["group","day"],...(hits.length?[["exclude_paths",hits.map(x=>x.path_id).join(",")]]:[])], H=await pGet("hits",q); hits.push(...(H.hits||[])); if(!H.more) break; }
+    const g=p=>{ const x=hits.find(h=>h.path===p); return x?x.count:0; };
     /* mismo tramo del periodo anterior, hasta la misma hora */
-    const P0=await pGet("hits",{start:iso(new Date(a-n*864e5)), end:iso(new Date(b-n*864e5)), limit:100, group:"day"}), g0=p=>{ const x=(P0.hits||[]).find(h=>h.path===p); return x?x.count:0; };
+    const P0=await pGet("hits",{start:iso(new Date(a-n*864e5)), end:iso(new Date(b-n*864e5)), limit:5, group:"day", path_by_name:"true", include_paths:"visita"}), g0=p=>{ const x=(P0.hits||[]).find(h=>h.path===p); return x?x.count:0; };
     const V=g("visita"), V0=g0("visita"), dif=V0?Math.round((V-V0)/V0*100):null, pc=(x,y)=>y?Math.min(100,Math.round(x/y*100)):0;
     const vs=(hits.find(h=>h.path==="visita")||{stats:[]}).stats||[], bars=n===1?((vs[vs.length-1]||{}).hourly||[]).map((v,i)=>[i+" h",v]):vs.map(d=>[d.day.slice(8)+"/"+d.day.slice(5,7), d.daily!=null?d.daily:(d.hourly||[]).reduce((x,y)=>x+y,0)]), mx=Math.max(1,...bars.map(x=>x[1]));
     const card=(v,t,s="")=>`<div><b>${v}</b><small>${t}${s?`<br>${s}`:""}</small></div>`;
     const games=hits.filter(h=>!h.event && GAMES.some(x=>"/"+x.id===h.path)).map(h=>[GAMES.find(x=>"/"+x.id===h.path).t, h.count]).sort((x,y)=>y[1]-x[1]);
+    /* reto: de los que empiezan, cuántos llegan al final de cada juego; acierto por juego (el más difícil primero); si vuelven */
+    const ini=Math.max(g("diario-empezado"),g("paso:1")), pasos=[1,2,3,4,5].map(i=>[`Terminan el ${i}.º juego`, g("paso:"+i), pc(g("paso:"+i),ini)]);
+    const dif2=GAMES.map(x=>{ const si=g(`juego:${x.id}:si`), no=g(`juego:${x.id}:no`); return [x.t, si+no, pc(si,si+no)]; }).filter(x=>x[1]).sort((x,y)=>x[2]-y[2]);
+    const pl=(t,l,none,sub)=>`<h3 class="ph">${t}</h3>${l.length?`<div class="plist">${l.map(([k,v,p])=>`<div><i style="width:${p}%"></i><span>${esc(k)}</span><b>${p} %<small>${sub(v)}</small></b></div>`).join("")}</div>`:`<p class="rule">${none}</p>`}`;
+    const nue=g("jugador:nuevo"), rep=g("jugador:repite"), RA=[["0","Sin racha"],["1","1 día"],["2-6","2 a 6 días"],["7-29","7 a 29 días"],["30+","30 días o más"]].map(([k,t])=>[t,g("racha:"+k)]), rt=RA.reduce((x,y)=>x+y[1],0);
+    const reto=(ini?pl("Dónde dejan el reto",pasos,"",v=>v):"")+pl("Acierto por juego del reto",dif2,"Aún no hay retos jugados.",v=>v+(v===1?" vez":" veces"))+(nue+rep?pl("¿Vuelven?",[["Repiten",rep,pc(rep,nue+rep)],["Primer reto",nue,pc(nue,nue+rep)]],"",v=>v)+pl("Racha al completar el reto",RA.map(([k,v])=>[k,v,pc(v,rt)]),"",v=>v):"");
     const err=hits.filter(h=>h.path.startsWith("fallo: ")).map(h=>[h.path.slice(7),h.count]).sort((x,y)=>y[1]-x[1]).slice(0,8);
     if(!box()) return;
     box().innerHTML=`<div class="dygrid pgrid">
@@ -2084,7 +2091,7 @@ async function panelLoad(R){
       ${card(g("cafe"),"Pulsaron «Café»")}</div>
       <h3 class="ph">Visitas por ${n===1?"hora":"día"}</h3>
       ${V?`<div class="pbars" role="img" aria-label="Visitas por ${n===1?"hora":"día"}, máximo ${mx}">${bars.map(([k,v])=>`<i title="${k}: ${v}" style="height:${v?Math.max(4,v/mx*100):1}%"></i>`).join("")}</div><div class="pax"><span>${bars.length?bars[0][0]:""}</span><span>máx. ${mx}</span><span>${bars.length?bars[bars.length-1][0]:""}</span></div>`:`<p class="rule">Todavía no hay visitas en este periodo.</p>`}
-      ${list("Juegos que eligen",games,"Todavía nadie ha elegido un juego suelto.")}<div id="pmore"><p class="rule">Cargando el resto…</p></div>`;
+      ${list("Juegos que eligen",games,"Todavía nadie ha elegido un juego suelto.")}${reto}<div id="pmore"><p class="rule">Cargando el resto…</p></div>`;
     let more="";
     if(V) for(const [k,t] of [["toprefs","De dónde vienen"],["campaigns","Campañas"],["locations","Países"],["systems","Dispositivos"],["languages","Idiomas"]]){
       const s=((await pGet(k,vis)).stats||[]).filter(x=>x.count).map(x=>[pName(k,x)||(k==="toprefs"?"Directo o desconocido":"Desconocido"),x.count]); if(k!=="campaigns"||s.length) more+=list(t,s); if(!box()) return; }
@@ -2111,7 +2118,7 @@ function legalPage(kind){
     privacidad: en ? ["Privacy policy", `<p><b>Controller:</b> ${who}${mail?` (${mail})`:""}.</p>
       <h3>What we store</h3><p>This website has no user accounts and does not ask for your personal data. Your progress, streaks, settings and language are saved only on your device (local storage) and are never sent to us.</p>
       <h3>Online games</h3><p>To play online, the nickname you type and your moves are sent, encrypted with the room code, through public messaging servers (EMQX, HiveMQ, Eclipse Mosquitto). Only people with the code can read them, and we keep nothing.</p>
-      ${SITE.goat?`<h3>Visitor statistics</h3><p>We count visits with GoatCounter to know what is used and what fails: which screens are opened, which website people come from, country, language, browser and actions such as completing the daily challenge. It uses no cookies, does not store your IP address and cannot tell who you are.</p>`:""}
+      ${SITE.goat?`<h3>Visitor statistics</h3><p>We count visits with GoatCounter to know what is used and what fails: which screens are opened, which website people come from, country, language, browser and actions such as completing the daily challenge, whether each game was solved, and whether it is your first challenge or you have a streak (only in groups, such as "2 to 6 days"). It uses no cookies, does not store your IP address and cannot tell who you are.</p>`:""}
       <h3>Hosting</h3><p>The hosting provider may record technical data such as your IP address to serve the site and protect it from attacks.</p>
       ${ads?`<h3>Advertising</h3><p>We show ads through Google AdSense. With your consent, Google may use cookies or identifiers to personalise ads; without it, ads are not personalised. You can change your choice at any time from the consent message. More information: <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">how Google uses data</a>.</p>`:""}
       ${don?`<h3>Donations</h3><p>Donations are handled by Ko-fi and its payment providers under their own policies; we only receive what they show to creators.</p>`:""}
@@ -2120,7 +2127,7 @@ function legalPage(kind){
     : ["Política de privacidad", `<p><b>Responsable:</b> ${who}${mail?` (${mail})`:""}.</p>
       <h3>Qué guardamos</h3><p>Esta web no tiene cuentas de usuario ni te pide datos personales. Tu progreso, rachas, ajustes e idioma se guardan solo en tu dispositivo (almacenamiento local) y nunca se nos envían.</p>
       <h3>Juego online</h3><p>Para jugar online, el apodo que escribes y tus jugadas se envían cifrados con el código de sala a través de servidores públicos de mensajería (EMQX, HiveMQ, Eclipse Mosquitto). Solo quien tiene el código puede leerlos, y nosotros no guardamos nada.</p>
-      ${SITE.goat?`<h3>Estadísticas de visitas</h3><p>Contamos las visitas con GoatCounter para saber qué se usa y qué falla: qué pantallas se abren, desde qué web se llega, el país, el idioma, el navegador y acciones como completar el reto. No usa cookies, no guarda tu dirección IP y no permite saber quién eres.</p>`:""}
+      ${SITE.goat?`<h3>Estadísticas de visitas</h3><p>Contamos las visitas con GoatCounter para saber qué se usa y qué falla: qué pantallas se abren, desde qué web se llega, el país, el idioma, el navegador y acciones como completar el reto, si aciertas cada juego y si es tu primer reto o llevas racha (solo por grupos, como «2 a 6 días»). No usa cookies, no guarda tu dirección IP y no permite saber quién eres.</p>`:""}
       <h3>Alojamiento</h3><p>El proveedor de alojamiento puede registrar datos técnicos como tu dirección IP para servir la web y protegerla de ataques.</p>
       ${ads?`<h3>Publicidad</h3><p>Mostramos anuncios mediante Google AdSense. Con tu consentimiento, Google puede usar cookies o identificadores para personalizar los anuncios; sin él, los anuncios no se personalizan. Puedes cambiar tu elección cuando quieras desde el mensaje de consentimiento. Más información: <a href="https://policies.google.com/technologies/partner-sites?hl=es" target="_blank" rel="noopener">cómo usa Google los datos</a>.</p>`:""}
       ${don?`<h3>Donaciones</h3><p>Las donaciones las gestionan Ko-fi y sus proveedores de pago con sus propias políticas; solo recibimos lo que muestran a los creadores.</p>`:""}
@@ -2179,7 +2186,8 @@ function dailyGo(S){
 function dailyFinish(S){
   const score=S.res.filter(Boolean).length, h=dailyHist();
   if(S===DAILY){ stat("diario-completado"); if(score===5) stat("formidable"); const st=dailyStreak();
-    if(st.last!==S.date){ const prevN=(st.last===dayShift(S.date,-1)&&st.n>0)?st.n:0; st.n = score>=DAILY_KEEP ? (prevN ? prevN+1 : 1) : 0; st.lost = score>=DAILY_KEEP ? 0 : prevN; st.best=Math.max(st.best||0, st.n); st.last=S.date; store.set("daily-streak", st); }
+    if(st.last!==S.date){ const prevN=(st.last===dayShift(S.date,-1)&&st.n>0)?st.n:0; st.n = score>=DAILY_KEEP ? (prevN ? prevN+1 : 1) : 0; st.lost = score>=DAILY_KEEP ? 0 : prevN; st.best=Math.max(st.best||0, st.n); st.last=S.date; store.set("daily-streak", st);
+      stat(Object.keys(h).length?"jugador:repite":"jugador:nuevo"); stat("racha:"+(!st.n?"0":st.n===1?"1":st.n<7?"2-6":st.n<30?"7-29":"30+")); }
     if(h[S.date]==null){ h[S.date]=score; store.set("daily-hist", h); }
     if(typeof albOnDaily==="function") try{ albOnDaily(S.date); }catch(e){}
     DTAB="hoy";
@@ -2193,6 +2201,7 @@ function dailyFinish(S){
 }
 const dailyResult = (id, win) => {
   const S=curSess(); if(!dailyOnFor(location.hash.slice(1)) || id!==S.order[S.r]) return false;
+  if(S===DAILY){ stat("paso:"+(S.r+1)); stat("juego:"+S.order[S.r]+(win?":si":":no")); }
   S.playing=false; S.res.push(!!win); saveDaily();
   const last=S.r>=S.order.length-1, tag=S===DAILY?L("Reto diario","Daily challenge"):`#${dayNum(S.date)}`;
   setTimeout(()=>{ showSheet(win?"ok":"bad", `<span class="sh-ic">${win?"✓":"✕"}</span><div class="sh-tx"><b>${win?"¡Superado!":"Fallado"}</b><small>${tag} ${S.r+1}/${S.order.length} · ${emojiOf(S.res)}</small></div><button class="btn" id="shgo">${last?"Ver resultado":"Siguiente"}</button>`);
@@ -2604,7 +2613,7 @@ const DATA_SIG = () => APP_V+"-"+(D.golf||[]).length+"-"+P.length+"-"+CK.length+
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.28-m";
+const APP_V="05.28-n";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
