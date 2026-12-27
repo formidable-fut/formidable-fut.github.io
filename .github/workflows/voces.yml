@@ -1,0 +1,23 @@
+name: Voces de un guion
+# Genera las voces de un guion de tools/video/guiones y las deja en la rama «voces».
+on:
+  push:
+    branches: [main]
+    paths: ["tools/video/guiones/*.json", "tools/video/hablar.py"]
+  workflow_dispatch: {}
+permissions: { contents: write }
+concurrency: { group: voces, cancel-in-progress: true }
+jobs:
+  voces:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q edge-tts
+      - run: |
+          for g in tools/video/guiones/*.json; do python3 tools/video/hablar.py "$g" "/tmp/voces/$(basename "$g" .json)"; done
+      - run: |
+          cd /tmp/voces && git init -q -b voces && git config user.name bot && git config user.email bot@users.noreply.github.com
+          git add -A && git commit -qm "Voces" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" voces
