@@ -9,7 +9,7 @@ fallos = []
 with sync_playwright() as p:
     b = p.chromium.launch()
     for loc in ("es-ES", "en-US"):
-        ctx = b.new_context(locale=loc, viewport={"width": 390, "height": 844}); pg = ctx.new_page(); err = []
+        ctx = b.new_context(locale=loc, viewport={"width": 390, "height": 844}); ctx.route("**/*googlesyndication.com/**", lambda r: r.fulfill(content_type="text/javascript", body="")); pg = ctx.new_page(); err = []
         pg.on("pageerror", lambda e: err.append(str(e)))
         pg.on("console", lambda m: m.type == "error" and "favicon" not in m.text and err.append(m.text))
         pg.goto(U); pg.wait_for_timeout(1200)

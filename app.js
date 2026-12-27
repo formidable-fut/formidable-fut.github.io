@@ -11,7 +11,7 @@
    adsClient: tu id de AdSense "ca-pub-XXXXXXXXXXXXXXXX". Vacío = sin anuncios.
    adsSlots: ids de bloque de anuncio de AdSense (opcional; sin ellos solo van los anuncios automáticos).
    owner / nif / email: datos del titular para el aviso legal (obligatorio con publicidad, art. 10 LSSI). */
-const SITE = { name:"Formidable.fut", domain:"formidablefut.com", kofi:"formidablefut", adsClient:"ca-pub-4613065671521511", adsSlots:{home:"6054210671", daily:"7221475199", end:"4595311859", game:"9903478857"}, adsLive:false, adsReward:false, owner:"", nif:"", addr:"", email:"contact@formidablefut.com", bugs:"bugs@formidablefut.com", goat:"formidablefut" };
+const SITE = { name:"Formidable.fut", domain:"formidablefut.com", kofi:"formidablefut", adsClient:"ca-pub-4613065671521511", adsSlots:{home:"6054210671", daily:"7221475199", end:"4595311859", game:"9903478857"}, adsLive:true, adsReward:false, owner:"", nif:"", addr:"", email:"contact@formidablefut.com", bugs:"bugs@formidablefut.com", goat:"formidablefut" };
 const kofiBox = () => SITE.kofi ? `<a class="kofi" href="https://ko-fi.com/${encodeURIComponent(SITE.kofi)}" target="_blank" rel="noopener"><span aria-hidden="true">☕</span><span><b>Invítame a un café</b><small>Ayuda a mantener Formidable gratis</small></span></a>`
   : `<button type="button" class="kofi soon" data-kofi-soon><span aria-hidden="true">☕</span><span><b>Invítame a un café</b><small>Muy pronto · Ayuda a mantener Formidable gratis</small></span></button>`;
 document.addEventListener("click", e=>{ if(e.target.closest("[data-kofi-soon]")) onlToast("Las donaciones llegarán muy pronto. ¡Gracias!"); });
@@ -22,7 +22,9 @@ const adPrev = () => false;   /* true: simula los anuncios (solo para diseñar; 
 const AD_SIZES = {home:"320×100 / 300×250", daily:"300×250", end:"300×250", game:"320×50 / 320×100"};
 /* con el identificador puesto se verifica la web en AdSense (etiqueta y ads.txt); los anuncios se cargan solo con adsLive:true (cuando Google apruebe la web y el mensaje de consentimiento esté publicado) */
 const adsOn = () => !!SITE.adsClient && SITE.adsLive;
-const adSlot = name => adsOn() ? `<div class="ad" data-ad="${name}"><span class="adl">Publicidad</span></div>`
+/* vista de ejemplo: con ?verads en la dirección, los huecos se rellenan con un recuadro (solo en esa pestaña, sin cargar nada de Google) */
+const AD_DEMO = (()=>{ try{ if(new URLSearchParams(location.search).has("verads")) sessionStorage.setItem("ffut-verads","1"); return !!sessionStorage.getItem("ffut-verads"); }catch(e){ return false; } })();
+const adSlot = name => AD_DEMO ? `<div class="ad prev ad-${name}"><span class="adl">Publicidad</span><div class="adbox"><b>Anuncio de ejemplo</b><small>${AD_SIZES[name]||""}</small></div></div>` : adsOn() ? `<div class="ad" data-ad="${name}"><span class="adl">Publicidad</span></div>`
   : adPrev() ? `<div class="ad prev ad-${name}"><span class="adl">Publicidad</span><div class="adbox"><b>Anuncio</b><small>${AD_SIZES[name]||""}</small></div></div>` : "";
 const adAnchor = () => { let b=document.getElementById("adanc"); if(!adPrev()){ if(b) b.remove(); document.body.classList.remove("hasanc"); return; }
   if(b) return; b=document.createElement("div"); b.id="adanc"; b.className="adanc"; b.innerHTML=`<span class="adl">Publicidad</span><div class="adbox"><b>Anuncio fijo inferior</b><small>320×50 · vuelve en cada pantalla</small></div><button type="button" aria-label="Cerrar anuncio">✕</button>`;
@@ -36,7 +38,7 @@ const adVignette = () => { if(!adPrev() || document.body.classList.contains("pko
 let ADS_LOADED=false;
 function adsFill(){
   adAnchor();
-  if(!adsOn()) return;
+  if(!adsOn() || AD_DEMO) return;
   if(!ADS_LOADED){ ADS_LOADED=true; const sc=document.createElement("script"); sc.async=true; sc.crossOrigin="anonymous"; sc.src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client="+encodeURIComponent(SITE.adsClient); document.head.appendChild(sc); }
   document.querySelectorAll(".ad[data-ad]:not([data-done])").forEach(el=>{ if(!el.parentElement||!el.parentElement.offsetWidth) return;   /* nunca en un pie oculto */
     const slot=SITE.adsSlots[el.dataset.ad]; el.dataset.done="1"; if(!slot){ el.remove(); return; }
@@ -2616,7 +2618,7 @@ const DATA_SIG = () => APP_V+"-"+(D.golf||[]).length+"-"+P.length+"-"+CK.length+
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.28-r";
+const APP_V="05.28-s";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
