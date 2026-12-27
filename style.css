@@ -210,11 +210,10 @@ h1,h2,h3{margin:0}
 .top h2{flex:1}
 .pill{flex:none;max-width:96px;white-space:normal}
 .rule{margin:0 0 16px;max-width:62ch}
+/* en ordenador, una sola columna centrada: título, pregunta, buscador y botones van seguidos */
 @media(min-width:900px){
-  .game{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);column-gap:26px;align-items:start}
-  .game>*{grid-column:2}
-  .game>.top,.game>.rule,.game>.seg{grid-column:1/-1}
-  .game>.board,.game>.xg,.game>#imp{grid-column:1;grid-row:span 30;position:sticky;top:14px}
+  .wrap.game,.wrap.game~.gfoot{max-width:752px}
+  .wrap.game[data-game=album],.wrap.game[data-game=album]~.gfoot,.wrap.game:has(.duel),.wrap.game:has(.duel)~.gfoot{max-width:1100px}
 }
 .board{position:relative;padding:clamp(16px,3vw,24px);margin-bottom:16px}
 .player{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr auto auto 1fr;align-items:center;column-gap:16px;row-gap:5px;container-type:inline-size}
@@ -257,7 +256,7 @@ h1,h2,h3{margin:0}
 .seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}.seg.sm{grid-template-columns:1fr 1fr}
 .seg button{min-height:48px}
 .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-@media(min-width:640px) and (max-width:899px){#slots{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:640px){#slots{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .opt{min-height:70px;text-align:left;padding:12px 14px;line-height:1.15}
 .opt small{display:block;margin-top:4px}
 .opt small .flag{font-size:20px;line-height:1}
@@ -852,6 +851,7 @@ body.pdone #give, body.pdone #srch, body.pdone #next{display:none}
 body.inonl #app{padding-bottom:90px}
 body.inonl #give{display:none!important}
 #otoast{position:fixed;top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;z-index:70;max-width:560px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:16px;padding:12px 14px;font-weight:600;font-size:14.5px;text-align:center;box-shadow:0 10px 24px -10px rgba(0,0,0,.5);animation:rise .25s ease-out both}
+@media(min-width:900px){#otoast{left:auto;right:24px;margin:0;min-width:320px;max-width:400px}}
 .nx{grid-column:1/-1;display:flex;gap:8px}
 .nx .btn:first-child{flex:1}
 .nx .pz{flex:none;padding:0 16px}
@@ -1081,7 +1081,7 @@ body.inonl #give{display:none!important}
 .btn.start:disabled{background:var(--soft,#ddd)!important;color:var(--mute,#888)!important;box-shadow:none!important;animation:none;opacity:1}
 @keyframes startp{0%,100%{box-shadow:0 10px 22px -10px rgba(31,157,79,.8),inset 0 -3px 0 rgba(0,0,0,.18)}50%{box-shadow:0 12px 30px -8px rgba(31,157,79,1),inset 0 -3px 0 rgba(0,0,0,.18)}}
 
-.wrap.game{padding-bottom:340px}
+.wrap.game{padding-bottom:340px}@media(min-width:900px){.wrap.game{padding-bottom:28px}}
 .wrap.game[data-game=diario],.wrap.game[data-game=album]{padding-bottom:max(28px,env(safe-area-inset-bottom))} /* sin teclado: sin hueco extra */
 
 #boom.out .bm-h{font-size:40px;line-height:1.1;text-transform:none;font-family:var(--ui);font-weight:800}
@@ -2061,7 +2061,7 @@ button.alsh{width:calc(100% - 4px);background:none;border:0;border-bottom:1px so
 .btn.sm{flex:none;min-height:36px;padding:0 14px;font-size:12px}
 a.btn{display:inline-grid;place-items:center;text-decoration:none}
 .game>.alw{grid-column:1/-1}
-@media(min-width:900px){.alpk{max-width:640px}.alrw,.alw>.ph,.alw>.foot,.alw>.rule,.altr{max-width:640px}}
+@media(min-width:900px){.alpk,.alrw,.alw>.ph,.alw>.foot,.alw>.rule,.altr{max-width:720px;margin-left:auto;margin-right:auto}}
 /* intercambio */
 .altr{margin:12px 0;padding:16px;border-radius:18px;background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.06);display:flex;flex-direction:column;gap:10px}
 .altr .ph{margin:0}

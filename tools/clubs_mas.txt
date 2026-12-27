@@ -1,0 +1,467 @@
+# Clubes añadidos a los 153 de la base. Los aplica tools/clubs_mas.py (también cada semana, tras la actualización de datos).
+# Nombre | liga | colores (granate* = también vale rojo) | color único (o vacío) | nombres con los que sale en las trayectorias (; el primero es el nombre en inglés)
+# Un + delante = conocido: puede salir como pregunta. Sin +, solo vale como respuesta.
++Racing de Santander|ESP|verde/blanco||Racing Santander;Racing de Santander
++Sporting de Gijón|ESP|rojo/blanco||Sporting Gijón;Sporting de Gijón
++Tenerife|ESP|blanco/azul||Tenerife
++Albacete|ESP|blanco|blanco|Albacete
++Recreativo de Huelva|ESP|azul/blanco||Recreativo de Huelva;Recreativo
++Numancia|ESP|rojo/azul||Numancia
++Hércules|ESP|azul/blanco||Hércules
++Real Murcia|ESP|rojo/blanco||Real Murcia;Murcia
++Salamanca|ESP|blanco/negro||Salamanca
++Sabadell|ESP|azul/blanco||Sabadell
++Xerez|ESP|azul/blanco||Xerez
++Córdoba|ESP|verde/blanco||Córdoba
++Castellón|ESP|negro/blanco||Castellón
++Huesca|ESP|azul/granate*||Huesca
+Burgos|ESP|blanco/negro||Burgos
++Compostela|ESP|blanco/azul||Compostela
+Extremadura|ESP|azul/granate*||Extremadura
+Mérida|ESP|negro/blanco||Mérida
++Logroñés|ESP|rojo/blanco||Logroñés
+Lleida|ESP|azul/blanco||Lleida
+Mirandés|ESP|rojo/negro||Mirandés
+Cartagena|ESP|blanco/negro||Cartagena
+Lugo|ESP|rojo/blanco||Lugo
+Ponferradina|ESP|azul/blanco||Ponferradina
+Racing de Ferrol|ESP|verde/blanco||Racing de Ferrol;Racing Ferrol
+Eldense|ESP|azul/granate*||Eldense
+Cultural Leonesa|ESP|blanco|blanco|Cultural Leonesa
+Alcorcón|ESP|amarillo/azul||Alcorcón
+Gimnàstic de Tarragona|ESP|granate*/blanco||Gimnàstic de Tarragona;Gimnàstic
+Real Jaén|ESP|blanco|blanco|Real Jaén;Jaén
++Middlesbrough|ENG|rojo/blanco||Middlesbrough
++Birmingham City|ENG|azul/blanco|azul|Birmingham City;Birmingham
++Queens Park Rangers|ENG|azul/blanco||Queens Park Rangers;QPR
++Portsmouth|ENG|azul/blanco||Portsmouth
++Bolton Wanderers|ENG|blanco/azul||Bolton Wanderers;Bolton
++Charlton Athletic|ENG|rojo/blanco||Charlton Athletic;Charlton
++Hull City|ENG|naranja/negro||Hull City
++Sheffield United|ENG|rojo/blanco/negro||Sheffield United
++Sheffield Wednesday|ENG|azul/blanco||Sheffield Wednesday
++Cardiff City|ENG|azul/blanco|azul|Cardiff City
++Wigan Athletic|ENG|azul/blanco||Wigan Athletic;Wigan
++Reading|ENG|azul/blanco||Reading
++Derby County|ENG|blanco/negro||Derby County
++Huddersfield Town|ENG|azul/blanco||Huddersfield Town
++Coventry City|ENG|celeste/blanco|celeste|Coventry City;Coventry
+Bristol City|ENG|rojo/blanco||Bristol City
+Swindon Town|ENG|rojo/blanco||Swindon Town
++Luton Town|ENG|naranja/negro/blanco||Luton Town
++Wimbledon|ENG|azul/amarillo||Wimbledon
+Oldham Athletic|ENG|azul/blanco||Oldham Athletic
+Barnsley|ENG|rojo/blanco||Barnsley
+Bradford City|ENG|granate/amarillo||Bradford City
++Blackpool|ENG|naranja/blanco||Blackpool
+Preston North End|ENG|blanco/azul||Preston North End
++Millwall|ENG|azul/blanco||Millwall
+Stockport County|ENG|azul/blanco||Stockport County
+Notts County|ENG|negro/blanco||Notts County
+Milton Keynes Dons|ENG|blanco|blanco|Milton Keynes Dons
+Wrexham|ENG|rojo/blanco||Wrexham
+Plymouth Argyle|ENG|verde/blanco||Plymouth Argyle
+Oxford United|ENG|amarillo/azul||Oxford United
+Peterborough United|ENG|azul/blanco||Peterborough United
+Rotherham United|ENG|rojo/blanco||Rotherham United
+Shrewsbury Town|ENG|azul/amarillo||Shrewsbury Town
+Doncaster Rovers|ENG|rojo/blanco||Doncaster Rovers
++Empoli|ITA|azul|azul|Empoli
++Pescara|ITA|celeste/blanco||Pescara
++Brescia|ITA|azul/blanco||Brescia
++Cesena|ITA|blanco/negro||Cesena
++Chievo|ITA|amarillo/azul||Chievo
++Perugia|ITA|rojo/blanco||Perugia
++Piacenza|ITA|rojo/blanco||Piacenza
++Salernitana|ITA|granate*|granate|Salernitana
++Monza|ITA|rojo/blanco||Monza
++Padova|ITA|blanco/rojo||Padova
++Catania|ITA|rojo/azul||Catania
++Vicenza|ITA|rojo/blanco||Vicenza
++Pisa|ITA|azul/negro||Pisa
++Siena|ITA|blanco/negro||Siena
++Venezia|ITA|naranja/negro/verde||Venezia
++Bari|ITA|blanco/rojo||Bari
++Reggina|ITA|granate*|granate|Reggina
+Crotone|ITA|rojo/azul||Crotone
++Spezia|ITA|blanco/negro||Spezia
++Livorno|ITA|granate*|granate|Livorno
+Treviso|ITA|celeste/blanco||Treviso
+Ascoli|ITA|blanco/negro||Ascoli
+SPAL|ITA|celeste/blanco||SPAL
+Messina|ITA|amarillo/rojo||Messina
+Novara|ITA|azul|azul|Novara
+Modena|ITA|amarillo/azul||Modena
+Reggiana|ITA|granate*|granate|Reggiana
+Benevento|ITA|amarillo/rojo||Benevento
+Frosinone|ITA|amarillo/azul||Frosinone
+Triestina|ITA|rojo/blanco||Triestina
+Carpi|ITA|blanco/rojo||Carpi
+Avellino|ITA|verde/blanco|verde|Avellino
+Ancona|ITA|rojo/blanco||Ancona
+Ternana|ITA|rojo/verde||Ternana
+Foggia|ITA|rojo/negro||Foggia
+Cosenza|ITA|rojo/azul||Cosenza
+Varese|ITA|rojo/blanco||Varese
+Pro Vercelli|ITA|blanco|blanco|Pro Vercelli
+Cittadella|ITA|granate*|granate|Cittadella
++Hannover 96|GER|rojo/negro/blanco/verde||Hannover 96;Hannover
++Núremberg|GER|rojo/negro/blanco||Nuremberg;1. FC Nürnberg;Núremberg;Nürnberg
++Múnich 1860|GER|celeste/blanco||1860 Munich;Múnich 1860;TSV 1860 Munich
++Bochum|GER|azul/blanco|azul|VfL Bochum;Bochum
++Karlsruher|GER|azul/blanco||Karlsruher SC;Karlsruher
++Kaiserslautern|GER|rojo/blanco|rojo|Kaiserslautern;1. FC Kaiserslautern
++Fortuna Düsseldorf|GER|rojo/blanco||Fortuna Düsseldorf
++Arminia Bielefeld|GER|azul/blanco/negro||Arminia Bielefeld
++Duisburgo|GER|azul/blanco||MSV Duisburg;Duisburgo;Duisburg
+Dynamo Dresden|GER|amarillo/negro||Dynamo Dresden
+Stuttgarter Kickers|GER|azul/blanco||Stuttgarter Kickers
+Alemannia Aachen|GER|amarillo/negro||Alemannia Aachen
+Greuther Fürth|GER|verde/blanco||Greuther Fürth
+Uerdingen|GER|azul/rojo||Bayer Uerdingen;Uerdingen;KFC Uerdingen 05
+Kickers Offenbach|GER|rojo/blanco||Kickers Offenbach
++Hansa Rostock|GER|azul/blanco/rojo||Hansa Rostock
+Eintracht Braunschweig|GER|amarillo/azul||Eintracht Braunschweig
+Paderborn|GER|azul/negro||SC Paderborn;Paderborn;SC Paderborn 07
+Darmstadt|GER|azul/blanco||Darmstadt 98;SV Darmstadt 98;Darmstadt
+Heidenheim|GER|rojo/azul/blanco||Heidenheim;1. FC Heidenheim
+Holstein Kiel|GER|azul/blanco/rojo||Holstein Kiel
+Energie Cottbus|GER|rojo/blanco||Energie Cottbus
+Ingolstadt|GER|rojo/negro||Ingolstadt 04;FC Ingolstadt 04;Ingolstadt;FC Ingolstadt
+Magdeburgo|GER|azul/blanco||Magdeburg;1. FC Magdeburg;Magdeburgo
+Waldhof Mannheim|GER|azul/negro||Waldhof Mannheim
+Rot-Weiss Essen|GER|rojo/blanco||Rot-Weiss Essen
++Auxerre|FRA|blanco/azul||Auxerre
++Bastia|FRA|azul/blanco|azul|Bastia
++Sochaux|FRA|amarillo/azul||Sochaux
++Le Havre|FRA|celeste/azul|azul|Le Havre
+Valenciennes|FRA|rojo/blanco||Valenciennes
+Angers|FRA|negro/blanco||Angers
+Caen|FRA|azul/rojo||Caen
+Guingamp|FRA|rojo/negro||Guingamp
+Dijon|FRA|rojo/blanco|rojo|Dijon
+Grenoble|FRA|azul/blanco||Grenoble
+Troyes|FRA|azul/blanco||Troyes
+Le Mans|FRA|rojo/amarillo||Le Mans
+Ajaccio|FRA|rojo/blanco||Ajaccio
+Cannes|FRA|rojo/blanco||Cannes
+Amiens|FRA|blanco/negro||Amiens
++Nancy|FRA|rojo/blanco||Nancy
+Paris FC|FRA|azul|azul|Paris FC;Paris
+Racing de París|FRA|celeste/blanco||Racing Paris;Racing de París;Matra Racing
+Clermont|FRA|rojo/azul||Clermont;Clermont Foot
+Nîmes|FRA|rojo/blanco||Nîmes
+Toulon|FRA|azul/amarillo||Toulon
+Châteauroux|FRA|azul/rojo||Châteauroux
+Laval|FRA|naranja/negro||Laval
++Braga|POR|rojo/blanco||Braga
++Boavista|POR|negro/blanco||Boavista
+Vitória de Setúbal|POR|verde/blanco||Vitória Setúbal;Vitória de Setúbal
+Vitória de Guimarães|POR|blanco/negro||Vitória Guimarães;Vitória de Guimarães;Vitória SC
+Rio Ave|POR|verde/blanco||Rio Ave
+Marítimo|POR|verde/rojo||Marítimo
+Belenenses|POR|azul/blanco|azul|Belenenses
+Académica|POR|negro/blanco|negro|Académica
+Estoril|POR|amarillo/azul||Estoril
+Gil Vicente|POR|rojo/azul||Gil Vicente
+Famalicão|POR|blanco/azul||Famalicão
+Santa Clara|POR|rojo/blanco||Santa Clara
+Casa Pia|POR|negro/blanco||Casa Pia
+Portimonense|POR|negro/blanco||Portimonense
+Beira-Mar|POR|amarillo/negro||Beira-Mar
+Paços de Ferreira|POR|amarillo/verde||Paços de Ferreira
+Moreirense|POR|verde/blanco||Moreirense
++AZ Alkmaar|NED|rojo/blanco||AZ Alkmaar;AZ
++Twente|NED|rojo|rojo|Twente
++Vitesse|NED|amarillo/negro||Vitesse;Vitesse Arnhem
++Utrecht|NED|rojo/blanco||Utrecht
++Heerenveen|NED|azul/blanco||Heerenveen
++Groningen|NED|verde/blanco||Groningen
+NEC Nijmegen|NED|rojo/verde/negro||NEC Nijmegen;NEC
+ADO Den Haag|NED|amarillo/verde||ADO Den Haag
+Sparta Rotterdam|NED|rojo/blanco||Sparta Rotterdam
+Fortuna Sittard|NED|amarillo/verde||Fortuna Sittard
+Willem II|NED|rojo/blanco/azul||Willem II
+RKC Waalwijk|NED|amarillo/azul||RKC Waalwijk;RKC
+PEC Zwolle|NED|azul/blanco||PEC Zwolle
+Go Ahead Eagles|NED|rojo/amarillo||Go Ahead Eagles
+Den Bosch|NED|azul/blanco||Den Bosch
+VVV-Venlo|NED|amarillo/negro||VVV-Venlo
+De Graafschap|NED|azul/blanco||De Graafschap
+Excelsior|NED|rojo/negro||Excelsior
+Heracles|NED|negro/blanco||Heracles Almelo;Heracles
+NAC Breda|NED|amarillo/negro||NAC Breda
+Roda JC|NED|amarillo/negro||Roda JC;Roda JC Kerkrade
+Volendam|NED|naranja/negro|naranja|Volendam
+Cambuur|NED|amarillo/azul||Cambuur;SC Cambuur
++Anderlecht|BEL|morado/blanco|morado|Anderlecht
++Club Brujas|BEL|azul/negro||Club Brugge;Club Brujas
++Standard de Lieja|BEL|rojo/blanco|rojo|Standard Liège;Standard de Lieja
++Gante|BEL|azul/blanco||Gent;Gante
++Genk|BEL|azul/blanco||Genk
+Amberes|BEL|rojo/blanco||Royal Antwerp;Amberes;Antwerp
+Sint-Truiden|BEL|amarillo/azul||Sint-Truiden
+Charleroi|BEL|negro/blanco||Charleroi
+Beveren|BEL|amarillo/azul||Beveren
+Lokeren|BEL|blanco/negro/amarillo||Lokeren
+Malinas|BEL|amarillo/rojo||Mechelen;Malinas
+Zulte Waregem|BEL|rojo/verde||Zulte Waregem
+Cercle Brujas|BEL|verde/negro||Cercle Brugge;Cercle Brujas
+Lierse|BEL|amarillo/negro||Lierse
+Westerlo|BEL|amarillo/azul||Westerlo
+Kortrijk|BEL|rojo/blanco||Kortrijk
+Union Saint-Gilloise|BEL|amarillo/azul||Union SG;Union Saint-Gilloise
+Beerschot|BEL|morado/blanco||Beerschot
++Rangers|SCO|azul/blanco|azul|Rangers
+Hibernian|SCO|verde/blanco||Hibernian
+Hearts|SCO|granate/blanco|granate|Heart of Midlothian;Hearts
+Aberdeen|SCO|rojo/blanco|rojo|Aberdeen
+Dundee United|SCO|naranja/negro||Dundee United
+Kilmarnock|SCO|azul/blanco||Kilmarnock
+Motherwell|SCO|amarillo/granate||Motherwell
+Dunfermline|SCO|negro/blanco||Dunfermline Athletic;Dunfermline
++Trabzonspor|TUR|granate/celeste||Trabzonspor
++Başakşehir|TUR|naranja/azul||İstanbul Başakşehir;Başakşehir;Istanbul Basaksehir
+Antalyaspor|TUR|rojo/blanco||Antalyaspor
+Bursaspor|TUR|verde/blanco||Bursaspor
+Kayserispor|TUR|amarillo/rojo||Kayserispor
+Adana Demirspor|TUR|azul/celeste|azul|Adana Demirspor
+Karagümrük|TUR|rojo/negro||Fatih Karagümrük;Karagümrük
+Gençlerbirliği|TUR|rojo/negro||Gençlerbirliği
+Ankaragücü|TUR|amarillo/azul||Ankaragücü
+Kasımpaşa|TUR|azul/blanco||Kasımpaşa
+Sakaryaspor|TUR|verde/negro||Sakaryaspor
+Sivasspor|TUR|rojo/blanco||Sivasspor
+Konyaspor|TUR|verde/blanco||Konyaspor
+Göztepe|TUR|amarillo/rojo||Göztepe
+Rizespor|TUR|verde/azul||Çaykur Rizespor;Rizespor
+Eyüpspor|TUR|morado/amarillo||Eyüpspor
+Samsunspor|TUR|rojo/blanco||Samsunspor
+Gaziantep|TUR|rojo/negro||Gaziantep
+Alanyaspor|TUR|naranja/verde||Alanyaspor
++Panathinaikos|GRE|verde/blanco|verde|Panathinaikos
++AEK Atenas|GRE|amarillo/negro||AEK Athens;AEK Atenas
++PAOK|GRE|negro/blanco||PAOK
+Aris de Salónica|GRE|amarillo/negro||Aris Thessaloniki;Aris;Aris de Salónica
+AEL Larissa|GRE|granate/blanco||AEL Larissa;AEL
+Panionios|GRE|rojo/azul||Panionios
+Atromitos|GRE|azul/blanco||Atromitos
++Lokomotiv de Moscú|RUS|rojo/verde||Lokomotiv Moscow;Lokomotiv de Moscú;Lokomotiv Moscú
++Spartak de Moscú|RUS|rojo/blanco|rojo|Spartak Moscow;Spartak de Moscú;Spartak Moscú
++CSKA de Moscú|RUS|rojo/azul||CSKA Moscow;CSKA de Moscú;CSKA Moscú
++Dinamo de Moscú|RUS|azul/blanco||Dynamo Moscow;Dinamo de Moscú;Dinamo Moscú
+Rubin Kazán|RUS|granate*/verde||Rubin Kazan;Rubin Kazán
+Krasnodar|RUS|negro/verde||Krasnodar
+Rostov|RUS|amarillo/azul||Rostov
++Anzhi|RUS|amarillo/verde||Anzhi Makhachkala;Anzhi
+Krylia Sovetov|RUS|verde/azul/blanco||Krylia Sovetov Samara;Krylia Sovetov
+Khimki|RUS|rojo/negro||Khimki
+Torpedo de Moscú|RUS|negro/blanco||Torpedo Moscow;Torpedo de Moscú
+Kuban Krasnodar|RUS|amarillo/verde||Kuban Krasnodar
+Ural|RUS|naranja/negro||Ural Yekaterinburg;Ural
+Tom Tomsk|RUS|verde/blanco||Tom Tomsk
++Dinamo de Kiev|UKR|azul/blanco||Dynamo Kyiv;Dinamo de Kiev;Dynamo Kiev
+Dnipro|UKR|azul/blanco||Dnipro Dnipropetrovsk;Dnipro
+Metalist Járkov|UKR|amarillo/azul||Metalist Kharkiv;Metalist Járkov
+Sturm Graz|AUT|negro/blanco||Sturm Graz
++Rapid de Viena|AUT|verde/blanco||Rapid Wien;Rapid de Viena;Rapid Vienna
++Austria de Viena|AUT|morado/blanco|morado|Austria Wien;Austria de Viena;Austria Vienna
+LASK|AUT|negro/blanco||LASK
++Hajduk Split|CRO|blanco/azul||Hajduk Split
+Rijeka|CRO|celeste/blanco||Rijeka
+Osijek|CRO|azul/blanco||Osijek
+Lokomotiva Zagreb|CRO|azul/blanco||Lokomotiva Zagreb;Lokomotiva
++Partizán de Belgrado|SRB|negro/blanco||Partizan;Partizán de Belgrado;Partizán
++Estrella Roja|SRB|rojo/blanco||Red Star Belgrade;Estrella Roja
+Vojvodina|SRB|rojo/blanco||Vojvodina
+OFK Belgrado|SRB|azul/blanco||OFK Beograd;OFK Belgrado
++Basilea|SUI|rojo/azul||Basel;Basilea
+Zúrich|SUI|blanco/azul||Zürich;Zúrich
+Grasshoppers|SUI|azul/blanco||Grasshoppers;Grasshopper
+Sion|SUI|rojo/blanco||Sion
+Servette|SUI|granate/blanco|granate|Servette
+Lugano|SUI|negro/blanco||Lugano
+Lucerna|SUI|azul/blanco||Luzern;Lucerna
+Young Boys|SUI|amarillo/negro||Young Boys
+Lausana|SUI|azul/blanco||Lausanne-Sport;Lausana
+St. Gallen|SUI|verde/blanco||St. Gallen
+Neuchâtel Xamax|SUI|rojo/negro||Neuchâtel Xamax
++Copenhague|DEN|blanco/azul||Copenhagen;Copenhague
++Brøndby|DEN|amarillo/azul||Brøndby
+Midtjylland|DEN|negro/rojo||Midtjylland
+Nordsjælland|DEN|rojo/amarillo||Nordsjælland
+OB Odense|DEN|azul/blanco||OB Odense;OB;Odense
+AaB Aalborg|DEN|rojo/blanco||AaB Aalborg;AaB;Aalborg
+AGF Aarhus|DEN|blanco/azul||AGF Aarhus;AGF
+Lyngby|DEN|azul/blanco||Lyngby
+AIK|SWE|negro/amarillo||AIK
+Malmö|SWE|celeste/blanco|celeste|Malmö;Malmö FF
+Goteborg|SWE|azul/blanco||IFK Göteborg;Goteborg
+Helsingborg|SWE|rojo/azul||Helsingborg
+Djurgården|SWE|celeste/azul|azul|Djurgården
+Hammarby|SWE|verde/blanco||Hammarby
++Rosenborg|NOR|blanco/negro||Rosenborg
+Molde|NOR|azul/blanco||Molde
+Bodø-Glimt|NOR|amarillo/negro|amarillo|Bodø/Glimt;Bodø-Glimt
+Brann|NOR|rojo/blanco|rojo|Brann
++Sparta de Praga|CZE|granate*/blanco||Sparta Prague;Sparta Praga;Sparta de Praga
++Slavia de Praga|CZE|rojo/blanco||Slavia Prague;Slavia Praga;Slavia de Praga
+Viktoria Plzen|CZE|rojo/azul||Viktoria Plzeň;Viktoria Plzen
+Slovan Liberec|CZE|azul/blanco||Slovan Liberec
+Legia de Varsovia|POL|verde/blanco||Legia Warsaw;Legia de Varsovia
+Lech Poznan|POL|azul/blanco||Lech Poznań;Lech Poznan
+Wisla Cracovia|POL|rojo/blanco/azul||Wisła Kraków;Wisla Cracovia
+Górnik Zabrze|POL|blanco/azul/rojo||Górnik Zabrze
+Pogon Szczecin|POL|granate/azul||Pogoń Szczecin;Pogon Szczecin
+Slask Wroclaw|POL|verde/blanco||Śląsk Wrocław;Slask Wroclaw
++Steaua Bucarest|ROU|rojo/azul||Steaua București;Steaua Bucarest;Steaua Bucharest;FCSB
+Dinamo de Bucarest|ROU|rojo/blanco||Dinamo București;Dinamo de Bucarest
+CFR Cluj|ROU|granate*/blanco||CFR Cluj
+Rapid de Bucarest|ROU|granate*/blanco||Rapid București;Rapid de Bucarest
+Universitatea Craiova|ROU|azul/blanco||Universitatea Craiova
+Ferencváros|HUN|verde/blanco||Ferencváros
+Levski Sofía|BUL|azul|azul|Levski Sofia;Levski Sofía
+CSKA de Sofía|BUL|rojo|rojo|CSKA Sofia;CSKA de Sofía
+Ludogorets|BUL|verde/blanco|verde|Ludogorets Razgrad;Ludogorets
+APOEL|CYP|amarillo/azul||APOEL
++Racing Club|ARG|celeste/blanco||Racing Club;Racing de Avellaneda
++Independiente|ARG|rojo|rojo|Independiente
++Estudiantes de La Plata|ARG|rojo/blanco||Estudiantes;Estudiantes de La Plata
++San Lorenzo|ARG|azul/rojo||San Lorenzo
++Vélez Sarsfield|ARG|blanco/azul||Vélez Sarsfield
++Argentinos Juniors|ARG|rojo/blanco|rojo|Argentinos Juniors
+Banfield|ARG|verde/blanco||Banfield
+Lanús|ARG|granate*|granate|Lanús
++Rosario Central|ARG|azul/amarillo||Rosario Central
+Huracán|ARG|blanco/rojo||Huracán
+Defensa y Justicia|ARG|amarillo/verde||Defensa y Justicia
+Talleres|ARG|azul/blanco||Talleres;Talleres de Córdoba
+Belgrano|ARG|celeste|celeste|Belgrano
+Instituto|ARG|rojo/blanco||Instituto
+Ferro Carril Oeste|ARG|verde/blanco|verde|Ferro Carril Oeste
+Gimnasia La Plata|ARG|blanco/azul||Gimnasia La Plata;Gimnasia y Esgrima La Plata;Gimnasia LP
+Colón|ARG|rojo/negro||Colón
+Unión de Santa Fe|ARG|rojo/blanco||Unión de Santa Fe;Unión
+Godoy Cruz|ARG|azul/blanco||Godoy Cruz
+Tigre|ARG|azul/rojo||Tigre
++Fluminense|BRA|granate/verde/blanco||Fluminense
++Botafogo|BRA|negro/blanco||Botafogo
++Vasco da Gama|BRA|negro/blanco||Vasco da Gama
++Atlético Mineiro|BRA|negro/blanco||Atlético Mineiro
++Internacional|BRA|rojo/blanco|rojo|Internacional
+Athletico Paranaense|BRA|rojo/negro||Athletico Paranaense;Atlético Paranaense
+Coritiba|BRA|verde/blanco||Coritiba
+Vitória|BRA|rojo/negro||Vitória
+Sport Recife|BRA|rojo/negro||Sport Recife
+Bahia|BRA|azul/rojo/blanco||Bahia
+Fortaleza|BRA|azul/rojo/blanco||Fortaleza
+Ceará|BRA|negro/blanco||Ceará
+Goiás|BRA|verde/blanco|verde|Goiás
+Juventude|BRA|verde/blanco||Juventude
+Guarani|BRA|verde/blanco|verde|Guarani
+Portuguesa|BRA|rojo/verde||Portuguesa
+Ponte Preta|BRA|negro/blanco||Ponte Preta
+América Mineiro|BRA|verde/negro||América Mineiro
+Figueirense|BRA|negro/blanco||Figueirense
+Avaí|BRA|azul/blanco||Avaí
++Chapecoense|BRA|verde/blanco|verde|Chapecoense
+Paraná|BRA|azul/rojo||Paraná
+São Caetano|BRA|azul|azul|São Caetano
+Bragantino|BRA|blanco/rojo||Red Bull Bragantino;Bragantino
++Peñarol|URU|amarillo/negro||Peñarol
++Nacional de Montevideo|URU|blanco/azul/rojo|blanco|Nacional;Nacional de Montevideo
+Defensor Sporting|URU|morado|morado|Defensor Sporting
+Danubio|URU|blanco/negro||Danubio
+Montevideo Wanderers|URU|blanco/negro||Montevideo Wanderers
++Colo-Colo|CHI|blanco/negro||Colo-Colo
+Universidad de Chile|CHI|azul|azul|Universidad de Chile
+Universidad Católica|CHI|blanco/azul||Universidad Católica
+Cobreloa|CHI|naranja|naranja|Cobreloa
++Atlético Nacional|COL|verde/blanco||Atlético Nacional
+Millonarios|COL|azul/blanco|azul|Millonarios
+Deportivo Cali|COL|verde/blanco||Deportivo Cali
+América de Cali|COL|rojo|rojo|América de Cali
+Junior de Barranquilla|COL|rojo/blanco/azul||Atlético Junior;Junior;Junior de Barranquilla
+Santa Fe|COL|rojo/blanco||Santa Fe;Independiente Santa Fe
+Independiente Medellín|COL|rojo/azul||Independiente Medellín
++Olimpia|PAR|blanco/negro||Olimpia
+Cerro Porteño|PAR|azul/rojo||Cerro Porteño
+Libertad|PAR|negro/blanco||Libertad
+LDU Quito|ECU|blanco|blanco|LDU Quito
+Barcelona de Guayaquil|ECU|amarillo/negro|amarillo|Barcelona SC;Barcelona de Guayaquil
+Emelec|ECU|azul|azul|Emelec
+Alianza Lima|PER|azul/blanco||Alianza Lima
+Sporting Cristal|PER|celeste|celeste|Sporting Cristal
++América|MEX|amarillo/azul||Club América;América
++Chivas de Guadalajara|MEX|rojo/blanco/azul||Guadalajara;Chivas de Guadalajara;Chivas
++Cruz Azul|MEX|azul/blanco|azul|Cruz Azul
++Pumas|MEX|azul/dorado||Pumas UNAM;UNAM;Pumas
++Tigres|MEX|amarillo/azul||Tigres UANL;Tigres
+Pachuca|MEX|azul/blanco||Pachuca
+León|MEX|verde/blanco|verde|León
+Atlas|MEX|rojo/negro||Atlas
+Toluca|MEX|rojo|rojo|Toluca
+Santos Laguna|MEX|verde/blanco||Santos Laguna
+Necaxa|MEX|rojo/blanco||Necaxa
+Puebla|MEX|blanco/azul||Puebla
+Querétaro|MEX|azul/negro||Querétaro
+Tijuana|MEX|rojo/negro||Tijuana
+Atlante|MEX|azul/granate*||Atlante
++New York Red Bulls|USA|blanco/rojo||New York Red Bulls;MetroStars;NY/NJ MetroStars
++Chicago Fire|USA|rojo/azul||Chicago Fire
++Seattle Sounders|USA|verde/azul||Seattle Sounders
++Toronto FC|USA|rojo|rojo|Toronto FC;Toronto
+Vancouver Whitecaps|USA|blanco/azul||Vancouver Whitecaps
+Columbus Crew|USA|amarillo/negro|amarillo|Columbus Crew
+Montréal|USA|azul/negro||CF Montréal;Montreal Impact;Montréal
+San Jose Earthquakes|USA|azul/negro||San Jose Earthquakes
+New England Revolution|USA|azul/rojo||New England Revolution
+Atlanta United|USA|rojo/negro||Atlanta United
+Colorado Rapids|USA|granate/celeste||Colorado Rapids
+Portland Timbers|USA|verde/amarillo||Portland Timbers
+Houston Dynamo|USA|naranja|naranja|Houston Dynamo
+D.C. United|USA|negro/rojo||D.C. United;DC United
+Philadelphia Union|USA|azul/dorado||Philadelphia Union
+Dallas|USA|rojo/azul||FC Dallas;Dallas
+Al-Shabab|KSA|negro/blanco||Al-Shabab
+Al-Qadsiah|KSA|rojo/amarillo||Al-Qadsiah
+Al-Ettifaq|KSA|verde/rojo||Al-Ettifaq
+Al-Gharafa|QAT|amarillo/azul||Al-Gharafa
+Al-Rayyan|QAT|rojo/negro||Al-Rayyan
+Al-Duhail|QAT|rojo/blanco||Al-Duhail;Al Duhail
+Al-Arabi|QAT|rojo/blanco||Al-Arabi
+Al-Ain|UAE|morado|morado|Al Ain;Al-Ain
+Urawa Red Diamonds|JPN|rojo/negro/blanco|rojo|Urawa Red Diamonds;Urawa Reds
+Kashima Antlers|JPN|rojo/azul||Kashima Antlers
+Gamba Osaka|JPN|azul/negro||Gamba Osaka
+Cerezo Osaka|JPN|rosa/azul|rosa|Cerezo Osaka
+Sanfrecce Hiroshima|JPN|morado|morado|Sanfrecce Hiroshima
+Júbilo Iwata|JPN|celeste/blanco|celeste|Júbilo Iwata
+FC Tokyo|JPN|azul/rojo||FC Tokyo;Tokyo
+Kashiwa Reysol|JPN|amarillo/negro|amarillo|Kashiwa Reysol
+Shimizu S-Pulse|JPN|naranja|naranja|Shimizu S-Pulse
+Nagoya Grampus|JPN|rojo/naranja||Nagoya Grampus;Nagoya Grampus Eight
+Kawasaki Frontale|JPN|celeste/negro||Kawasaki Frontale
+Yokohama F. Marinos|JPN|azul/blanco/rojo||Yokohama F. Marinos;Yokohama Marinos
+JEF United Chiba|JPN|amarillo/verde||JEF United Chiba;JEF United Ichihara
+Vegalta Sendai|JPN|amarillo/azul|amarillo|Vegalta Sendai
+Albirex Niigata|JPN|naranja/azul||Albirex Niigata
+Kyoto Sanga|JPN|morado|morado|Kyoto Sanga;Kyoto Purple Sanga
+Consadole Sapporo|JPN|rojo/negro||Hokkaido Consadole Sapporo;Consadole Sapporo
+Tokyo Verdy|JPN|verde|verde|Tokyo Verdy;Verdy Kawasaki
+FC Seoul|KOR|rojo/negro||FC Seoul;Seoul
+Suwon Bluewings|KOR|azul/blanco|azul|Suwon Samsung Bluewings;Suwon Bluewings
++Shanghai Shenhua|CHN|azul|azul|Shanghai Shenhua
+Shanghai Port|CHN|rojo|rojo|Shanghai Port;Shanghai SIPG
++Guangzhou Evergrande|CHN|rojo/blanco|rojo|Guangzhou Evergrande;Guangzhou
+Beijing Guoan|CHN|verde|verde|Beijing Guoan
+Melbourne Victory|AUS|azul/blanco||Melbourne Victory
+Melbourne City|AUS|celeste/blanco|celeste|Melbourne City
+Sydney FC|AUS|celeste/azul|azul|Sydney FC;Sydney
+Western Sydney Wanderers|AUS|rojo/negro||Western Sydney Wanderers
+Perth Glory|AUS|morado/naranja||Perth Glory
+Al-Ahly|EGY|rojo|rojo|Al Ahly;Al-Ahly
+Zamalek|EGY|blanco/rojo||Zamalek
+Wydad de Casablanca|MAR|rojo/blanco|rojo|Wydad;Wydad de Casablanca;Wydad AC
+Raja de Casablanca|MAR|verde/blanco|verde|Raja Casablanca;Raja de Casablanca
+Espérance de Túnez|TUN|rojo/amarillo||Espérance;Espérance de Tunis;Espérance de Túnez

@@ -130,7 +130,7 @@ const I18N_EN = {
 };
 const NAT_EN = {ESP:"Spain",ARG:"Argentina",POR:"Portugal",BRA:"Brazil",FRA:"France",ENG:"England",GER:"Germany",ITA:"Italy",NED:"Netherlands",BEL:"Belgium",CRO:"Croatia",URU:"Uruguay",COL:"Colombia",SWE:"Sweden",POL:"Poland",EGY:"Egypt",SEN:"Senegal",NOR:"Norway",KOR:"South Korea",CIV:"Ivory Coast",CMR:"Cameroon",UKR:"Ukraine",WAL:"Wales",CZE:"Czechia",LBR:"Liberia",ALG:"Algeria",GAB:"Gabon",NGA:"Nigeria",MAR:"Morocco",USA:"United States",CAN:"Canada",SLO:"Slovenia",DEN:"Denmark",SRB:"Serbia",GEO:"Georgia",TUR:"Turkey",CHI:"Chile",MEX:"Mexico",JPN:"Japan",BIH:"Bosnia",SUI:"Switzerland",CRC:"Costa Rica",TOG:"Togo",GHA:"Ghana",BUL:"Bulgaria",AUT:"Austria",HUN:"Hungary",SCO:"Scotland",ECU:"Ecuador",GUI:"Guinea",ARM:"Armenia",SVK:"Slovakia",KOS:"Kosovo",COD:"DR Congo",NZL:"New Zealand",RUS:"Russia",IRL:"Ireland",ROU:"Romania",FIN:"Finland",MLI:"Mali",IRN:"Iran",IND:"India",MAS:"Malaysia",UAE:"United Arab Emirates",NIR:"Northern Ireland"};
 const CLUB_EN = {"Atlético de Madrid":"Atlético Madrid","Inter de Milán":"Inter Milan","Bayern de Múnich":"Bayern Munich","Hertha Berlín":"Hertha Berlin","Olympique de Lyon":"Olympique Lyonnais","Olympique de Marsella":"Olympique de Marseille","AS Mónaco":"AS Monaco"};
-const LIGA_EN = {"Superliga griega":"Greek Super League","Liga rusa":"Russian Premier League","Liga ucraniana":"Ukrainian Premier League","Bundesliga austriaca":"Austrian Bundesliga","HNL croata":"Croatian HNL","Liga argentina":"Argentine Primera","Liga de Catar":"Qatar Stars League"};
+const LIGA_EN = {"Superliga griega":"Greek Super League","Liga rusa":"Russian Premier League","Liga ucraniana":"Ukrainian Premier League","Bundesliga austriaca":"Austrian Bundesliga","HNL croata":"Croatian HNL","Liga argentina":"Argentine Primera","Liga de Catar":"Qatar Stars League","Liga belga":"Belgian Pro League","Liga serbia":"Serbian SuperLiga","Liga suiza":"Swiss Super League","Liga danesa":"Danish Superliga","Liga sueca":"Allsvenskan","Liga noruega":"Eliteserien","Liga checa":"Czech First League","Liga polaca":"Ekstraklasa","Liga rumana":"Romanian Liga I","Liga húngara":"Hungarian NB I","Liga búlgara":"Bulgarian First League","Liga chipriota":"Cypriot First Division","Liga uruguaya":"Uruguayan Primera","Liga chilena":"Chilean Primera","Liga colombiana":"Colombian Primera A","Liga paraguaya":"Paraguayan Primera","Liga ecuatoriana":"Ecuadorian Serie A","Liga peruana":"Peruvian Liga 1","Liga de Emiratos":"UAE Pro League","Superliga china":"Chinese Super League","Liga egipcia":"Egyptian Premier League","Liga marroquí":"Botola","Liga tunecina":"Tunisian Ligue 1"};
 /* ===== Idioma: español por defecto en España; inglés traduce la interfaz al vuelo ===== */
 const LANG = (()=>{ const s=store.get("lang",null); if(s==="es"||s==="en") return s; const n=(navigator.language||"es").toLowerCase(); return /^(es|ca|gl|eu)/.test(n) ? "es" : "en"; })();
 document.documentElement.lang = LANG;
@@ -233,16 +233,23 @@ const ICONS = {
   cal:'<rect x="0.00" y="19.4" width="8.6" height="8.6" rx="1.6" style="stroke:none;fill:currentColor"/><rect x="9.85" y="19.4" width="8.6" height="8.6" rx="1.6" style="stroke:none;fill:currentColor"/><rect x="19.70" y="19.4" width="8.6" height="8.6" rx="1.6" style="stroke:none;fill:currentColor"/><rect x="29.55" y="19.4" width="8.6" height="8.6" rx="1.6" style="stroke:none;fill:#e5484d"/><rect x="39.40" y="19.4" width="8.6" height="8.6" rx="1.6" style="stroke:none;fill:currentColor"/>'
 };
 
+/* Windows no trae dibujos de banderas (salen las letras ES, FR…): fuente propia solo para esos caracteres y solo ahí */
+if(/Windows/.test(navigator.userAgent)){ const R="U+1F1E6-1F1FF,U+1F3F4,U+E0062-E0063,U+E0065,U+E0067,U+E006C,U+E006E,U+E0073-E0074,U+E0077,U+E007F", st=document.createElement("style");
+  st.textContent=["Inter","Anton","Jockey One","Banderas"].map(f=>["300","400","600","800"].map(w=>`@font-face{font-family:"${f}";font-weight:${w};src:url(fonts/banderas.woff2) format("woff2");unicode-range:${R};font-display:swap}`).join("")).join("")+'.flag{font-family:"Banderas","Segoe UI Emoji",sans-serif!important}';
+  document.head.appendChild(st); }
 /* ---------- utilidades de datos ---------- */
 const leaguesOf = p => [...new Set(p.c.map(c=>D.clubs[c].l))];
 const ligaN = l => D.ligas[l] || l;
 const clubN = k => D.clubs[k].n;
+const clubAl = k => [...(CLUB_AL[k]||[]), ...(D.clubs[k].al||[])];   /* otros nombres con los que se puede buscar */
+/* clubes que valen como respuesta pero son poco conocidos para preguntarlos (tools/clubs_mas.txt) */
+const raro = k => !!D.clubs[k].x;
 const flagOf = p => `<span class="flag">${D.nats[p.nat].f}</span>`;
 const baseCols = k => [...new Set(D.clubs[k].col.map(c=>BASE[c]||c))];
 /* colores que en el habla común se intercambian para un club concreto (blaugrana, giallorossi…) */
 const ALT_EQ = {fcb:{rojo:"granate"}, lev:{granate:"rojo"}, eib:{granate:"rojo"}, rom:{granate:"rojo"}};
-const matchCols = k => { const b=baseCols(k), a=ALT_EQ[k]||{}; return [...new Set([...b, ...b.map(c=>a[c]).filter(Boolean)])]; };
-const colHit = (k, c, cs) => cs.includes(c) || (ALT_EQ[k] && ALT_EQ[k][c] && cs.includes(ALT_EQ[k][c]));
+const matchCols = k => { const b=baseCols(k), a=ALT_EQ[k]||D.clubs[k].eq||{}; return [...new Set([...b, ...b.map(c=>a[c]).filter(Boolean)])]; };
+const colHit = (k, c, cs) => { const a=ALT_EQ[k]||D.clubs[k].eq; return cs.includes(c) || !!(a && a[c] && cs.includes(a[c])); };
 
 /* ---------- utilidades de interfaz ---------- */
 const sw = k => "";
@@ -278,7 +285,7 @@ function makeSearch(el, items, onPick, placeholder, minLen=2, unique=false){
 }
 const plItems = (used, noFlag) => P.map((p,i)=>({v:String(i),k:p._k,label:p.n,side:noFlag?"":flagOf(p)})).filter(x=>!(used&&used.has(+x.v)));
 const playerSearch = (el, onPick, used, noFlag) => makeSearch(el, plItems(used,noFlag), v=>onPick(+v), "Escribe un jugador…");
-const clubSearch = (el, onPick, used) => makeSearch(el, CK.filter(k=>!(used&&used.has(k))).map(k=>({v:k,k:[norm(clubN(k)),...(CLUB_AL[k]||[]).map(norm)],label:clubN(k),side:esc(ligaN(D.clubs[k].l))})), onPick, "Escribe un equipo…");
+const clubSearch = (el, onPick, used) => makeSearch(el, CK.filter(k=>!(used&&used.has(k))).map(k=>({v:k,k:[norm(clubN(k)),...clubAl(k).map(norm)],label:clubN(k),side:esc(ligaN(D.clubs[k].l))})), onPick, "Escribe un equipo…");
 
 const streakPill = id => `Racha <em>${store.get("streak:"+id,0)}</em> · Mejor ${store.get("best:"+id,0)}`;
 const bumpStreak = (id, win) => { if(typeof albOnResult==="function") try{ albOnResult(id,win); }catch(e){} if(typeof dailyResult==="function") dailyResult(id,win); if(typeof mixResult==="function") mixResult(id,win); if(typeof partyResult==="function" && partyResult(id,win)) return; if(typeof onlineResult==="function" && onlineResult(id,win)) return; let s=store.get("streak:"+id,0); s = win ? s+1 : 0; store.set("streak:"+id,s); if(s>store.get("best:"+id,0)) store.set("best:"+id,s); };
@@ -597,7 +604,7 @@ const qdmUniverse = () => {
   const nats = {}; Object.entries(D.nats).forEach(([c,o])=>nats[c]=[o.n,o.f]); Object.entries(NAT_EX).forEach(([c,o])=>{ if(!nats[c]) nats[c]=o; });
   const na = Object.entries(nats).map(([c,o])=>({v:"n:"+c, k:[qn(o[0]), c.toLowerCase()], label:o[0], side:o[1]?`<span class="flag">${o[1]}</span>`:""}));
   const lits = new Set(QX_CLUBS); P.forEach(p=>(p.tr||[]).forEach(s=>{ if(!D.clubs[s[0]]) lits.add(s[0]); }));
-  const cl = [...CK.map(k=>({v:"c:"+k, k:[qn(clubN(k)),...(CLUB_AL[k]||[]).map(qn)], label:clubN(k), side:esc(ligaN(D.clubs[k].l))})), ...[...lits].map(n=>({v:"c:"+n, k:[qn(n)], label:n, side:""}))];
+  const cl = [...CK.map(k=>({v:"c:"+k, k:[qn(clubN(k)),...clubAl(k).map(qn)], label:clubN(k), side:esc(ligaN(D.clubs[k].l))})), ...[...lits].map(n=>({v:"c:"+n, k:[qn(n)], label:n, side:""}))];
   return QU = {p:pl, n:na, c:cl};
 };
 const qLabel = v => { const U=qdmUniverse(); for(const t of ["p","n","c"]){ const x=U[v[0]]&&U[v[0]].find(e=>e.v===v); if(x) return x.label; } return v.slice(2); };
@@ -609,7 +616,7 @@ function qdmTopic(rng){
     const ok = L.ty==="p" ? v => { if(v.startsWith("x:")) return set.has(qn(v.slice(2))); const p=P[+v.slice(2)]; return !!p && p._k.some(k=>set.has(k)); } : v => set.has(v.slice(2));
     return {t:L.t, ty:L.ty, ok, ans:U[L.ty].filter(e=>ok(e.v)).map(e=>e.v), full:true}; };
   const pT = (t, f) => { const ok=v=>{ if(!v.startsWith("p:")) return false; const p=P[+v.slice(2)]; return !!p&&f(p); }; return {t, ty:"p", ok, ans:U.p.filter(e=>ok(e.v)).map(e=>e.v), full:false}; };
-  const big = CK.filter(k=>byClub[k] && byClub[k].size>=12).sort();
+  const big = CK.filter(k=>!raro(k) && byClub[k] && byClub[k].size>=12).sort();
   const gens = [
     [3, ()=>{ for(let n=0;n<60;n++){ const k=wpick(big, c=>POP_C.has(c)?4:.4, rng), cnt={}; byClub[k].forEach(i=>{ const c=P[i].nat; if(DEMO[c]) cnt[c]=(cnt[c]||0)+1; }); const ns=Object.keys(cnt).sort().filter(c=>cnt[c]>=4); if(!ns.length) continue; const c=pick(ns);
         const T=pT(`${DEMO[c][0].toUpperCase()+DEMO[c].slice(1)} ${L("que hayan jugado en","who played for")} ${clubDe(k)}`, p=>p.nat===c&&inC(p,k)); return T; } }],
@@ -1002,7 +1009,7 @@ function chDesc(kind, rng){
     return pick(sq);
   }
   // mina: tema sencillo + minas ocultas
-  const opts=[...CH_LET().map(l=>({k:"let",l})), ...Object.keys(D.nats).filter(n=>P.filter(p=>p.nat===n).length>=12).map(n=>({k:"nat",n})), ...CK.filter(c=>byClub[c]&&byClub[c].size>=14).map(c=>({k:"club",c}))];
+  const opts=[...CH_LET().map(l=>({k:"let",l})), ...Object.keys(D.nats).filter(n=>P.filter(p=>p.nat===n).length>=12).map(n=>({k:"nat",n})), ...CK.filter(c=>!raro(c)&&byClub[c]&&byClub[c].size>=14).map(c=>({k:"club",c}))];
   const d=wpick(opts, o=>o.k==="let"?1.2:o.k==="nat"?(POP_N.has(o.n)?3:.35):(POP_C.has(o.c)?2.5:.25), rng), T=chTopic(d), k=Math.max(2, Math.round(T.ans.length*(0.18+rng()*0.04))), sh=T.ans.slice(); /* ~20 % del tema son minas */
   for(let j=sh.length-1;j>0;j--){ const x=Math.floor(rng()*(j+1)); [sh[j],sh[x]]=[sh[x],sh[j]]; }
   d.mines=sh.slice(0,Math.min(k, Math.max(1,sh.length-3)));
@@ -1010,7 +1017,7 @@ function chDesc(kind, rng){
   const mp=d.mines.map(v=>P[+v.slice(2)]).filter(Boolean), cands=[];
   const add=(f,txt)=>{ const n=mp.filter(f).length; if(n>=1 && n<mp.length) cands.push({n,txt}); else if(n===mp.length&&n>=2) cands.push({n,txt,all:1}); };
   if(d.k!=="nat") new Set(mp.map(p=>p.nat)).forEach(n=>add(p=>p.nat===n, c=>`${c===1?"Una mina es":c+" minas son"} de ${D.nats[n].n}`));
-  new Set(mp.flatMap(p=>p.c)).forEach(c=>{ if(d.k==="club"&&c===d.c) return; add(p=>p.c.includes(c), n=>`${n===1?"Una mina jugó":n+" minas jugaron"} en ${clubDe(c)}`); });
+  new Set(mp.flatMap(p=>p.c)).forEach(c=>{ if(raro(c) || d.k==="club"&&c===d.c) return; add(p=>p.c.includes(c), n=>`${n===1?"Una mina jugó":n+" minas jugaron"} en ${clubDe(c)}`); });
   ["POR","DEF","MED","DEL"].forEach(x=>add(p=>p.pos===x, n=>`${n===1?"Una mina es":n+" minas son"} ${POS[x].toLowerCase()}${n===1?"":"s"}`));
   add(p=>isActive(p), n=>`${n===1?"Una mina sigue":n+" minas siguen"} en activo`);
   add(p=>p.g>=300, n=>`${n===1?"Una mina tiene":n+" minas tienen"} 300 goles o más`);
@@ -1564,7 +1571,7 @@ function impostor(){
       return {label:"Todos superan los 800 partidos", t:p=>p.pj>=800, out:p=>p.pj<500, v:p=>`${p.pj} partidos`}; }}
   ];
   const KINDS = [
-    {w:4, mk:()=>{ const k=rnd(Object.keys(byClub).filter(k=>byClub[k].size>=8 && TOP5.includes(D.clubs[k].l)));
+    {w:4, mk:()=>{ const k=rnd(Object.keys(byClub).filter(k=>!raro(k) && byClub[k].size>=8 && TOP5.includes(D.clubs[k].l)));
       return {label:`Todos han pasado por ${clubN(k)}`, t:p=>p.c.includes(k), out:p=>plays(p,D.clubs[k].l)&&!inC(p,k), v:p=>esc(inC(p,k)?clubN(k):`Nunca en ${clubN(k)}`)}; }},
     {w:3, mk:()=>{ const l=rnd(TOP5); return {label:`Todos han jugado en la ${ligaN(l)}`, t:p=>plays(p,l), v:p=>esc(plays(p,l)?"Sí":`Nunca en la ${ligaN(l)}`)}; }},
     {w:3, mk:()=>{ const n=rnd(Object.keys(D.nats).filter(n=>P.filter(p=>p.nat===n).length>=10));
@@ -1693,7 +1700,7 @@ function oculto(){
 
 /* ---------- 9: cuadrícula 3x3 (cruces de club / nacionalidad) ---------- */
 function cuadKit(){
-  const bigClubs = Object.keys(byClub).filter(k=>byClub[k].size>=12);
+  const bigClubs = Object.keys(byClub).filter(k=>!raro(k) && byClub[k].size>=12);
   const bigNats = Object.keys(D.nats).filter(n=>P.filter(p=>p.nat===n).length>=15);
   const mkClub = k => ({key:"c:"+k, t:p=>p.c.includes(k), v:p=>inC(p,k), h:`<span class="kitc" style="${kitStyle(k)}">${esc(clubN(k))}</span>`, txt:clubN(k)});
   const mkNat = n => ({key:"n:"+n, t:p=>p.nat===n, h:`<span class="fl flag">${D.nats[n].f}</span><span>${esc(D.nats[n].n)}</span>`, txt:D.nats[n].n});
@@ -1773,9 +1780,9 @@ const shield = (k, cls) => { const cs=D.clubs[k].col, id="sh"+(++SHN), w=100/cs.
 
 function colores(){
   const id="colores"; let st;
-  const pool = CK.filter(k=>TOP5.includes(D.clubs[k].l) && baseCols(k).length>=2);
+  const pool = CK.filter(k=>!raro(k) && TOP5.includes(D.clubs[k].l) && baseCols(k).length>=2);
   const soloCol = k => D.clubs[k].solo ? (BASE[D.clubs[k].solo]||D.clubs[k].solo) : null;
-  const soloPool = CK.filter(k=>TOP5.includes(D.clubs[k].l) && D.clubs[k].solo);
+  const soloPool = CK.filter(k=>!raro(k) && TOP5.includes(D.clubs[k].l) && D.clubs[k].solo);
   const gen = () => {
     if(Math.random()<0.3){
       const c = soloCol(rnd(soloPool));
@@ -2391,7 +2398,7 @@ const DATA_SIG = () => (D.golf||[]).length+"-"+P.length+"-"+CK.length+"-"+P.redu
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.27-o";
+const APP_V="05.28-a";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
@@ -2466,7 +2473,7 @@ async function onlHost2(name){
   if(!client) return onlLeave("No hay conexión con el servidor de salas. Inténtalo en un momento.");
   let code; do{ code=mkCode(); }while(brokerOf(code)!==url);
   const cr=await roomCrypto(code);
-  ONL={role:"host", code, me:0, players:[{n:name, s:0, on:true, h:[]}], conns:new Map(), byGid:new Map(), cfg:store.get("onl-cfg",{rounds:5, games:[...SHOUT_DEF,...DUEL]}), r:-1, started:false, rate:new Map(), client, sig:true};
+  ONL={role:"host", code, me:0, players:[{n:name, s:0, on:true, h:[]}], conns:new Map(), byGid:new Map(), cfg:store.get("onl-cfg2",null)||{rounds:5, games:Object.keys(OG).filter(id=>!NICHE.includes(id))}, r:-1, started:false, rate:new Map(), client, sig:true};
   ONL.pub = async (sub, m) => { try{ client.publish(cr.topic+sub, await cr.seal(m)); }catch(e){} };
   client.subscribe(cr.topic+"/h");
   client.on("message", async (topic, payload)=>{
@@ -3337,7 +3344,7 @@ function onlineLobby(){
   on("copy",()=>{ try{ navigator.clipboard.writeText(link); app.querySelector("#copy").textContent="¡Copiado!"; }catch(e){} });
   on("share",()=>{ navigator.share({title:"Formidable.fut", text:L("Únete a mi sala: ","Join my room: ")+ONL.code, url:link}).catch(()=>{}); });
   if(host){
-    const push=()=>{ store.set("onl-cfg", ONL.cfg); onlBroadcast({t:"lobby", players:onlPublic(), cfg:ONL.cfg}); };
+    const push=()=>{ store.set("onl-cfg2", ONL.cfg); onlBroadcast({t:"lobby", players:onlPublic(), cfg:ONL.cfg}); };
     app.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{ ONL.cfg.rounds=+b.dataset.r; push(); });
     app.querySelectorAll("[data-sm]").forEach(b=>b.onclick=()=>{ ONL.cfg.score=b.dataset.sm; if(b.dataset.sm==="puntos") ONL.cfg.games=ONL.cfg.games.filter(g=>g!=="cuad-coop"&&g!=="cuad-coopvs"); push(); });
     { const rc=document.getElementById("rcust"); if(rc) rc.onchange=()=>{ const v=Math.max(1,Math.min(99,parseInt(rc.value,10)||0)); if(v){ ONL.cfg.rounds=v; push(); } }; }
@@ -3395,7 +3402,12 @@ const route = () => { const h=location.hash.slice(1); GAME={}; if(typeof adVigne
 Promise.all([fetch("data.json",{cache:"no-cache"}).then(r=>{ try{ DATA_TAG=r.headers.get("etag")||r.headers.get("last-modified")||null; }catch(e){} return r.json(); }), fetch("album.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).catch(()=>null)]).then(([d,aj])=>{
   try{ albBuild(aj); }catch(e){ console.error(e); }
   D=d; P=d.players; CK=Object.keys(d.clubs);
-  if(LANG==="en"){ for(const k in D.nats) if(NAT_EN[k]) D.nats[k].n=NAT_EN[k]; for(const k in D.clubs) if(CLUB_EN[D.clubs[k].n]) D.clubs[k].n=CLUB_EN[D.clubs[k].n]; for(const k in D.ligas) if(LIGA_EN[D.ligas[k]]) D.ligas[k]=LIGA_EN[D.ligas[k]]; }
+  /* listas cerradas (rankings, campeones…) que citan un club por su nombre: si tiene ficha, se usa su clave */
+  { const N={}; CK.forEach(k=>{ const c=D.clubs[k]; for(const n of [c.n,c.en,...(c.al||[])]) if(n) N[norm(n)]=k; if(c.en) (c.al=c.al||[]).push(c.en); }); const key=x=>D.clubs[x]?x:(N[norm(x)]||x);
+    for(const id in QL) if(QL[id].ty==="c") QL[id].l=QL[id].l.map(key);
+    [...T5, ...(D.golf||[])].forEach(T=>{ if(T.ty==="c") T.l=T.l.map(x=>[key(x[0]),...x.slice(1)]); });
+    for(let i=QX_CLUBS.length;i--;) if(!D.clubs[QX_CLUBS[i]] && key(QX_CLUBS[i])!==QX_CLUBS[i]) QX_CLUBS.splice(i,1); }
+  if(LANG==="en"){ for(const k in D.nats) if(NAT_EN[k]) D.nats[k].n=NAT_EN[k]; for(const k in D.clubs) { const c=D.clubs[k], e=CLUB_EN[c.n]||c.en; if(e){ (c.al=c.al||[]).push(c.n); c.n=e; } } for(const k in D.ligas) if(LIGA_EN[D.ligas[k]]) D.ligas[k]=LIGA_EN[D.ligas[k]]; }
   P.forEach((p,i)=>{ p._k=[norm(p.n), ...(p.al||[]).map(norm)]; p.c.forEach(c=>(byClub[c]=byClub[c]||new Set()).add(i)); p.c.concat(p.cx||[]).forEach(c=>(byClubX[c]=byClubX[c]||new Set()).add(i)); });
   /* famosos: la base curada original + los añadidos desde Wikipedia solo si son muy conocidos
      (muchas Wikipedias, o años en un club grande). El resto sirve de relleno y respuesta válida. */

@@ -1,0 +1,1 @@
+banderas.woff2: Twemoji Country Flags (country-flag-emoji-polyfill, MIT; dibujos Twemoji, CC BY 4.0)
