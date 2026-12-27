@@ -316,10 +316,10 @@ h1,h2,h3{font-family:var(--hf);font-weight:400;text-transform:uppercase;line-hei
 .hero .row{display:flex;justify-content:space-between;font:400 14px var(--meta);text-transform:uppercase;letter-spacing:.03em;color:var(--mute)}
 .hero h1{margin:14px 0 0;font-size:64px;line-height:.9;color:var(--ink)}
 .hero h1 .fit-in{display:block}
-/* «fut» pequeño bajo el logo, cerrando en el balón: se lee FORMIDABLE.fut */
-.hero h1{padding-bottom:max(19px,.3em);margin-bottom:-8px}
+/* «fut» pequeño bajo el logo, alineado con la F */
+.hero h1{padding-bottom:max(22px,.34em);margin-bottom:-9px}
 .hero h1 .lgw{position:relative;display:inline-block}
-.hero h1 .lgw small{position:absolute;right:0;top:100%;margin-top:.02em;font:400 max(17px,.27em)/1 var(--hf);text-transform:none;letter-spacing:.02em;color:var(--mute);-webkit-text-fill-color:currentColor}
+.hero h1 .lgw small{position:absolute;left:.08em;top:100%;margin-top:.14em;font:400 max(17px,.27em)/1 var(--hf);text-transform:none;letter-spacing:.02em;color:var(--mute);-webkit-text-fill-color:currentColor}
 :root[data-theme=oro] .hero h1 .lgw small{color:#5a3d0c}
 .dots{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;margin-top:16px}
 .dots a{display:grid;place-items:center;aspect-ratio:1;border-radius:50%;background:var(--cb);color:var(--cf);box-shadow:0 2px 0 rgba(0,0,0,.12);transition:transform .12s}
