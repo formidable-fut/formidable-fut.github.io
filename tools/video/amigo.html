@@ -20,9 +20,9 @@
 .c .o{position:absolute;inset:0;background:#e2a704;opacity:0}.c>*{z-index:1}.c .o{z-index:0}
 #crono{position:absolute;left:60px;right:60px;top:826px;height:10px;border-radius:9px;background:#26282d;overflow:hidden;opacity:0}#crono i{display:block;height:100%;background:#e2a704;transform-origin:0 0}
 #ch{position:absolute;left:60px;right:60px;bottom:350px;border-radius:36px;background:#17191c;box-shadow:inset 0 0 0 2px #2b2e33;overflow:hidden}
-#hd{position:absolute;left:0;right:0;top:0;height:100px;padding:0 30px;display:flex;align-items:center;gap:20px;background:#1d1f23;z-index:3;border-bottom:2px solid #2b2e33}
+#hd{position:absolute;left:0;right:0;top:0;height:100px;padding:0 80px 0 30px;display:flex;align-items:center;gap:20px;background:#1d1f23;z-index:3;border-bottom:2px solid #2b2e33}
 #hd .av{width:60px;height:60px;font-size:28px}#hd b{font:800 36px/1.1 I}#hd small{display:block;font:600 26px/1.2 I;color:#9c998f}#hd small.on{color:#e2a704}
-#ms{position:absolute;left:28px;right:28px;top:100px;bottom:0;overflow:hidden}
+#ms{position:absolute;left:28px;right:80px;top:100px;bottom:0;overflow:hidden}
 .m{position:absolute;display:flex;gap:16px;align-items:flex-end;max-width:820px;transform-origin:0 100%;will-change:transform}
 .m.yo{right:0;transform-origin:100% 100%}.m.sis{left:0;right:0;max-width:none;justify-content:center}
 .av{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font:800 30px/1 I;flex:none;color:#111214}
@@ -39,12 +39,12 @@
 const $=q=>document.querySelector(q),cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),out=x=>1-Math.pow(1-cl(x),3),back=x=>{x=cl(x);const c=1.55;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)},io=x=>{x=cl(x);return x*x*(3-2*x)};
 const BAL='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#e2a704"/><path d="M12 7l4.6 3.4-1.8 5.4H9.2L7.4 10.4zM12 7V1.5M16.6 10.4l5.4-1.6M14.8 15.8l3.3 4.6M9.2 15.8l-3.3 4.6M7.4 10.4L2 8.8" fill="#111214" stroke="#111214" stroke-width="1.5"/></svg>';
 const TIT={gancho:['g gg','Todos tenemos <br> un amigo que dice que <br> <em>de fútbol <br> no le gana nadie</em>'],preg:['','¿Quién ha ganado <em class="n">la Champions?</em><small>Solo uno de estos cuatro</small>'],tu:['','<em>Elige tú también</em><small>Antes de que conteste Rubén</small>'],preg2:['','¿Quién ha ganado <em class="n">la Champions?</em><small>Solo uno de estos cuatro</small>'],
-mejor:['','Peor <em>aún</em>'],uno:['g','Solo queda <em>uno</em>'],sol:['g','<em>¡Anelka!</em>'],manda:['g','Mándaselo al tuyo, <em>a ver en cuál cae</em>']};
+mejor:['','Peor <em>aún</em>'],uno:['g','Solo queda <em>uno</em>'],sol:['g','<em>¡Anelka!</em>'],manda:['g','Mándaselo al tuyo, <br> <em>a ver en cuál cae</em><small>¿Y tú, en cuál caíste?</small>']};
 const J=[['Ronaldo','Nazário','#ffd51f','#138a48',9,'Llegó tarde'],['Buffon','','#2f7fd0','#fff',1,'3 finales perdidas'],['Ibrahimović','','#ffd51f','#1e58a8',10,'La ganaron sin él'],['Anelka','','#2b4fb0','#fff',39,'Real Madrid, 2000']];
 const cam=(a,b,n)=>`<svg viewBox="0 0 100 100"><path d="M34 10L8 24l8 24 12-5v47h44V43l12 5 8-24-26-14c-3 8-29 8-32 0z" fill="${a}"/><path d="M34 10c3 8 29 8 32 0l5 3c-5 13-37 13-42 0z" fill="${b}"/><text x="50" y="70" text-anchor="middle" font-family="A" font-size="34" fill="${b}">${n}</text></svg>`;
 let D,M=[];const COL={'Rubén':'#6fc3ff','Marta':'#ff9d7a'};
 function inicia(d){D=d;
- D.tit.forEach(x=>{const [c,h]=TIT[x.id],e=document.createElement('div');e.className='h '+c;e.innerHTML=x.w?'<div>'+h.replace(/(<\/?em[^>]*>|<br>)/g,'|$1|').split('|').map(s=>s[0]=='<'?s:s.split(' ').filter(Boolean).map(w=>`<span>${w}</span>`).join(' ')).join(' ')+'</div>':'<div>'+h.replace('<small','</div><small');$('#tit').append(e);x.e=e;x.s=[...e.querySelectorAll('span')]});
+ D.tit.forEach(x=>{const [c,h]=TIT[x.id],e=document.createElement('div');e.className='h '+c;e.innerHTML=x.w?'<div>'+h.replace(/<small.*/,'').replace(/(<\/?em[^>]*>|<br>)/g,'|$1|').split('|').map(s=>s[0]=='<'?s:s.split(' ').filter(Boolean).map(w=>`<span>${w}</span>`).join(' ')).join(' ')+'</div>'+(h.match(/<small.*/)||[''])[0]:'<div>'+h.replace('<small','</div><small');$('#tit').append(e);x.e=e;x.s=[...e.querySelectorAll('span')]});
  J.forEach(([n,s,a,b,k,f])=>{$('#tab').insertAdjacentHTML('beforeend',`<div class="c"><span class="o"></span>${cam(a,b,'')}<div><b${n.length>9?' style="font-size:41px"':''}>${n}</b><i data-a="${s}" data-f="${f}">${s}</i></div><span class="x"><svg viewBox="0 0 24 24" stroke="#fff" stroke-width="4" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></span><span class="r"></span></div>`)});
  let pr='';D.chat.sort((a,b)=>a.t-b.t).forEach(m=>{const e=document.createElement('div');e.className='m '+(m.de=='yo'?'yo':m.de=='sis'?'sis':'')+(m.clave?' clave':'');
   const n=COL[m.de];e.innerHTML=(n?`<span class="av" style="background:${n}">${m.de[0]}</span>`:'')+`<div class="t">${n&&pr!=m.de?`<span class="nm" style="color:${n}">${m.de}</span>`:''}${m.dots?'<div class="d"><i></i><i></i><i></i></div>':m.web?`<div class="w"><div class="lo">FORMIDABLE${BAL}</div><p>Un reto de fútbol nuevo cada día</p><u>formidablefut.com</u></div>`:m.x}</div>`;
@@ -54,7 +54,7 @@ function pon(t){
  let z=1+.012*Math.sin(t*.5),sx=0;D.tab.forEach(k=>{const u=t-k.t;if(k.q=='fuera'&&u>0&&u<.35)sx+=Math.sin(u*70)*9*(1-u/.35);if(k.q=='gana'&&u>0&&u<.6)z+=.035*Math.sin(Math.PI*cl(u/.6))});
  $('#cam').style.transform=`translateX(${sx}px) scale(${z})`;$('#bg').style.transform=`translate(${Math.sin(t*.35)*28}px,${Math.cos(t*.28)*28}px)`;
  // titulares
- D.tit.forEach((x,i)=>{const n=D.tit[i+1],u=t-x.t,igual=i&&D.tit[i-1].e&&x.id==D.tit[i-1].id;let o=i==0?1:out(u/.18),y=i==0?0:(1-back(u/.3))*36;if(u<0)o=0;if(n&&t>=n.t){o=1-cl((t-n.t)/.1);y=0}x.e.style.opacity=o;x.e.style.transform=`translateY(${y}px)`;
+ D.tit.forEach((x,i)=>{const n=D.tit[i+1],u=t-x.t,igual=i&&D.tit[i-1].e&&x.id==D.tit[i-1].id;let o=i==0?1:out((u-.07)/.18),y=i==0?0:(1-back((u-.07)/.3))*36;if(u<0)o=0;if(n&&t>=n.t){o=1-cl((t-n.t)/.07);y=0}x.e.style.opacity=o;x.e.style.transform=`translateY(${y}px)`;
   x.s.forEach((s,k)=>{const v=t-(x.w[k]??x.w.at(-1));if(i==0){s.style.opacity=1}else s.style.opacity=.28+.72*cl(v/.1);s.style.transform=`scale(${1+.09*Math.sin(Math.PI*cl(v/.22))})`})});
  // tablero
  const p=io((t-D.tablero)/.4);$('#ch').style.top=(850)+'px';$('#ch').style.bottom=(600-250*p)+'px';

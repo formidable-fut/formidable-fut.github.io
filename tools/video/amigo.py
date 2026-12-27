@@ -100,7 +100,7 @@ def monta(guion, voces):
     t += .34; msg(t, "Rubén", "¡Buah, facilísimo! <b>Ronaldo</b> 😂"); r = t + .10; p = M["r1"](T["r1"][2][1] + .11)
     tab.append(dict(t=r + p, i=0, q="elige")); s(r + p, "elige"); tit.append(dict(t=t, id="preg2"))
     q = r + M["r1"](T["r1"][3][1] + .11); msg(q - .05, "Rubén", "¡Si jugó en el Madrid!"); t = di("r1", r) + .28
-    msg(t, "yo", "Llegó <b>justo después</b> de que la ganaran"); r = t + .06; f = di("n5", r)
+    msg(t, "yo", "Llegó <b>justo después</b><br>de que la ganaran"); r = t + .06; f = di("n5", r)
     tab.append(dict(t=f - .10, i=0, q="fuera")); s(f - .10, "fuera"); t = f + .32
     # fallo 2
     escribe(t - .15, t + .42); t += .45; msg(t, "Rubén", "Vale, vale. Pues <b>Buffon</b>"); r = t + .08; p = M["r2"](T["r2"][3][1] + .11)
@@ -110,8 +110,8 @@ def monta(guion, voces):
     # fallo 3
     escribe(t - .1, t + .4); t += .43; msg(t, "Rubén", "¡Venga ya! Pues <b>Ibra</b>. Fijo"); r = t + .08; p = M["r3"](T["r3"][3][1] + .11)
     tab.append(dict(t=r + p, i=2, q="elige")); s(r + p, "elige"); t = di("r3", r) + .3
-    r = t; tit.append(dict(t=r, id="mejor")); q = r + M["n7a"](T["n7a"][2][1] + .11); msg(q - .04, "yo", "Se fue del Inter… y <b>la ganó el Inter</b>"); f = di("n7a", r) + .2
-    msg(f - .04, "yo", "Se fue del Barça… y <b>la ganó el Barça</b>"); f = di("n7b", f)
+    r = t; tit.append(dict(t=r, id="mejor")); q = r + M["n7a"](T["n7a"][2][1] + .11); msg(q - .04, "yo", "Se fue del Inter…<br>y <b>la ganó el Inter</b>"); f = di("n7a", r) + .2
+    msg(f - .04, "yo", "Se fue del Barça…<br>y <b>la ganó el Barça</b>"); f = di("n7b", f)
     tab.append(dict(t=f - .10, i=2, q="fuera")); s(f - .10, "fuera"); msg(f + .35, "Marta", "NOOO 😭😂"); t = f + .8
     # desenlace
     calla = t - .1; tit.append(dict(t=t, id="uno")); tab.append(dict(t=t, i=3, q="foco")); t = di("n8", t) + .25
