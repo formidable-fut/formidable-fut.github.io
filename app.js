@@ -11,7 +11,7 @@
    adsClient: tu id de AdSense "ca-pub-XXXXXXXXXXXXXXXX". Vacío = sin anuncios.
    adsSlots: ids de bloque de anuncio de AdSense (opcional; sin ellos solo van los anuncios automáticos).
    owner / nif / email: datos del titular para el aviso legal (obligatorio con publicidad, art. 10 LSSI). */
-const SITE = { name:"Formidable.fut", domain:"", kofi:"", adsClient:"", adsSlots:{home:"", daily:"", end:"", game:""}, adsReward:false, owner:"", nif:"", addr:"", email:"contact@formidablefut.com", bugs:"bugs@formidablefut.com", goat:"formidablefut" };
+const SITE = { name:"Formidable.fut", domain:"", kofi:"formidablefut", adsClient:"", adsSlots:{home:"", daily:"", end:"", game:""}, adsReward:false, owner:"", nif:"", addr:"", email:"contact@formidablefut.com", bugs:"bugs@formidablefut.com", goat:"formidablefut" };
 const kofiBox = () => SITE.kofi ? `<a class="kofi" href="https://ko-fi.com/${encodeURIComponent(SITE.kofi)}" target="_blank" rel="noopener"><span aria-hidden="true">☕</span><span><b>Invítame a un café</b><small>Ayuda a mantener Formidable gratis</small></span></a>`
   : `<button type="button" class="kofi soon" data-kofi-soon><span aria-hidden="true">☕</span><span><b>Invítame a un café</b><small>Muy pronto · Ayuda a mantener Formidable gratis</small></span></button>`;
 document.addEventListener("click", e=>{ if(e.target.closest("[data-kofi-soon]")) onlToast("Las donaciones llegarán muy pronto. ¡Gracias!"); });
@@ -2602,7 +2602,7 @@ const DATA_SIG = () => APP_V+"-"+(D.golf||[]).length+"-"+P.length+"-"+CK.length+
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.28-i";
+const APP_V="05.28-j";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
