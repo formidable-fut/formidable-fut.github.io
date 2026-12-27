@@ -11,14 +11,14 @@
    adsClient: tu id de AdSense "ca-pub-XXXXXXXXXXXXXXXX". Vacío = sin anuncios.
    adsSlots: ids de bloque de anuncio de AdSense (opcional; sin ellos solo van los anuncios automáticos).
    owner / nif / email: datos del titular para el aviso legal (obligatorio con publicidad, art. 10 LSSI). */
-const SITE = { name:"Formidable.fut", domain:"", kofi:"", adsClient:"", adsSlots:{home:"", daily:"", end:""}, owner:"", nif:"", addr:"", email:"" };
+const SITE = { name:"Formidable.fut", domain:"", kofi:"", adsClient:"", adsSlots:{home:"", daily:"", end:"", game:""}, adsReward:false, owner:"", nif:"", addr:"", email:"" };
 const kofiBox = () => SITE.kofi ? `<a class="kofi" href="https://ko-fi.com/${encodeURIComponent(SITE.kofi)}" target="_blank" rel="noopener"><span aria-hidden="true">☕</span><span><b>Invítame a un café</b><small>Ayuda a mantener Formidable gratis</small></span></a>`
   : `<button type="button" class="kofi soon" data-kofi-soon><span aria-hidden="true">☕</span><span><b>Invítame a un café</b><small>Muy pronto · Ayuda a mantener Formidable gratis</small></span></button>`;
 document.addEventListener("click", e=>{ if(e.target.closest("[data-kofi-soon]")) onlToast("Las donaciones llegarán muy pronto. ¡Gracias!"); });
 /* acceso rápido a Ko-fi en la cabecera, junto al idioma y el modo */
 const kofiBtn = () => SITE.kofi ? `<a class="kofi-h" href="https://ko-fi.com/${encodeURIComponent(SITE.kofi)}" target="_blank" rel="noopener" aria-label="Invítame a un café en Ko-fi"><span aria-hidden="true">☕</span><b>Café</b></a>`
   : `<button type="button" class="kofi-h" data-kofi-soon aria-label="Invítame a un café (muy pronto)"><span aria-hidden="true">☕</span><b>Café</b></button>`;
-const adPrev = () => false;   /* true: simula los anuncios (solo para diseñar; apagado en la web pública) */
+const adPrev = () => false;   /* true: simula los anuncios (solo para diseñar; los de verdad van con SITE.adsClient) */
 const AD_SIZES = {home:"320×100 / 300×250", daily:"300×250", end:"300×250", game:"320×50 / 320×100"};
 const adSlot = name => SITE.adsClient ? `<div class="ad" data-ad="${name}"><span class="adl">Publicidad</span></div>`
   : adPrev() ? `<div class="ad prev ad-${name}"><span class="adl">Publicidad</span><div class="adbox"><b>Anuncio</b><small>${AD_SIZES[name]||""}</small></div></div>` : "";
@@ -2506,7 +2506,7 @@ const DATA_SIG = () => APP_V+"-"+(D.golf||[]).length+"-"+P.length+"-"+CK.length+
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.28-c";
+const APP_V="05.28-d";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */

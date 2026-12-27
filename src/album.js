@@ -655,7 +655,7 @@ function albTabAlbum(s){
 const RW_MAX = 2;
 const rwLeft = s => RW_MAX - ((s.rw && s.rw.d===albDay()) ? s.rw.n : 0);
 function albRewardBox(s){
-  if(!adPrev() && !SITE.adsClient) return "";
+  if(!adPrev() && !SITE.adsReward) return "";   /* se enciende cuando Google dé acceso a anuncios con recompensa */
   const left=rwLeft(s);
   return `<div class="alrwd"><span class="alrwd-ic" aria-hidden="true">▶</span><span class="tx"><b>${L("Mira un anuncio · +1 sobre","Watch an ad · +1 pack")}</b><small>${left>0?L(`Te quedan ${left} hoy`,`${left} left today`):L("Vuelve mañana","Come back tomorrow")}</small></span><button class="btn sm" id="alrwbtn" ${left>0?"":"disabled"}>${L("Ver","Watch")}</button></div>`;
 }

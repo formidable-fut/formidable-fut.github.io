@@ -68,8 +68,18 @@ csp=("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
      "font-src 'self'; img-src 'self' data:; "
      "connect-src 'self' wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 wss://test.mosquitto.org:8081; "
      "base-uri 'none'; form-action 'none'; object-src 'none'")
+# AdSense: con SITE.adsClient puesto en app.js se abre la CSP a la red de anuncios, se añade la verificación y se genera ads.txt
+ADS=re.search(r'adsClient:"([^"]*)"',js).group(1); REF='no-referrer'
+if ADS:
+    assert re.fullmatch(r'ca-pub-\d{16}',ADS),'adsClient debe ser ca-pub- y 16 cifras'
+    csp=("default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; "
+         "font-src 'self' data: https:; img-src 'self' data: https:; frame-src https:; "
+         "connect-src 'self' https: wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 wss://test.mosquitto.org:8081; "
+         "base-uri 'none'; form-action https:; object-src 'none'"); REF='strict-origin-when-cross-origin'
+    open(OUT+'/ads.txt','w').write('google.com, '+ADS[3:]+', DIRECT, f08c47fec0942fa0\n')
+elif os.path.exists(OUT+'/ads.txt'): os.remove(OUT+'/ads.txt')
 head=sh[:sh.index('<script>')]
-head=head.replace('<meta charset="utf-8">','<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="'+csp+'">\n<meta name="referrer" content="no-referrer">',1)
+head=head.replace('<meta charset="utf-8">','<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="'+csp+'">\n<meta name="referrer" content="'+REF+'">'+('\n<meta name="google-adsense-account" content="'+ADS+'">' if ADS else ''),1)
 html=head+'<script src="theme.js"></script>\n<link rel="stylesheet" href="style.css">\n</head>\n'+body+'<script src="mqtt.min.js"></script>\n<script src="app.js"></script>\n</body>\n</html>\n'
 html=html.replace('</head>\n</head>','</head>')
 WEB='https://'+(re.search(r'domain:"([^"]*)"',js).group(1) or 'formidable-fut.github.io')   # dirección pública (SITE.domain en app.js)
