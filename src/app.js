@@ -11,7 +11,7 @@
    adsClient: tu id de AdSense "ca-pub-XXXXXXXXXXXXXXXX". Vacío = sin anuncios.
    adsSlots: ids de bloque de anuncio de AdSense (opcional; sin ellos solo van los anuncios automáticos).
    owner / nif / email: datos del titular para el aviso legal (obligatorio con publicidad, art. 10 LSSI). */
-const SITE = { name:"Formidable.fut", domain:"formidablefut.com", kofi:"formidablefut", adsClient:"", adsSlots:{home:"", daily:"", end:"", game:""}, adsReward:false, owner:"", nif:"", addr:"", email:"contact@formidablefut.com", bugs:"bugs@formidablefut.com", goat:"formidablefut" };
+const SITE = { name:"Formidable.fut", domain:"formidablefut.com", kofi:"formidablefut", adsClient:"ca-pub-4613065671521511", adsSlots:{home:"", daily:"", end:"", game:""}, adsReward:false, owner:"", nif:"", addr:"", email:"contact@formidablefut.com", bugs:"bugs@formidablefut.com", goat:"formidablefut" };
 const kofiBox = () => SITE.kofi ? `<a class="kofi" href="https://ko-fi.com/${encodeURIComponent(SITE.kofi)}" target="_blank" rel="noopener"><span aria-hidden="true">☕</span><span><b>Invítame a un café</b><small>Ayuda a mantener Formidable gratis</small></span></a>`
   : `<button type="button" class="kofi soon" data-kofi-soon><span aria-hidden="true">☕</span><span><b>Invítame a un café</b><small>Muy pronto · Ayuda a mantener Formidable gratis</small></span></button>`;
 document.addEventListener("click", e=>{ if(e.target.closest("[data-kofi-soon]")) onlToast("Las donaciones llegarán muy pronto. ¡Gracias!"); });
@@ -20,7 +20,9 @@ const kofiBtn = () => SITE.kofi ? `<a class="kofi-h" href="https://ko-fi.com/${e
   : `<button type="button" class="kofi-h" data-kofi-soon aria-label="Invítame a un café (muy pronto)"><span aria-hidden="true">☕</span><b>Café</b></button>`;
 const adPrev = () => false;   /* true: simula los anuncios (solo para diseñar; los de verdad van con SITE.adsClient) */
 const AD_SIZES = {home:"320×100 / 300×250", daily:"300×250", end:"300×250", game:"320×50 / 320×100"};
-const adSlot = name => SITE.adsClient ? `<div class="ad" data-ad="${name}"><span class="adl">Publicidad</span></div>`
+/* con el identificador puesto se verifica la web en AdSense (etiqueta y ads.txt); los anuncios se cargan solo cuando hay algún bloque en adsSlots */
+const adsOn = () => !!SITE.adsClient && Object.values(SITE.adsSlots).some(Boolean);
+const adSlot = name => adsOn() ? `<div class="ad" data-ad="${name}"><span class="adl">Publicidad</span></div>`
   : adPrev() ? `<div class="ad prev ad-${name}"><span class="adl">Publicidad</span><div class="adbox"><b>Anuncio</b><small>${AD_SIZES[name]||""}</small></div></div>` : "";
 const adAnchor = () => { let b=document.getElementById("adanc"); if(!adPrev()){ if(b) b.remove(); document.body.classList.remove("hasanc"); return; }
   if(b) return; b=document.createElement("div"); b.id="adanc"; b.className="adanc"; b.innerHTML=`<span class="adl">Publicidad</span><div class="adbox"><b>Anuncio fijo inferior</b><small>320×50 · vuelve en cada pantalla</small></div><button type="button" aria-label="Cerrar anuncio">✕</button>`;
@@ -34,7 +36,7 @@ const adVignette = () => { if(!adPrev() || document.body.classList.contains("pko
 let ADS_LOADED=false;
 function adsFill(){
   adAnchor();
-  if(!SITE.adsClient) return;
+  if(!adsOn()) return;
   if(!ADS_LOADED){ ADS_LOADED=true; const sc=document.createElement("script"); sc.async=true; sc.crossOrigin="anonymous"; sc.src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client="+encodeURIComponent(SITE.adsClient); document.head.appendChild(sc); }
   document.querySelectorAll(".ad[data-ad]:not([data-done])").forEach(el=>{ const slot=SITE.adsSlots[el.dataset.ad]; el.dataset.done="1"; if(!slot){ el.remove(); return; }
     const ins=document.createElement("ins"); ins.className="adsbygoogle"; ins.style.display="block"; ins.dataset.adClient=SITE.adsClient; ins.dataset.adSlot=slot; ins.dataset.adFormat="auto"; ins.dataset.fullWidthResponsive="true"; el.appendChild(ins);
@@ -48,7 +50,7 @@ function gFoot(){ let f=document.getElementById("gfoot"); if(!f){ f=document.cre
 const bugHref = () => `mailto:${SITE.bugs}?subject=${encodeURIComponent(L("Error en Formidable.fut","Bug in Formidable.fut"))}&body=${encodeURIComponent(L("¿Qué ha pasado?","What happened?")+"\n\n\n---\n"+L("Versión","Version")+" "+APP_V+" · "+((location.hash||"#").slice(1).split("/")[0]||L("portada","home")))}`;
 const bugLink = () => SITE.bugs?`<p class="bugl"><a href="#" data-bug>${L("¿Has visto un error? Avísanos","Spotted a mistake? Let us know")}</a></p>`:"";
 document.addEventListener("click",e=>{ const a=e.target.closest&&e.target.closest("[data-bug]"); if(a) a.href=bugHref(); },true);
-const siteFoot = (kofi=true) => `<footer class="sfoot">${kofi?kofiBox():""}<nav><a href="#legal">Aviso legal</a><a href="#privacidad">Privacidad</a><a href="#cookies">Cookies</a><span class="fbtns">${fmodeBtn()}${langBtn()}</span></nav>${bugLink()}${SITE.domain?`<p class="fweb" data-noi18n>${esc(SITE.domain)}</p>`:""}<p>© ${new Date().getFullYear()} ${esc(SITE.name)}. Juego no oficial, sin relación con clubes, ligas ni federaciones. Los nombres de futbolistas y clubes se usan solo como datos informativos.</p><p class="src">${srcTx()}</p></footer>`;
+const siteFoot = (kofi=true) => `<footer class="sfoot">${kofi?kofiBox():""}<nav><a href="${L("como-se-juega.html","how-to-play.html")}">${L("Cómo se juega","How to play")}</a><a href="#legal">Aviso legal</a><a href="#privacidad">Privacidad</a><a href="#cookies">Cookies</a><span class="fbtns">${fmodeBtn()}${langBtn()}</span></nav>${bugLink()}${SITE.domain?`<p class="fweb" data-noi18n>${esc(SITE.domain)}</p>`:""}<p>© ${new Date().getFullYear()} ${esc(SITE.name)}. Juego no oficial, sin relación con clubes, ligas ni federaciones. Los nombres de futbolistas y clubes se usan solo como datos informativos.</p><p class="src">${srcTx()}</p></footer>`;
 const ARRW = '<svg class="arw" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const FOTOS_LOCALES = {};
 const FOTO_API = { base: "", url: p => null };
@@ -2104,13 +2106,13 @@ function legalPage(kind){
   const en=LANG==="en", who=esc(SITE.owner||SITE.name), mail=esc(SITE.email||""), dom=esc(SITE.domain||location.host), ads=!!SITE.adsClient, don=!!SITE.kofi, mailLi=mail?`<li>${en?"Contact":"Contacto"}: <a href="mailto:${mail}">${mail}</a></li>`:"";
   const T={
     legal: en ? ["Legal notice", `<p>${who} is an independent personal project.</p><ul><li>Website: ${dom}</li>${mailLi}</ul>
-      <h3>Purpose</h3><p>${esc(SITE.name)} is a free, unofficial football trivia game.${ads||don?` It is funded by ${[ads&&"advertising",don&&"voluntary donations"].filter(Boolean).join(" and ")}.`:""}</p>
+      <h3>Purpose</h3><p>${esc(SITE.name)} is a free, unofficial football trivia game.${adsOn()||don?` It is funded by ${[adsOn()&&"advertising",don&&"voluntary donations"].filter(Boolean).join(" and ")}.`:""}</p>
       <h3>Intellectual property</h3><p>The code, design and texts of this website belong to its owner. Player and club names are used only as factual information. This site has no relationship with any club, league, federation or player, and uses no crests, logos or photos.</p>
       <h3>Card album</h3><p>The album cards and packs are free and are earned only through the website itself. They cannot be bought, sold or exchanged for money and have no economic value. Players appear with invented names that parody real ones.</p>
       <h3>Data sources</h3><p>Figures and careers come from Wikipedia (CC BY-SA 4.0 licence) and Wikidata (CC0), reviewed and updated weekly.</p>
       <h3>Liability</h3><p>Data may contain errors. The owner is not responsible for decisions taken based on it, nor for the content of external sites linked from here.</p>`]
     : ["Aviso legal", `<p>${who} es un proyecto personal independiente.</p><ul><li>Web: ${dom}</li>${mailLi}</ul>
-      <h3>Objeto</h3><p>${esc(SITE.name)} es un juego gratuito y no oficial de preguntas de fútbol.${ads||don?` Se financia con ${[ads&&"publicidad",don&&"donaciones voluntarias"].filter(Boolean).join(" y ")}.`:""}</p>
+      <h3>Objeto</h3><p>${esc(SITE.name)} es un juego gratuito y no oficial de preguntas de fútbol.${adsOn()||don?` Se financia con ${[adsOn()&&"publicidad",don&&"donaciones voluntarias"].filter(Boolean).join(" y ")}.`:""}</p>
       <h3>Propiedad intelectual</h3><p>El código, el diseño y los textos de esta web pertenecen a su titular. Los nombres de futbolistas y clubes se usan solo como datos informativos. Esta web no tiene relación con ningún club, liga, federación ni jugador, y no usa escudos, logotipos ni fotos.</p>
       <h3>Álbum de cartas</h3><p>Las cartas y los sobres del álbum son gratuitos y solo se consiguen en la propia web. No se pueden comprar, vender ni cambiar por dinero, y no tienen valor económico. Los jugadores aparecen con nombres inventados que parodian a los reales.</p>
       <h3>Fuentes de los datos</h3><p>Las cifras y trayectorias proceden de Wikipedia (licencia CC BY-SA 4.0) y Wikidata (CC0), revisadas y actualizadas cada semana.</p>
@@ -2613,7 +2615,7 @@ const DATA_SIG = () => APP_V+"-"+(D.golf||[]).length+"-"+P.length+"-"+CK.length+
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.28-n";
+const APP_V="05.28-o";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */

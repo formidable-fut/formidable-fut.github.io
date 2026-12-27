@@ -70,12 +70,14 @@ csp=("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
      "base-uri 'none'; form-action 'none'; object-src 'none'")
 # AdSense: con SITE.adsClient puesto en app.js se abre la CSP a la red de anuncios, se añade la verificación y se genera ads.txt
 ADS=re.search(r'adsClient:"([^"]*)"',js).group(1); REF='no-referrer'
+SLOTS=bool(re.search(r'adsSlots:\{[^}]*:"[^"]+"',js))   # algún bloque de anuncios puesto
 if ADS:
     assert re.fullmatch(r'ca-pub-\d{16}',ADS),'adsClient debe ser ca-pub- y 16 cifras'
-    csp=("default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; "
+    if SLOTS: csp=("default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; "
          "font-src 'self' data: https:; img-src 'self' data: https:; frame-src https:; "
          "connect-src 'self' https: wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 wss://test.mosquitto.org:8081; "
-         "base-uri 'none'; form-action https:; object-src 'none'"); REF='strict-origin-when-cross-origin'
+         "base-uri 'none'; form-action https:; object-src 'none'")
+    if SLOTS: REF='strict-origin-when-cross-origin'
     open(OUT+'/ads.txt','w').write('google.com, '+ADS[3:]+', DIRECT, f08c47fec0942fa0\n')
 elif os.path.exists(OUT+'/ads.txt'): os.remove(OUT+'/ads.txt')
 head=sh[:sh.index('<script>')]
@@ -88,6 +90,8 @@ h=lambda f: hashlib.sha1(open(OUT+'/'+f,'rb').read()).hexdigest()[:8]
 for f in ['app.js','style.css','theme.js','mqtt.min.js']:
     html=html.replace('"'+f+'"','"'+f+'?v='+h(f)+'"')
 open(OUT+'/index.html','w').write(html)
+import ayuda
+ayuda.build(OUT,WEB,re.search(r'bugs:"([^"]*)"',js).group(1),{i:(re.search('"'+re.escape(t)+'":"([^"]*)"',js) or [0,t])[1] for i,t in re.findall(r'\{id:"([^"]+)", c:"[^"]*", s:"[^"]*", ci:"[^"]*", t:"([^"]+)"',js)},csp,{f:'?v='+h(f) for f in ('theme.js','style.css')})
 open(OUT+'/.nojekyll','w').write('')
 for f in os.listdir('pwa'):
     if f!='sw.js': shutil.copy('pwa/'+f,OUT+'/'+f)
