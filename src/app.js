@@ -358,7 +358,7 @@ function home(){
   app.innerHTML = `
   <header class="hero">
     <div class="row"><span>Minijuegos de fútbol</span><span class="hbtns">${kofiBtn()}${langBtn()}${modeBtn()}</span></div>
-    <h1 class="fit fill"><span class="fit-in">Formidable<i></i></span></h1>
+    <h1 class="fit fill"><span class="fit-in"><span class="lgw" data-noi18n>Formidable<i></i><small>fut</small></span></span></h1>
     <nav class="dots" aria-label="Ir a un juego">${GAMES.map(g=>`<a href="#${g.id}" aria-label="${esc(g.t)}" style="--cb:${CARD_KIT[g.id][0]};--cf:${CARD_KIT[g.id][1]}"><svg viewBox="0 0 48 48">${ICONS[g.ic]}</svg></a>`).join("")}</nav>
     ${(()=>{ const D=dailyToday(), ok=D.res.filter(Boolean).length, sn=dailyStreakNow(), fl=`<span class="dyfl${sn>=3?" on":""}">${FLAME}${sn}</span>`;
       if(D.done) return `<a class="dyhome done${ok>=D.order.length?" perf":""}" href="#diario"><span class="dyk"><span>Reto diario · #${dayNum(D.date)}</span>${fl}</span><span class="dymini">${D.order.map((id,k)=>{ const g=GAMES.find(x=>x.id===id); return `<i class="${D.res[k]?"ok":"ko"}"><svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[g.ic]||""}</svg></i>`; }).join("")}<b>${ok>=D.order.length?"¡Formidable!":`${ok}/${D.order.length}`}</b></span><span class="dyc">Vuelve mañana a por otro</span></a>`;
@@ -2506,7 +2506,7 @@ const DATA_SIG = () => APP_V+"-"+(D.golf||[]).length+"-"+P.length+"-"+CK.length+
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.28-d";
+const APP_V="05.28-e";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
