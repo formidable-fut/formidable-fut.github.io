@@ -67,11 +67,12 @@ CSS="""<style>.ay{max-width:752px;margin:0 auto;padding:22px 16px 40px;line-heig
 .ay .gl{display:grid;gap:10px}.ay .gl article{background:var(--card);border-radius:18px;padding:14px 16px}.ay .gl h3{font:400 22px/1.1 var(--hf);text-transform:uppercase;margin:0 0 6px}.ay .gl p{margin:0 0 8px;font-size:15px}.ay .gl a{font-weight:700;font-size:14px}
 .ay footer{margin-top:34px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}</style>"""
 def build(OUT,WEB,bugs,names_en,csp,ver):
+    import juegos
     import html as H
     for P in (ES,EN):
         lk=f'<a href="mailto:{bugs}">{bugs}</a>'
         secs=''.join(f'<h2>{H.escape(t)}</h2>'+''.join('<p>'+H.escape(x).replace('__BUGS__',lk)+'</p>' for x in ps) for t,ps in P["secs"])
-        gm=''.join(f'<article><h3>{H.escape(t or names_en[i])}</h3><p>{H.escape(d)}</p><a href="./#{i}">{P["play"]}</a></article>' for i,t,d in P["games"])
+        gm=''.join(f'<article><h3>{H.escape(t or names_en[i])}</h3><p>{H.escape(d)}</p><a href="./#{i}">{P["play"]}</a>{f' · <a href="{juegos.G[i][0]}.html">Ejemplo y consejos</a>' if P is ES else ""}</article>' for i,t,d in P["games"])
         o=ES if P is EN else EN
         doc=f'''<!DOCTYPE html>
 <html lang="{P["lang"]}">
@@ -101,7 +102,8 @@ def build(OUT,WEB,bugs,names_en,csp,ver):
 '''
         open(OUT+'/'+P["file"],'w',encoding='utf8').write(doc)
     legales(OUT,WEB,csp,ver)
-    open(OUT+'/sitemap.xml','w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(f'<url><loc>{WEB}/{x}</loc></url>' for x in ('',ES["file"],EN["file"],'privacidad.html','privacy.html'))+'</urlset>\n')
+    jg=juegos.build(OUT,WEB,csp,ver,CSS,ES)
+    open(OUT+'/sitemap.xml','w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(f'<url><loc>{WEB}/{x}</loc></url>' for x in ('',ES["file"],EN["file"],*jg,'privacidad.html','privacy.html'))+'</urlset>\n')
 
 # Privacidad, cookies y aviso legal también como páginas con dirección propia (AdSense y otras webs no admiten «#privacidad»).
 # El texto es el mismo de la app: se saca de legalPage() con node, para no tenerlo escrito dos veces.

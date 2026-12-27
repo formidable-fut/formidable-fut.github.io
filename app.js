@@ -160,7 +160,7 @@ const NAT_EN = {ESP:"Spain",ARG:"Argentina",POR:"Portugal",BRA:"Brazil",FRA:"Fra
 const CLUB_EN = {"Atlético de Madrid":"Atlético Madrid","Inter de Milán":"Inter Milan","Bayern de Múnich":"Bayern Munich","Hertha Berlín":"Hertha Berlin","Olympique de Lyon":"Olympique Lyonnais","Olympique de Marsella":"Olympique de Marseille","AS Mónaco":"AS Monaco"};
 const LIGA_EN = {"Superliga griega":"Greek Super League","Liga rusa":"Russian Premier League","Liga ucraniana":"Ukrainian Premier League","Bundesliga austriaca":"Austrian Bundesliga","HNL croata":"Croatian HNL","Liga argentina":"Argentine Primera","Liga de Catar":"Qatar Stars League","Liga belga":"Belgian Pro League","Liga serbia":"Serbian SuperLiga","Liga suiza":"Swiss Super League","Liga danesa":"Danish Superliga","Liga sueca":"Allsvenskan","Liga noruega":"Eliteserien","Liga checa":"Czech First League","Liga polaca":"Ekstraklasa","Liga rumana":"Romanian Liga I","Liga húngara":"Hungarian NB I","Liga búlgara":"Bulgarian First League","Liga chipriota":"Cypriot First Division","Liga uruguaya":"Uruguayan Primera","Liga chilena":"Chilean Primera","Liga colombiana":"Colombian Primera A","Liga paraguaya":"Paraguayan Primera","Liga ecuatoriana":"Ecuadorian Serie A","Liga peruana":"Peruvian Liga 1","Liga de Emiratos":"UAE Pro League","Superliga china":"Chinese Super League","Liga egipcia":"Egyptian Premier League","Liga marroquí":"Botola","Liga tunecina":"Tunisian Ligue 1"};
 /* ===== Idioma: español por defecto en España; inglés traduce la interfaz al vuelo ===== */
-const LANG = (()=>{ const s=store.get("lang",null); if(s==="es"||s==="en") return s; const n=(navigator.language||"es").toLowerCase(); return /^(es|ca|gl|eu)/.test(n) ? "es" : "en"; })();
+const LANG = (()=>{ const s=store.get("lang",null); if(s==="es"||s==="en") return s; if(/bot|crawl|spider|mediapartners/i.test(navigator.userAgent||"")) return "es"; /* buscadores: la portada en su idioma principal */ const n=(navigator.language||"es").toLowerCase(); return /^(es|ca|gl|eu)/.test(n) ? "es" : "en"; })();
 document.documentElement.lang = LANG;
 const L = (es, en) => LANG==="en" ? en : es;
 const langBtn = () => `<button class="lang" type="button" aria-label="${LANG==="en"?"Cambiar a español":"Switch to English"}">${LANG==="en"?"🇪🇸 ES":"🇬🇧 EN"}</button>`;
@@ -2642,7 +2642,7 @@ const DATA_SIG = () => APP_V+"-"+(D.golf||[]).length+"-"+P.length+"-"+CK.length+
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.28-x";
+const APP_V="05.28-y";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
