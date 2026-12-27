@@ -375,7 +375,7 @@ function home(){
     <button class="mpbtn" id="tomp"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5M14.5 14.6c.8-.4 1.6-.6 2.5-.6 2.4 0 4.1 1.4 4.6 4"/></svg><b class="mpt">Jugar con amigos</b><span>Online · Local</span><svg class="dn2" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M5 11l5 5 5-5"/></svg></button>
   </header>
   ${typeof albHome==="function"?albHome():""}
-  <div class="sec"><h2>Juegos</h2><span>Elige y juega</span></div>
+  ${adSlot("home")}<div class="sec"><h2>Juegos</h2><span>Elige y juega</span></div>
   <section class="cards">${GAMES.map(card).join("")}</section>
   <div class="sec" id="mixta"><h2>Partida personalizada</h2><span>1 jugador</span></div>
   ${mixOn()&&MIX.r<MIX.rounds?`<a class="mp cont" href="#mezcla"><span class="mp-ic">${ARRW}</span><span><b>Continuar partida personalizada</b><small>Ronda ${MIX.r+1}/${MIX.rounds} · ${esc(partyGame(mixCur()).t)}</small></span></a>`:""}
@@ -386,7 +386,7 @@ function home(){
   <a class="mp onl" href="#online"><span class="mp-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.8 3.8 5.8 3.8 9s-1.2 6.2-3.8 9c-2.6-2.8-3.8-5.8-3.8-9S9.4 5.8 12 3z"/></svg></span><span><b>Online</b><small>Cada uno en su móvil · sala con código</small></span><svg class="mp-ar" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
   <a class="mp" href="#fiesta"><span class="mp-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5M14.5 14.6c.8-.4 1.6-.6 2.5-.6 2.4 0 4.1 1.4 4.6 4"/></svg></span><span><b>Local</b><small>Un solo móvil · en voz alta, por turnos o en duelo</small></span><svg class="mp-ar" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
   <p class="foot">Datos de Wikipedia y Wikidata, revisados y actualizados cada semana. Cifras oficiales (club + selección absoluta); "?" donde no hay dato fiable. Si ves un dato mal, dímelo y lo corrijo.</p>
-  <div class="kofi-top">${kofiBox()}</div>${adSlot("home")}${siteFoot(false)}`;
+  <div class="kofi-top">${kofiBox()}</div>${siteFoot(false)}`;
 }
 
 /* ajusta un título al ancho disponible, sea cual sea la fuente cargada */
@@ -2616,7 +2616,7 @@ const DATA_SIG = () => APP_V+"-"+(D.golf||[]).length+"-"+P.length+"-"+CK.length+
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.28-q";
+const APP_V="05.28-r";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
