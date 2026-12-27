@@ -2006,7 +2006,7 @@ const mixHash = id => LRETO.includes(id) ? "reto-1000" : id;
 const mixCur = () => MIX.order[MIX.r];
 /* ---------- Contador de visitas (GoatCounter, sin cookies ni identificadores) ----------
    «visita» = una persona que entra; las pantallas y los avisos (reto completado, sala…) cuentan una vez por visita.
-   Nunca se mandan nombres, códigos de sala ni respuestas. Quien tiene abierto el panel (#panel) no se cuenta. */
+   Nunca se mandan nombres, códigos de sala ni respuestas. Quien tiene puesta la clave de lectura no se cuenta. */
 const GOAT = SITE.goat ? `https://${SITE.goat}.goatcounter.com` : "";
 const gKey = { get(){ try{ return localStorage.getItem("ffut-gc")||""; }catch(e){ return ""; } }, set(v){ try{ v?localStorage.setItem("ffut-gc",v):localStorage.removeItem("ffut-gc"); }catch(e){} } };
 const statOn = () => !!GOAT && (window.FFUT_STAT || (/^(www\.)?formidablefut\.com$|^formidable-fut\.github\.io$/.test(location.hostname) && !navigator.webdriver)) && !gKey.get();
@@ -2021,22 +2021,24 @@ function statPage(h, daily){
     const c=new URLSearchParams(); new URLSearchParams(STAT_Q).forEach((v,k)=>{ if(/^(utm_\w+|ref|src|source|campaign)$/.test(k)) c.set(k,v.slice(0,60)); });
     stat("visita",{t:"Visita", r, q:c.toString()}); }
   if(h===statLast) return; statLast=h;
-  if(daily || h==="panel" || (h && !ROUTES[h])) return;
+  if(daily || h===PSLUG || (h && !ROUTES[h])) return;
   stat("/"+h,{page:true, t:h?((GAMES.find(g=>g.id===h)||{}).t||h):"Portada"});
 }
 document.addEventListener("click",e=>{ if(!e.target.closest) return; if(e.target.closest('a[href*="ko-fi.com"],[data-kofi-soon]')) stat("cafe"); else if(e.target.closest("[data-bug]")) stat("aviso-error"); },true);
 { const seen=new Set(); window.addEventListener("error",e=>{ const m=String(e&&e.message||"").slice(0,90); if(!m || /^Script error/.test(m) || seen.size>2 || seen.has(m)) return; seen.add(m); stat("fallo: "+m); }); }
-/* ---- panel privado (#panel): pide la clave de lectura de GoatCounter y la guarda solo en este dispositivo ---- */
-let PRNG="7";
+/* ---- página privada: su dirección no está en el código (solo su huella) y no enseña nada sin la clave ---- */
+let PRNG="7", PSLUG=null;
+const pCheck = async h => { if(PSLUG || !/^[a-z]+-[a-z0-9]{5}$/.test(h) || !(window.crypto&&crypto.subtle)) return; try{
+  const b=await crypto.subtle.digest("SHA-256", new TextEncoder().encode("ffut:"+h)), x=[...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,"0")).join("");
+  if(x==="ecbb06e5a5348e732628ce9d5325953a2d2c1c7c6f2a08e698ec1f15c4e23e55"){ PSLUG=h; ROUTES[h]=panelPage; if(location.hash.slice(1)===h) route(); } }catch(e){} };
 function panelPage(){
   const has=!!gKey.get();
-  app.innerHTML = top("Estadísticas","solo para ti") + `<div class="pan" data-noi18n>${has?`
+  app.innerHTML = top(has?"Estadísticas":"Acceso","") + `<div class="pan" data-noi18n>${has?`
     <div class="seg pseg">${[["1","Hoy"],["7","7 días"],["30","30 días"],["90","90 días"]].map(([k,t])=>`<button data-r="${k}" class="${PRNG===k?"on":""}">${t}</button>`).join("")}</div>
     <div id="pbody"><p class="rule">Cargando…</p></div>
-    <p class="foot">Tus visitas desde este dispositivo no se cuentan mientras tengas la clave puesta. El detalle completo está en <a href="${GOAT}" target="_blank" rel="noopener">GoatCounter</a>.</p>
+    <p class="foot">Tus visitas desde este dispositivo no se cuentan mientras tengas la clave puesta. <a href="${GOAT}" target="_blank" rel="noopener">Ver el detalle completo</a></p>
     <div class="row"><button class="btn ghost" id="pout">Quitar la clave</button></div>`:`
-    <div class="bk"><p>Pega tu clave de GoatCounter (solo con permiso para leer estadísticas). Se guarda únicamente en este dispositivo.</p>
-      <input id="pkey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Clave de lectura">
+    <div class="bk"><input id="pkey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Clave" aria-label="Clave">
       <div class="row"><button class="btn" id="pin">Entrar</button></div></div>`}</div>`;
   bindBack();
   on("pin",()=>{ const v=document.getElementById("pkey").value.trim(); if(!v) return; gKey.set(v); panelPage(); });
@@ -2058,7 +2060,7 @@ async function pGet(path, q){
 /* medianoche de Madrid de un día, en UTC */
 const madMid = ds => { const t=Date.parse(ds+"T00:00:00Z"); for(const h of [1,2]){ const d=new Date(t-h*36e5); if(madridDate(d)===ds && new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Madrid",hour:"2-digit",hour12:false}).format(d).slice(0,2)%24===0) return d; } return new Date(t); };
 async function panelLoad(R){
-  const n=+R, today=madridDate(), a=madMid(dayShift(today,1-n)), b=new Date(), iso=d=>d.toISOString().slice(0,19)+"Z", box=()=>PRNG===R&&location.hash==="#panel"&&document.getElementById("pbody");
+  const n=+R, today=madridDate(), a=madMid(dayShift(today,1-n)), b=new Date(), iso=d=>d.toISOString().slice(0,19)+"Z", box=()=>PRNG===R&&location.hash==="#"+PSLUG&&document.getElementById("pbody");
   const rng={start:iso(a), end:iso(b)}, vis={...rng, path_by_name:"true", include_paths:"visita", limit:8};
   const list=(t,l,none)=>`<h3 class="ph">${t}</h3>${l.length?`<div class="plist">${l.map(([k,v])=>`<div><i style="width:${Math.max(2,v/l[0][1]*100)}%"></i><span>${esc(k)}</span><b>${v}</b></div>`).join("")}</div>`:`<p class="rule">${none||"Todavía no hay datos."}</p>`}`;
   try{
@@ -2088,7 +2090,7 @@ async function panelLoad(R){
       const s=((await pGet(k,vis)).stats||[]).filter(x=>x.count).map(x=>[pName(k,x)||(k==="toprefs"?"Directo o desconocido":"Desconocido"),x.count]); if(k!=="campaigns"||s.length) more+=list(t,s); if(!box()) return; }
     const m=document.getElementById("pmore"); if(m) m.innerHTML=more+list("Fallos de la web",err,"Ninguno. Bien.");
   }catch(e){ const x=box(); if(!x) return; const k=e&&e.message==="clave";
-    x.innerHTML=`<p class="rule">${k?"GoatCounter no acepta la clave. Comprueba que está bien copiada y que tiene permiso para leer estadísticas.":"No se han podido cargar los datos. Prueba otra vez en un momento; si usas un bloqueador de anuncios, puede estar parándolo."}</p>`; }
+    x.innerHTML=`<p class="rule">${k?"Clave incorrecta.":"No se han podido cargar los datos. Prueba otra vez en un momento; si usas un bloqueador de anuncios, puede estar parándolo."}</p>`; }
 }
 /* ---------- Páginas legales ---------- */
 function legalPage(kind){
@@ -2602,7 +2604,7 @@ const DATA_SIG = () => APP_V+"-"+(D.golf||[]).length+"-"+P.length+"-"+CK.length+
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.28-l";
+const APP_V="05.28-m";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
@@ -4503,13 +4505,13 @@ function albHome(){
     <span class="alslots" aria-hidden="true">${Array.from({length:8},(_,k)=>(k<Math.max(own?1:0,Math.round(own/tot*8))?`<i class="on"><i class="fball"></i></i>`:`<i></i>`)).join("")}</span></a>`;
 }
 
-const ROUTES = {"pistas-nicho":()=>pistas(true), cartas, "online-cartas":onlineCartas, mote, "online-chain":onlineChain, pingpong:()=>chainGame("pingpong"), letra:()=>chainGame("letra"), mina:()=>chainGame("mina"), mm, "online-qdm":onlineQdm, qdm, minigol, top5, "online-coop":onlineCoop, online:onlineHome, "online-sala":onlineLobby, "online-duelo":onlineDuel, "online-fin":onlineEnd, fiesta:partySetup, mezcla:mixSetup, diario:dailyPage, panel:panelPage, album:()=>albumPage(), legal:()=>legalPage("legal"), privacidad:()=>legalPage("privacidad"), cookies:()=>legalPage("cookies"), "mezcla-fin":mixEnd, "fiesta-turno":partyTurn, "fiesta-duelo":partyDuel, "fiesta-reto":partyReto, "fiesta-fin":partyEnd, compatriota:()=>pairGame("compatriota"), conexion:()=>pairGame("conexion"), conexion3:()=>pairGame("conexion3"), trayectoria, companeros, "reto-1000":reto, exacto, pistas, impostor, comparador, oculto, cuadricula, colores};
+const ROUTES = {"pistas-nicho":()=>pistas(true), cartas, "online-cartas":onlineCartas, mote, "online-chain":onlineChain, pingpong:()=>chainGame("pingpong"), letra:()=>chainGame("letra"), mina:()=>chainGame("mina"), mm, "online-qdm":onlineQdm, qdm, minigol, top5, "online-coop":onlineCoop, online:onlineHome, "online-sala":onlineLobby, "online-duelo":onlineDuel, "online-fin":onlineEnd, fiesta:partySetup, mezcla:mixSetup, diario:dailyPage, album:()=>albumPage(), legal:()=>legalPage("legal"), privacidad:()=>legalPage("privacidad"), cookies:()=>legalPage("cookies"), "mezcla-fin":mixEnd, "fiesta-turno":partyTurn, "fiesta-duelo":partyDuel, "fiesta-reto":partyReto, "fiesta-fin":partyEnd, compatriota:()=>pairGame("compatriota"), conexion:()=>pairGame("conexion"), conexion3:()=>pairGame("conexion3"), trayectoria, companeros, "reto-1000":reto, exacto, pistas, impostor, comparador, oculto, cuadricula, colores};
 const route = () => { const h=location.hash.slice(1); GAME={}; document.body.classList.remove("onlw"); if(typeof adVignette==="function") adVignette(); if(typeof albOnVisit==="function") try{ albOnVisit(h); }catch(e){}
   if(typeof curSess==="function"){ const S=curSess(); if(S&&S.playing&&!S.done&&h!==S.order[S.r]){ S.playing=false; saveDaily(); } }
   if(typeof mixOn==="function"&&mixOn()&&MIX.playing&&h!==mixHash(mixCur())){ MIX.playing=false; saveMix(); }
   if(!h) for(const k in NOREP) delete NOREP[k]; document.body.classList.remove("chainon"); const inP=(partyOn()&&PARTY.playing&&h===PARTY.order[PARTY.r]) || (ONL&&ONL.game===h&&(ONL.playing||ONL.over)); if(!inP) sheetOff(); document.body.classList.toggle("inparty", !!inP); const inD=typeof dailyOnFor==="function"&&dailyOnFor(h)&&!inP; document.body.classList.toggle("inmix", inD || (typeof mixOn==="function"&&mixOn()&&MIX.playing&&MIX.r<MIX.rounds&&h===mixHash(mixCur())&&!inP)); const inO=!!(ONL&&((h===ONL.game&&(ONL.playing||ONL.over))||h==="online-duelo"||h==="online-coop")); document.body.classList.toggle("inonl", inO); if(!inO&&typeof onlBarOff==="function") onlBarOff(); if(typeof onlGaveBadge==="function") setTimeout(onlGaveBadge,0); window.scrollTo(0,0); app.className = ROUTES[h] ? "wrap game" : "wrap home"; const g=GAMES.find(x=>x.id===(h==="pistas-nicho"?"pistas":h));  app.dataset.game = h||"home"; { /* color del juego; en salas, menús y demás se quita para que no se quede el del último juego visto */
     const kit=CARD_KIT[h]||(ONL&&/^online-(qdm|chain|cartas|coop|duelo)$/.test(h)&&OG[ONL.og]&&CARD_KIT[OG[ONL.og].kit]);
-    if(kit){ app.style.setProperty("--cb",kit[0]); app.style.setProperty("--cf",kit[1]); } else { app.style.removeProperty("--cb"); app.style.removeProperty("--cf"); } } app.style.setProperty("--gc", g?g.c:"#3e63dd"); app.style.setProperty("--gcd", g?g.ci:"#46a302"); if(ONL_SEED!=null && ONL && h===ONL.game){ const orig=Math.random; Math.random=mulberry(ONL_SEED); ONL_SEED=null; try{ ROUTES[h](); } finally { Math.random=orig; } } else if(inD){ const orig=Math.random; Math.random=mulberry(dailySeed()); NOREP_OFF=true; try{ ROUTES[h](); } finally { Math.random=orig; NOREP_OFF=false; } } else (ROUTES[h]||home)(); requestAnimationFrame(fitAll); if(typeof adsFill==="function") setTimeout(adsFill,0); if(typeof gFoot==="function") gFoot(); if(typeof chatSync==="function") chatSync(); statPage(h, inD); };
+    if(kit){ app.style.setProperty("--cb",kit[0]); app.style.setProperty("--cf",kit[1]); } else { app.style.removeProperty("--cb"); app.style.removeProperty("--cf"); } } app.style.setProperty("--gc", g?g.c:"#3e63dd"); app.style.setProperty("--gcd", g?g.ci:"#46a302"); if(ONL_SEED!=null && ONL && h===ONL.game){ const orig=Math.random; Math.random=mulberry(ONL_SEED); ONL_SEED=null; try{ ROUTES[h](); } finally { Math.random=orig; } } else if(inD){ const orig=Math.random; Math.random=mulberry(dailySeed()); NOREP_OFF=true; try{ ROUTES[h](); } finally { Math.random=orig; NOREP_OFF=false; } } else (ROUTES[h]||home)(); requestAnimationFrame(fitAll); if(typeof adsFill==="function") setTimeout(adsFill,0); if(typeof gFoot==="function") gFoot(); if(typeof chatSync==="function") chatSync(); statPage(h, inD); if(h && !ROUTES[h]) pCheck(h); };
 
 Promise.all([fetch("data.json",{cache:"no-cache"}).then(r=>{ try{ DATA_TAG=r.headers.get("etag")||r.headers.get("last-modified")||null; }catch(e){} return r.json(); }), fetch("album.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).catch(()=>null)]).then(([d,aj])=>{
   try{ albBuild(aj); }catch(e){ console.error(e); }
