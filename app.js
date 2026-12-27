@@ -2010,10 +2010,12 @@ const BALL_OSC = BALL_SVG.replace(/#e2a704/g,"#5a3d0c").replace(/#db9d00/g,"#2a1
 /* fondo de las imágenes en modo Oro: la misma chapa de oro que la web (si no carga, un degradado) */
 async function oroFondo(x, W, H){ const g0=x.createRadialGradient(W/2,-H*.1,0,W/2,-H*.1,H*3); g0.addColorStop(0,"#fdf0c2"); g0.addColorStop(.3,"#f0cf73"); g0.addColorStop(.62,"#dcae4a"); g0.addColorStop(1,"#b98a2e"); x.fillStyle=g0; x.fillRect(0,0,W,H);
   try{ const im=new Image(); await new Promise((ok,ko)=>{ im.onload=ok; im.onerror=ko; im.src="oro.webp"; }); const s=Math.max(W/im.width,H/im.height), w=W/s, h=H/s; x.drawImage(im,(im.width-w)/2,0,w,h,0,0,W,H); }catch(e){} }
+const webAddr = () => SITE.domain || (location.host+location.pathname).replace(/\/(index\.html)?$/,"");
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
 async function dailyImage(S, stOv, stTop=true, lostOv, oroOv){
   /* formato de la vista previa aprobada (tarjeta ancha ~2:1), escala ×2 */
   try{ await Promise.all(['400 60px "Anton"','600 60px "Inter"','400 60px "Inter"','800 60px "Inter"'].map(f=>document.fonts.load(f))); }catch(e){}
-  const k=2, W=728*k, H=(stTop?292:372)*k, dy=stTop?12*k:0, P=26*k, cv=document.createElement("canvas"); cv.width=W; cv.height=H; const x=cv.getContext("2d");
+  const k=2, W=728*k, H=(stTop?316:396)*k, dy=stTop?12*k:0, P=26*k, cv=document.createElement("canvas"); cv.width=W; cv.height=H; const x=cv.getContext("2d");
   const ok=S.res.filter(Boolean).length, n=S.order.length, perfect=ok===n, gold="#d9a83a";
   const oro = oroOv!=null ? oroOv : (document.documentElement.dataset.theme==="oro" && goldOK());
   const T = oro ? {tx:"#2a1a03", mu:"#6b4c12", dim:"#9a7630", ph:"#4a3208", fut:"#6b4c12", on:"#7a4a00", sq:"#6b480f", sqi:"#fbe6a6", big:"#5a3a06"} : {tx:"#f3efe6", mu:"#a59f93", dim:"#6b665e", ph:"#d6d0c4", fut:"#a59f93", on:"#e2a704", sq:gold, sqi:"#3a2604", big:"#e9c46a"};
@@ -2056,6 +2058,8 @@ async function dailyImage(S, stOv, stTop=true, lostOv, oroOv){
     x.textAlign="left"; x.fillStyle="#e8877b"; x.fillText(txt,sx+fs+7*k,cy+6*k); }
   else if(isD && stTop && !(st===0 && lost>3)){ await drawSt(W/2, 54*k-26*k*.32, 24*k, 24*k, "center"); }
   else if(isD){ x.strokeStyle="#2c2d31"; x.lineWidth=1*k; x.beginPath(); x.moveTo(P,262*k); x.lineTo(W-P,262*k); x.stroke(); await drawSt(W/2, 312*k, 30*k, 33*k, "center"); }
+  /* dirección de la web: en iPhone hay apps que solo envían la foto y descartan el texto con el enlace */
+  x.textAlign="center"; x.fillStyle=T.mu; x.font=`500 ${15*k}px "Inter"`; x.fillText(webAddr(),W/2,H-(stTop?24:20)*k);
   return new Promise(r=>cv.toBlob(r,"image/png"));
 }
 window.dailyImage = dailyImage;
@@ -2146,6 +2150,7 @@ function dailyPage(){
   app.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>{ DLAST=null; ARC=makeDay(b.dataset.day); dailyGo(ARC); });
   on("dyshare",async()=>{ const t=dailyShareText();
     try{ if(navigator.share){
+      if(IOS){ try{ navigator.clipboard.writeText(t).then(()=>onlToast(L("Texto copiado: pégalo si solo se envía la foto","Text copied: paste it if only the photo is sent"))).catch(()=>{}); }catch(e){} }
       let files=null; try{ const b=await dailyImage(DAILY); const f=new File([b],`formidable-${DAILY.date}.png`,{type:"image/png"}); if(navigator.canShare&&navigator.canShare({files:[f]})) files=[f]; }catch(e){}
       await navigator.share(files?{files, text:t}:{text:t}); return; } }catch(e){ if(e&&e.name==="AbortError") return; }
     try{ await navigator.clipboard.writeText(t); onlToast(L("Resultado copiado","Result copied")); }catch(e){ onlToast(L("No se pudo copiar","Couldn't copy")); } });
@@ -2385,7 +2390,7 @@ const DATA_SIG = () => (D.golf||[]).length+"-"+P.length+"-"+CK.length+"-"+P.redu
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.27-m";
+const APP_V="05.27-n";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
