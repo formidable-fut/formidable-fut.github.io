@@ -139,7 +139,7 @@ def graba(a):
     datos, i0, i1, out, fotos = a
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
-        b = p.chromium.launch(); g = b.new_page(viewport={"width": W, "height": H}); g.goto("file://" + AQUI + "/amigo.html")
+        b = p.chromium.launch(); g = b.new_page(viewport={"width": W, "height": H}); g.goto("file://" + AQUI + "/" + datos.get("html", "amigo.html"))
         g.evaluate("d=>inicia(d)", datos); g.evaluate("()=>document.fonts.ready")
         if fotos:
             for t in fotos: g.evaluate("t=>pon(t)", t); g.screenshot(path=f"{out}_{t:05.2f}.png")
@@ -152,7 +152,7 @@ def graba(a):
         b.close()
     return out
 
-if __name__ == "__main__":
+def corre(monta):
     guion, voces, sal = sys.argv[1:4]; datos, y = monta(guion, voces); base_ = sal[:-4]
     print("duración", datos["dur"]); json.dump(datos, open(base_ + ".json", "w"), ensure_ascii=False)
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-af", "loudnorm=I=-15:TP=-1.5:LRA=9", "-ar", "48000", base_ + ".wav"], input=y.astype(np.float32).tobytes(), check=True)
@@ -163,3 +163,5 @@ if __name__ == "__main__":
     open(base_ + ".txt", "w").write("".join(f"file '{os.path.abspath(x)}'\n" for x in L))
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", base_ + ".txt", "-i", base_ + ".wav", "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", sal], check=True)
     print(sal)
+
+if __name__ == "__main__": corre(monta)

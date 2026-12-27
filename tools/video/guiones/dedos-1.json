@@ -1,0 +1,18 @@
+{"N":{"voz":"es-ES-AlvaroNeural","rate":"+12%"},
+ "lineas":[
+ ["h1","N","¡Levanta la mano!"],
+ ["h2","N","Cinco juegos. Cada fallo, un dedo menos."],
+ ["a1","N","¿Quién tiene más Champions, Messi o Benzema?"],
+ ["a2","N","Benzema. ¿Has dicho Messi? Baja un dedo."],
+ ["b1","N","Dime uno que haya jugado en el Barça y en el Madrid."],
+ ["b2","N","Figo, Ronaldo, Etoó. ¿En blanco? Otro dedo."],
+ ["c1","N","Cinco de estos ganaron el Balón de Oro. ¿Quién no?"],
+ ["c2","N","Has pensado en Owen, ¿a que sí? Pues lo ganó. El que no, Henry."],
+ ["d1","N","Vale. ¿De quién es esta carrera?"],
+ ["d2","N","¡Di María! ¿La tenías?"],
+ ["e1","N","Y la última. Di quién es antes de que salga el nombre entero."],
+ ["e2","N","¡Lewandowski! ¿Te ha dado tiempo?"],
+ ["f1","N","A ver esa mano. ¿Cuántos dedos te quedan?"],
+ ["f2","N","¿Los cinco? Eres formidable."],
+ ["f3","N","¿Menos de tres? Te toca entrenar, en Formidable punto fut."],
+ ["f4","N","Dime tu número. Y mándaselo al que va a decir que cinco."]]}
