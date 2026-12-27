@@ -70,7 +70,7 @@ csp=("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
      "base-uri 'none'; form-action 'none'; object-src 'none'")
 # AdSense: con SITE.adsClient puesto en app.js se abre la CSP a la red de anuncios, se añade la verificación y se genera ads.txt
 ADS=re.search(r'adsClient:"([^"]*)"',js).group(1); REF='no-referrer'
-SLOTS=bool(re.search(r'adsSlots:\{[^}]*:"[^"]+"',js))   # algún bloque de anuncios puesto
+SLOTS='adsLive:true' in js   # anuncios encendidos
 if ADS:
     assert re.fullmatch(r'ca-pub-\d{16}',ADS),'adsClient debe ser ca-pub- y 16 cifras'
     if SLOTS: csp=("default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; "

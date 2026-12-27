@@ -661,11 +661,25 @@ function albRewardBox(s){
 }
 function albRewardPlay(){
   const s=albS(); if(rwLeft(s)<=0) return;
+  if(SITE.adsReward){ rwReal(); return; }
   const o=document.createElement("div"); o.className="advig rw"; let t=5;
   o.innerHTML=`<div class="advig-c"><span class="adl">${L("Publicidad","Ad")}</span><div class="adbox"><b>${L("Anuncio con recompensa","Rewarded ad")}</b><small>${L("Vista previa: así se verá el vídeo de 15–30 s","Preview: this is where the 15–30 s video goes")}</small></div><button type="button" class="btn" disabled>${t}</button></div>`;
   document.body.appendChild(o); const btn=o.querySelector("button");
   const iv=setInterval(()=>{ t--; if(t>0){ btn.textContent=t; return; } clearInterval(iv); btn.disabled=false; btn.textContent=L("Recoger 1 sobre","Collect 1 pack"); }, 1000);
-  btn.onclick=()=>{ o.remove(); const s2=albS(); s2.rw = (s2.rw&&s2.rw.d===albDay()) ? {d:s2.rw.d, n:s2.rw.n+1} : {d:albDay(), n:1}; albSave(s2); albGrant(1, L("Anuncio visto","Ad watched")); if(location.hash.slice(1)==="album") albumPage(); };
+  btn.onclick=()=>{ o.remove(); rwGive(); };
+}
+const rwGive = () => { const s=albS(); s.rw = (s.rw&&s.rw.d===albDay()) ? {d:s.rw.d, n:s.rw.n+1} : {d:albDay(), n:1}; albSave(s); albGrant(1, L("Anuncio visto","Ad watched")); stat("anuncio-sobre"); if(location.hash.slice(1)==="album") albumPage(); };
+/* anuncio de verdad (H5 Games Ads, adBreak de tipo reward): el sobre se da solo si se ve entero */
+let rwBusy=false;
+function rwReal(){
+  if(rwBusy) return; rwBusy=true; let seen=false, end=false, shown=false; const btn=document.getElementById("alrwbtn"); if(btn) btn.disabled=true;
+  const none=L("Ahora mismo no hay anuncios. Prueba más tarde.","No ads available right now. Try again later.");
+  const fin=msg=>{ if(end) return; end=true; rwBusy=false; clearTimeout(tm); const b=document.getElementById("alrwbtn"); if(b) b.disabled=rwLeft(albS())<=0; if(seen) rwGive(); else if(msg) onlToast(msg); };
+  const tm=setTimeout(()=>{ if(!shown) fin(none); }, 8000);
+  (window.adsbygoogle=window.adsbygoogle||[]).push({type:"reward", name:"sobre", beforeAd:()=>{}, afterAd:()=>{},
+    beforeReward:show=>{ if(end) return; shown=true; show(); },
+    adDismissed:()=>{}, adViewed:()=>{ seen=true; },
+    adBreakDone:i=>fin(i&&i.breakStatus==="dismissed" ? L("Para llevarte el sobre hay que ver el anuncio entero.","Watch the whole ad to get the pack.") : none)});
 }
 document.addEventListener("click", e=>{ if(e.target.closest&&e.target.closest("#alrwbtn")) albRewardPlay(); });
 function albTabPacks(s){

@@ -11,7 +11,7 @@
    adsClient: tu id de AdSense "ca-pub-XXXXXXXXXXXXXXXX". Vacío = sin anuncios.
    adsSlots: ids de bloque de anuncio de AdSense (opcional; sin ellos solo van los anuncios automáticos).
    owner / nif / email: datos del titular para el aviso legal (obligatorio con publicidad, art. 10 LSSI). */
-const SITE = { name:"Formidable.fut", domain:"formidablefut.com", kofi:"formidablefut", adsClient:"ca-pub-4613065671521511", adsSlots:{home:"", daily:"", end:"", game:""}, adsReward:false, owner:"", nif:"", addr:"", email:"contact@formidablefut.com", bugs:"bugs@formidablefut.com", goat:"formidablefut" };
+const SITE = { name:"Formidable.fut", domain:"formidablefut.com", kofi:"formidablefut", adsClient:"ca-pub-4613065671521511", adsSlots:{home:"6054210671", daily:"7221475199", end:"4595311859", game:"9903478857"}, adsLive:false, adsReward:false, owner:"", nif:"", addr:"", email:"contact@formidablefut.com", bugs:"bugs@formidablefut.com", goat:"formidablefut" };
 const kofiBox = () => SITE.kofi ? `<a class="kofi" href="https://ko-fi.com/${encodeURIComponent(SITE.kofi)}" target="_blank" rel="noopener"><span aria-hidden="true">☕</span><span><b>Invítame a un café</b><small>Ayuda a mantener Formidable gratis</small></span></a>`
   : `<button type="button" class="kofi soon" data-kofi-soon><span aria-hidden="true">☕</span><span><b>Invítame a un café</b><small>Muy pronto · Ayuda a mantener Formidable gratis</small></span></button>`;
 document.addEventListener("click", e=>{ if(e.target.closest("[data-kofi-soon]")) onlToast("Las donaciones llegarán muy pronto. ¡Gracias!"); });
@@ -20,8 +20,8 @@ const kofiBtn = () => SITE.kofi ? `<a class="kofi-h" href="https://ko-fi.com/${e
   : `<button type="button" class="kofi-h" data-kofi-soon aria-label="Invítame a un café (muy pronto)"><span aria-hidden="true">☕</span><b>Café</b></button>`;
 const adPrev = () => false;   /* true: simula los anuncios (solo para diseñar; los de verdad van con SITE.adsClient) */
 const AD_SIZES = {home:"320×100 / 300×250", daily:"300×250", end:"300×250", game:"320×50 / 320×100"};
-/* con el identificador puesto se verifica la web en AdSense (etiqueta y ads.txt); los anuncios se cargan solo cuando hay algún bloque en adsSlots */
-const adsOn = () => !!SITE.adsClient && Object.values(SITE.adsSlots).some(Boolean);
+/* con el identificador puesto se verifica la web en AdSense (etiqueta y ads.txt); los anuncios se cargan solo con adsLive:true (cuando Google apruebe la web y el mensaje de consentimiento esté publicado) */
+const adsOn = () => !!SITE.adsClient && SITE.adsLive;
 const adSlot = name => adsOn() ? `<div class="ad" data-ad="${name}"><span class="adl">Publicidad</span></div>`
   : adPrev() ? `<div class="ad prev ad-${name}"><span class="adl">Publicidad</span><div class="adbox"><b>Anuncio</b><small>${AD_SIZES[name]||""}</small></div></div>` : "";
 const adAnchor = () => { let b=document.getElementById("adanc"); if(!adPrev()){ if(b) b.remove(); document.body.classList.remove("hasanc"); return; }
@@ -38,7 +38,8 @@ function adsFill(){
   adAnchor();
   if(!adsOn()) return;
   if(!ADS_LOADED){ ADS_LOADED=true; const sc=document.createElement("script"); sc.async=true; sc.crossOrigin="anonymous"; sc.src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client="+encodeURIComponent(SITE.adsClient); document.head.appendChild(sc); }
-  document.querySelectorAll(".ad[data-ad]:not([data-done])").forEach(el=>{ const slot=SITE.adsSlots[el.dataset.ad]; el.dataset.done="1"; if(!slot){ el.remove(); return; }
+  document.querySelectorAll(".ad[data-ad]:not([data-done])").forEach(el=>{ if(!el.parentElement||!el.parentElement.offsetWidth) return;   /* nunca en un pie oculto */
+    const slot=SITE.adsSlots[el.dataset.ad]; el.dataset.done="1"; if(!slot){ el.remove(); return; }
     const ins=document.createElement("ins"); ins.className="adsbygoogle"; ins.style.display="block"; ins.dataset.adClient=SITE.adsClient; ins.dataset.adSlot=slot; ins.dataset.adFormat="auto"; ins.dataset.fullWidthResponsive="true"; el.appendChild(ins);
     try{ (window.adsbygoogle=window.adsbygoogle||[]).push({}); }catch(e){} });
 }
@@ -2615,7 +2616,7 @@ const DATA_SIG = () => APP_V+"-"+(D.golf||[]).length+"-"+P.length+"-"+CK.length+
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.28-o";
+const APP_V="05.28-p";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
@@ -4307,11 +4308,25 @@ function albRewardBox(s){
 }
 function albRewardPlay(){
   const s=albS(); if(rwLeft(s)<=0) return;
+  if(SITE.adsReward){ rwReal(); return; }
   const o=document.createElement("div"); o.className="advig rw"; let t=5;
   o.innerHTML=`<div class="advig-c"><span class="adl">${L("Publicidad","Ad")}</span><div class="adbox"><b>${L("Anuncio con recompensa","Rewarded ad")}</b><small>${L("Vista previa: así se verá el vídeo de 15–30 s","Preview: this is where the 15–30 s video goes")}</small></div><button type="button" class="btn" disabled>${t}</button></div>`;
   document.body.appendChild(o); const btn=o.querySelector("button");
   const iv=setInterval(()=>{ t--; if(t>0){ btn.textContent=t; return; } clearInterval(iv); btn.disabled=false; btn.textContent=L("Recoger 1 sobre","Collect 1 pack"); }, 1000);
-  btn.onclick=()=>{ o.remove(); const s2=albS(); s2.rw = (s2.rw&&s2.rw.d===albDay()) ? {d:s2.rw.d, n:s2.rw.n+1} : {d:albDay(), n:1}; albSave(s2); albGrant(1, L("Anuncio visto","Ad watched")); if(location.hash.slice(1)==="album") albumPage(); };
+  btn.onclick=()=>{ o.remove(); rwGive(); };
+}
+const rwGive = () => { const s=albS(); s.rw = (s.rw&&s.rw.d===albDay()) ? {d:s.rw.d, n:s.rw.n+1} : {d:albDay(), n:1}; albSave(s); albGrant(1, L("Anuncio visto","Ad watched")); stat("anuncio-sobre"); if(location.hash.slice(1)==="album") albumPage(); };
+/* anuncio de verdad (H5 Games Ads, adBreak de tipo reward): el sobre se da solo si se ve entero */
+let rwBusy=false;
+function rwReal(){
+  if(rwBusy) return; rwBusy=true; let seen=false, end=false, shown=false; const btn=document.getElementById("alrwbtn"); if(btn) btn.disabled=true;
+  const none=L("Ahora mismo no hay anuncios. Prueba más tarde.","No ads available right now. Try again later.");
+  const fin=msg=>{ if(end) return; end=true; rwBusy=false; clearTimeout(tm); const b=document.getElementById("alrwbtn"); if(b) b.disabled=rwLeft(albS())<=0; if(seen) rwGive(); else if(msg) onlToast(msg); };
+  const tm=setTimeout(()=>{ if(!shown) fin(none); }, 8000);
+  (window.adsbygoogle=window.adsbygoogle||[]).push({type:"reward", name:"sobre", beforeAd:()=>{}, afterAd:()=>{},
+    beforeReward:show=>{ if(end) return; shown=true; show(); },
+    adDismissed:()=>{}, adViewed:()=>{ seen=true; },
+    adBreakDone:i=>fin(i&&i.breakStatus==="dismissed" ? L("Para llevarte el sobre hay que ver el anuncio entero.","Watch the whole ad to get the pack.") : none)});
 }
 document.addEventListener("click", e=>{ if(e.target.closest&&e.target.closest("#alrwbtn")) albRewardPlay(); });
 function albTabPacks(s){
