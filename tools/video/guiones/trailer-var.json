@@ -1,0 +1,12 @@
+{"N":{"voz": "es-ES-AlvaroNeural", "rate": "+13%"},"R":{"voz": "es-MX-JorgeNeural", "rate": "+12%", "pitch": "+6Hz"},
+ "lineas":[
+ ["a1", "R", "¡Henry ganó el Balón de Oro!"],
+ ["a2", "N", "Uy. Esto hay que mirarlo."],
+ ["b1", "N", "¡Al VAR!"],
+ ["c1", "N", "Cinco de estos ganaron el Balón de Oro. ¿Quién no?"],
+ ["c2", "N", "Henry. Nunca lo ganó."],
+ ["d1", "R", "¡Pero si quedó segundo!"],
+ ["d2", "N", "Segundo no es primero, Rubén."],
+ ["e1", "N", "A la calle."],
+ ["f1", "N", "¿Tu amigo también se inventa cosas? Mándale el VAR."],
+ ["h1", "N", "Formidable fut. Gratis, y sin descargar nada."]]}

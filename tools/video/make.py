@@ -7,7 +7,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 W, H, FPS = 1080, 1920, 30
 VOCES = ["es-ES-AlvaroNeural", "es-ES-XimenaNeural", "es-MX-DaliaNeural", "en-US-BrianMultilingualNeural", "en-US-AvaMultilingualNeural"]  # rotan entre vídeos
 VOZ = os.environ.get("VOZ", "")
-URL = os.environ.get("WEB_URL", "formidablefut.com")  # en pantalla; en voz se dice «Formidable punto fut»
+URL = os.environ.get("WEB_URL", "formidablefut.com")  # en pantalla; en voz se dice «Formidable fut»
 def elegir_voz(fecha, k=0):
     global VOZ
     if not os.environ.get("VOZ"): VOZ = VOCES[(datetime.date.fromisoformat(fecha).toordinal() + k) % len(VOCES)]
@@ -89,7 +89,7 @@ PRON = {"Aston Villa": "Áston Vila", "Newcastle": "Niucásel", "Tottenham": "T�
         "Wolverhampton": "Gúlverjampton", "Fulham": "Fúlam", "Brighton": "Bráiton", "Leeds": "Lids", "Manchester": "Mánchester",
         "Paris Saint-Germain": "París Saint Yermán", "PSG": "Pe Ese Ge", "Bayern": "Báyern", "Bournemouth": "Bórnmuz", "Nottingham": "Nótingam",
         "Sheffield": "Shéfild", "Middlesbrough": "Mídelsbro", "Blackburn": "Blákburn", "Sunderland": "Sánderland", "Watford": "Guátford",
-        "Norwich": "Nórich", "Burnley": "Búrnli", "Ipswich": "Ípsuich", "Formidable.fut": "Formidable punto fut"}
+        "Norwich": "Nórich", "Burnley": "Búrnli", "Ipswich": "Ípsuich", "Formidable.fut": "Formidable fut"}
 def pron(t):
     for a, b in PRON.items():
         if VOZ.startswith("es-") or a == "Formidable.fut": t = t.replace(a, b)

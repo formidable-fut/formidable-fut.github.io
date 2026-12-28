@@ -1,0 +1,17 @@
+{"N":{"voz": "es-ES-AlvaroNeural", "rate": "+13%"},"R":{"voz": "es-MX-JorgeNeural", "rate": "+12%", "pitch": "+6Hz"},"G":{"voz": "es-ES-ElviraNeural", "rate": "-4%", "pitch": "-14Hz"},
+ "lineas":[
+ ["a1", "N", "Rubén contra mi abuela. A tres rondas."],
+ ["a2", "R", "¡Esto está chupado!"],
+ ["b1", "N", "Primera. ¿De quién es esta carrera?"],
+ ["b2", "R", "¡Cristiano!"],
+ ["b3", "G", "Béckam. Qué guapo era."],
+ ["c1", "N", "Segunda. Esta es tuya."],
+ ["c2", "R", "¡Cristiano!"],
+ ["c3", "G", "Iniesta, alma de cántaro."],
+ ["d1", "N", "La última la sabe todo el mundo."],
+ ["d2", "R", "No, no. Esta es trampa. ¡Messi!"],
+ ["d3", "G", "Cristiano, hijo. Cristiano."],
+ ["e1", "N", "Tres a cero."],
+ ["e2", "G", "¿Te hago un bocadillo?"],
+ ["f1", "N", "¿Y tú? ¿Le ganarías a mi abuela?"],
+ ["h1", "N", "Formidable fut. Gratis, y sin descargar nada."]]}
