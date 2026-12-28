@@ -33,7 +33,7 @@ def musica(dur, cortes, fuerte):
     for a, z in cortes: i, j = int(a * SR), int(z * SR); g[i:j] = 0; g[max(0, i-f):i] *= np.linspace(1, 0, i - max(0, i-f))
     return y * g
 
-def monta(guion, voces):
+def monta_paco(guion, voces):
     G = json.load(open(guion, encoding="utf8")); T = json.load(open(f"{voces}/tiempos.json")); V, M = {}, {}
     for k, _, _ in G["lineas"]: V[k], M[k] = A.limpia(A.carga(f"{voces}/{k}.mp3"), .2)
     D = {k: len(v) / SR for k, v in V.items()}; voz, son, txt, tag, E = [], [], [], [], {}
@@ -65,7 +65,85 @@ def monta(guion, voces):
     b = np.concatenate([musica(dur, [(E["h1"], E["b1"] + .32), (E["pp"], E["mb"]), (E["g2"] - .05, E["h1x"])], 0), np.zeros(SR)])
     k = SR // 5; ea = np.convolve(np.abs(v), np.ones(k) / k, "same"); b *= 1 - .62 * np.clip(ea / .04, 0, 1)
     y = np.tanh((v * 1.55 + e * .75 + b * .42)[:n] * 1.05)
-    return dict(dur=dur, ev=E, hits=hits, txt=txt, tag=tag), y
+    return dict(g='paco', ui=['home','diario','con0','pele_a','pele_b','mba_a','mba_b','online'], shake=[E['b1'] + .32], dur=dur, ev=E, hits=hits, txt=txt, tag=tag), y
+
+class Pista:
+    """Lo común de un episodio: voz, sonidos y textos que salen palabra a palabra."""
+    def __init__(s, guion, voces):
+        G = json.load(open(guion, encoding="utf8")); s.T = json.load(open(f"{voces}/tiempos.json")); s.V, s.M, s.voz, s.son, s.txt = {}, {}, [], [], []
+        for k, _, _ in G["lineas"]: s.V[k], s.M[k] = A.limpia(A.carga(f"{voces}/{k}.mp3"), .2)
+        s.D = {k: len(v) / SR for k, v in s.V.items()}
+    def di(s, k, t): s.voz.append((t, k)); return t + s.D[k]
+    def f(s, t, *q): [s.son.append((max(0, t), x)) for x in q]
+    def w(s, k, i, t): return t + s.M[k](s.T[k][i][1] + .11)
+    def cap(s, k, t, fin, texto, desde=0, n=None, **o):
+        """texto con | para saltar de línea, *dorado* y _ para unir palabras; cada trozo se ata a una palabra de la voz, en orden"""
+        i, L = desde, []
+        for l in texto.split("|"):
+            F = []
+            for x in l.split():
+                j = min(i, len(s.T[k]) - 1); F.append((x.replace("*", "").replace("_", " "), s.w(k, j, t) - .04, int("*" in x))); i += 1 + x.count("_")
+            L.append(F)
+        s.txt.append(dict(t=(t if desde == 0 else s.w(k, desde, t)) - .03, fin=fin, l=L, **o))
+    def mezcla(s, dur, cortes):
+        n = int(dur * SR); v = np.zeros(n + 2 * SR); e = np.zeros(n + 2 * SR)
+        for t0, k in s.voz: i = int(t0 * SR); v[i:i+len(s.V[k])] += s.V[k]
+        for t0, q in s.son: x = SON[q](); i = int(t0 * SR); x = x[:len(e) - i]; e[i:i+len(x)] += x
+        b = np.concatenate([musica(dur, cortes, 0), np.zeros(2 * SR)]); k = SR // 5; ea = np.convolve(np.abs(v), np.ones(k) / k, "same"); m = min(len(b), len(v)); b = b[:m] * (1 - .62 * np.clip(ea[:m] / .04, 0, 1))
+        return np.tanh((v[:m] * 1.55 + e[:m] * .75 + b * .42)[:n] * 1.05)
+    def cierre(s, t, E):
+        E["h1x"] = t; s.f(t, "caida", "gana"); r = t + .16; E["gra"] = s.w("h1", 2, r); return s.di("h1", r) + .75
+
+SON["silbato"] = lambda: (lambda n: .16 * np.sin(2 * np.pi * (2350 * np.arange(n) / SR) + 5 * np.sin(2 * np.pi * 32 * np.arange(n) / SR)) * np.minimum(np.arange(n) / (SR * .01), 1) * np.minimum((n - np.arange(n)) / (SR * .04), 1))(int(SR * .42))
+for i in range(6): SON[f"tic{i}"] = (lambda i: lambda: tono(700 + 90 * i, 700 + 90 * i, .07, 42, .16))(i)
+SON["patada"] = lambda: suma((0, tono(140, 60, .16, 18, .6, .3)), (0, ruido(.05, 50, .2)))
+SON["uuh"] = lambda: (lambda x: x * np.sin(np.linspace(0, np.pi, len(x))))(ruido(.9, .5, .05, False) + tono(260, 170, .9, .6, .05, .5))
+SON["lejos"] = lambda: tono(1300, 260, .95, 1.6, .10, .2)
+SON["brilla"] = lambda: suma((0, tono(2100, 2100, .35, 9, .10)), (.07, tono(2800, 2800, .4, 8, .09)))
+
+def monta_abuela(guion, voces):
+    p = Pista(guion, voces); E, hits, sh, cor = {}, [], [], []; t = .1
+    p.cap("a1", t, t + p.w("a1", 4, 0), "Paco contra|*mi* *abuela*"); p.txt[0]["t"] = 0; p.txt[0]["l"][0] = [(x, -1, g) for x, _, g in p.txt[0]["l"][0]]
+    p.cap("a1", t, t + p.D["a1"] + .12, "A tres|*rondas*", 4); t = p.di("a1", t) + .16; E["a2"] = t; p.cap("a2", t, t + p.D["a2"] + .1, "¡Esto está|*chupado!*"); t = p.di("a2", t) + .2; E["b1"] = t
+    E["R"] = []; E["dur_g"] = []; T_ = [("b1", "b2", "b3", "Primera|¿De_quién_es?", .75), ("c1", "c2", "c3", "Segunda|*¿Quién_es?*", 1.35), ("d1", "d2", "d3", "La última|*todos_la_saben*", .95)]
+    for i, (a, b, c, x, piensa) in enumerate(T_):
+        e = {"q0": t}; p.f(t, "sale"); f = p.di(a, t + .08); ti = f + piensa
+        if i == 0: p.cap(a, t + .08, ti, "Primera", 0, up=1); p.txt[-1]["fin"] = p.w(a, 1, t + .08) - .03; p.cap(a, t + .08, ti, "¿De quién es|*esta* *carrera?*", 1, up=1)
+        if i == 1: p.cap(a, t + .08, p.w(a, 1, t + .08) - .03, "Segunda", 0, up=1); p.cap(a, t + .08, ti, "Esta|es *tuya*", 1, up=1)
+        if i == 2: p.cap(a, t + .08, ti, "La última la sabe|*todo_el_mundo*", 0, up=1, sm=1)
+        n = int(piensa / .4); [p.f(ti - .4 * (j + 1), "tecla") for j in range(n)]
+        t = ti; e["p0"] = t; p.f(t, "pop"); f = p.di(b, t + .06); e["duda"] = t
+        if i < 2: p.cap(b, t + .06, f + .25, "*¡Cristiano!*", 0, low=1, big2=1)
+        else: m = p.w(b, 5, t + .06); e["duda"] = m; p.cap(b, t + .06, m, "No, no|esta es *trampa*", 0, low=1); p.cap(b, t + .06, f + .25, "*¡Messi!*", 5, low=1, big=1); p.f(m, "pop")
+        t = f + .22; e["x0"] = t; p.f(t, "mal"); t += .72; e["g0"] = t; f = p.di(c, t + .06); E["dur_g"].append(f - t + .75)
+        cap = [("*Beckham*", "Qué guapo|*era*", 1), ("*Iniesta*", "Alma de|*cántaro*", 1), ("*Cristiano*|hijo", "*Cristiano*", 2)][i]
+        p.cap(c, t + .06, p.w(c, cap[2], t + .06) - .03, cap[0], 0); p.cap(c, t + .06, f + .1, cap[1], cap[2]); p.f(f + .13, "gana"); t = f + .75
+        e["k0"] = t; p.f(t + .42, "patada"); p.f(t + .66, "publico", *(["pam"] if i else [])); p.f(t + .62, "bien2") if 0 else None
+        if i: hits.append(t + .66); p.f(t + 1.1, "mareo")
+        else: sh.append(t + .66)
+        t += [1.3, 1.35, 1.6][i]; e["fin"] = t; E["R"].append(e)
+    E["e1"] = t; p.f(t, "publico"); p.cap("e1", t + .08, t + 1.6, "*Tres* a *cero*", 0, up=1); t = p.di("e1", t + .08) + .55
+    E["e2"] = t; cor.append((t, t + p.D["e2"] + .3)); p.cap("e2", t + .1, t + p.D["e2"] + .35, "¿Te hago un|*bocadillo?*"); t = p.di("e2", t + .1) + .4; p.f(t - .32, "risa")
+    E["f1"] = t; m = p.w("f1", 2, t + .05); p.cap("f1", t + .05, m - .03, "¿Y *tú?*"); p.cap("f1", t + .05, t + p.D["f1"] + .3, "¿Le ganarías|a *mi* *abuela?*", 2); t = p.di("f1", t + .05) + .32
+    hits.append(t); dur = round(p.cierre(t, E) * FPS) / FPS
+    ui = [f"ab_{i}{k}" for i in range(3) for k in ("q", "r_b", "g_b")] + ["ab_fin"]
+    return dict(g="abuela", ui=ui, shake=sh, dur=dur, ev=E, hits=hits, txt=p.txt, tag=[]), p.mezcla(dur, cor)
+
+def monta_var(guion, voces):
+    p = Pista(guion, voces); E = {}; t = .06
+    p.cap("a1", t, t + p.D["a1"] + .15, "¡Henry ganó|el *Balón*|*de* *Oro!*"); p.txt[0]["t"] = 0; p.txt[0]["l"][0] = [(x, -1, g) for x, _, g in p.txt[0]["l"][0]]; t = p.di("a1", t) + .2
+    E["a2"] = t; p.f(t, "uuh"); p.cap("a2", t + .12, t + p.D["a2"] + .25, "Uy|Esto hay que|*mirarlo*"); t = p.di("a2", t + .12) + .18
+    E["b1"] = t; p.f(t, "silbato"); p.cap("b1", t + .3, t + p.D["b1"] + .62, "*¡Al* *VAR!*", 0, big=1); t = p.di("b1", t + .3) + .32
+    E["c1"] = t; p.f(t, "sale"); f = p.di("c1", t + .1); r = f + 2.1; [p.f(r - .5 * (j + 1), f"tic{4 - j}") for j in range(4)]
+    E["r"] = r; p.f(r, "gana", "publico"); t = p.di("c2", r + .08) + .4
+    E["d1"] = t; p.cap("d1", t + .04, t + p.D["d1"] + .18, "¡Pero si quedó|*segundo!*"); t = p.di("d1", t + .04) + .2
+    E["d2"] = t; p.cap("d2", t + .05, t + p.D["d2"] + .2, "Segundo|no es *primero*|Paco"); t = p.di("d2", t + .05) + .24
+    E["e1"] = t; p.f(t, "silbato"); p.cap("e1", t + .4, t + p.D["e1"] + .6, "A la *calle*"); t = p.di("e1", t + .4) + .2; E["pat"] = t; p.f(t, "pam", "lejos", "publico"); p.f(t + 1.0, "brilla"); t += 1.32
+    E["f1"] = t; m = p.w("f1", 6, t + .05); E["pa"] = m; p.cap("f1", t + .05, m - .03, "¿Tu amigo|también se|*inventa* *cosas?*"); p.cap("f1", t + .05, t + p.D["f1"] + .3, "Mándale|*el* *VAR*", 6); p.f(m, "pop"); t = p.di("f1", t + .05) + .32
+    dur = round(p.cierre(t, E) * FPS) / FPS
+    return dict(g="var", ui=["ab_v0", "ab_v1"], shake=[E["b1"]], dur=dur, ev=E, hits=[E["pat"], E["h1x"]], txt=p.txt, tag=[]), p.mezcla(dur, [(E["b1"], E["c1"]), (E["r"] - .1, E["r"]), (E["pat"], E["f1"])])
+
+def monta(guion, voces): return (monta_abuela if "abuela" in guion else monta_var if "var" in guion else monta_paco)(guion, voces)
 
 def graba(a):
     d, i0, i1, out, fotos, puerto = a
@@ -85,7 +163,7 @@ def graba(a):
     return out
 
 if __name__ == "__main__":
-    guion, voces, sal = sys.argv[1:4]; d, y = monta(guion, voces); base = sal[:-4]; print("duración", d["dur"], {k: round(float(v), 2) for k, v in d["ev"].items()})
+    guion, voces, sal = sys.argv[1:4]; d, y = monta(guion, voces); base = sal[:-4]; print("duración", d["dur"], json.dumps(d["ev"], default=lambda v: round(float(v), 2)) if 0 else {k: (round(float(v), 2) if not isinstance(v, list) else [{a: round(float(b), 1) for a, b in x.items()} if isinstance(x, dict) else round(float(x), 2) for x in v]) for k, v in d["ev"].items()})
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-af", "loudnorm=I=-14.5:TP=-1.5:LRA=9", "-ar", "48000", base + ".wav"], input=y.astype(np.float32).tobytes(), check=True)
     web = "/tmp/trailer_web"; subprocess.run(f"rm -rf {web}; cp -r {AQUI}/trailer {web}; cp -r {RAIZ}/fonts {web}/fonts; cp {THREE} {web}/", shell=True, check=True)
     srv = subprocess.Popen([sys.executable, "-m", "http.server", "8131"], cwd=web, stdout=-3, stderr=-3); time.sleep(1)
