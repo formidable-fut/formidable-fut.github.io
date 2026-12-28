@@ -25,6 +25,12 @@ G={
 }
 # Páginas que no son un minijuego: (archivo, enlace, botón, título, entrada, [(apartado, texto)…])
 X=[
+("quiz-de-futbol","#diario","Jugar el quiz de hoy","Quiz de fútbol: preguntas y trivial gratis online","Un quiz de fútbol distinto cada día, y más de veinte formas de poner a prueba lo que sabes.",[
+ ("Un trivial de fútbol sin preguntas de siempre","Aquí no eliges entre A, B, C y D. Adivinas a un jugador por los clubes de su carrera, buscas al que se ha colado en una lista o dices quién jugó en dos equipos. Hay preguntas fáciles y otras para sudar."),
+ ("Prueba con esta","¿Quién ha ganado más Champions, Messi o Benzema? Benzema: cinco, por cuatro de Messi."),
+ ("Y con esta otra","Kaká, Owen, Modrić, Nedvěd, Cannavaro y Henry. ¿Cuál de los seis no ganó el Balón de Oro? Henry."),
+ ("Una más difícil","¿Qué futbolista pasó por el Sporting de Portugal, el Barcelona, el Real Madrid y el Inter? Luís Figo."),
+ ("Solo o con amigos","Puedes jugar por tu cuenta, crear una sala online para que cada uno juegue desde su móvil o pasaros un solo teléfono. No hay que registrarse.")]),
 ("reto-diario-de-futbol","#diario","Jugar el reto de hoy","Reto diario de fútbol: cinco minijuegos nuevos cada día","Cinco preguntas de fútbol distintas cada día, las mismas para todo el mundo y con un solo intento.",[
  ("Cómo funciona","A medianoche, hora de Madrid, cambia el reto. Son cinco minijuegos elegidos entre los de la web: un día te toca adivinar a un jugador por su carrera y al siguiente completar un Top 5 o encontrar al impostor."),
  ("La racha","Con tres aciertos o más, tu racha sube un día. Si aciertas los cinco has hecho un Formidable. Al terminar puedes compartir el resultado con tus amigos sin destripar las respuestas."),
