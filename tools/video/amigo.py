@@ -82,12 +82,12 @@ def monta(guion, voces):
     def pal(k, n=None): return [M[k](a + .11) for _, a, _ in T[k]]
     def s(t, q): son.append((max(0, t), q))
     def msg(t, de, x, **o): chat.append(dict(t=t, de=de, x=x, **o)); s(t, "sale" if de == "yo" else "entra") if de != "sis" else None
-    def escribe(a, b, quien="Rubén"):
+    def escribe(a, b, quien="Paco"):
         chat.append(dict(t=a, fin=b, de=quien, x="", dots=1)); q = a + .08
         while q < b - .05: s(q, "tecla"); q += .085 + .075 * RNG.random()
     J = G.get("juego", {}); t = .05
-    chat.append(dict(t=-1, de="Marta", x="¿Quién se viene a ver la final?")); chat.append(dict(t=-1, de="Rubén", x="Yo. Y os la explico 😎"))
-    msg(.30, "Rubén", "De fútbol no me gana nadie", clave=1)
+    chat.append(dict(t=-1, de="Marta", x="¿Quién se viene a ver la final?")); chat.append(dict(t=-1, de="Paco", x="Yo. Y os la explico 😎"))
+    msg(.30, "Paco", "De fútbol no me gana nadie", clave=1)
     # gancho
     tit.append(dict(t=0, id="gancho", w=[t + q for q in pal("n1")])); t = di("n1", t) + .28
     a = t; tablero = t + .12; t = di("n2", t); tit.append(dict(t=tablero, id="preg")); s(a, "sale")
@@ -97,31 +97,31 @@ def monta(guion, voces):
     tit.append(dict(t=n4, id="tu")); escribe(n4 + 1.0, t + .30)
     crono = [n4 + .9, t + .3]
     # fallo 1
-    t += .34; msg(t, "Rubén", "¡Buah, facilísimo! <b>Ronaldo</b> 😂"); r = t + .10; p = M["r1"](T["r1"][2][1] + .11)
+    t += .34; msg(t, "Paco", "¡Buah, facilísimo! <b>Ronaldo</b> 😂"); r = t + .10; p = M["r1"](T["r1"][2][1] + .11)
     tab.append(dict(t=r + p, i=0, q="elige")); s(r + p, "elige"); tit.append(dict(t=t, id="preg2"))
-    q = r + M["r1"](T["r1"][3][1] + .11); msg(q - .05, "Rubén", "¡Si jugó en el Madrid!"); t = di("r1", r) + .28
+    q = r + M["r1"](T["r1"][3][1] + .11); msg(q - .05, "Paco", "¡Si jugó en el Madrid!"); t = di("r1", r) + .28
     msg(t, "yo", "Llegó <b>justo después</b><br>de que la ganaran"); r = t + .06; f = di("n5", r)
     tab.append(dict(t=f - .10, i=0, q="fuera")); s(f - .10, "fuera"); t = f + .32
     # fallo 2
-    escribe(t - .15, t + .42); t += .45; msg(t, "Rubén", "Vale, vale. Pues <b>Buffon</b>"); r = t + .08; p = M["r2"](T["r2"][3][1] + .11)
+    escribe(t - .15, t + .42); t += .45; msg(t, "Paco", "Vale, vale. Pues <b>Buffon</b>"); r = t + .08; p = M["r2"](T["r2"][3][1] + .11)
     tab.append(dict(t=r + p, i=1, q="elige")); s(r + p, "elige"); t = di("r2", r) + .28
     msg(t, "yo", "Buffon jugó <b>3 finales</b>"); r = t + .06; q = r + M["n6"](T["n6"][4][1] + .11); msg(q - .04, "yo", "Y perdió las tres 💀"); f = di("n6", r)
     tab.append(dict(t=f - .12, i=1, q="fuera")); s(f - .12, "fuera"); msg(f + .30, "Marta", "😂😂😂"); t = f + .62
     # fallo 3
-    escribe(t - .1, t + .4); t += .43; msg(t, "Rubén", "¡Venga ya! Pues <b>Ibra</b>. Fijo"); r = t + .08; p = M["r3"](T["r3"][3][1] + .11)
+    escribe(t - .1, t + .4); t += .43; msg(t, "Paco", "¡Venga ya! Pues <b>Ibra</b>. Fijo"); r = t + .08; p = M["r3"](T["r3"][3][1] + .11)
     tab.append(dict(t=r + p, i=2, q="elige")); s(r + p, "elige"); t = di("r3", r) + .3
     r = t; tit.append(dict(t=r, id="mejor")); q = r + M["n7a"](T["n7a"][2][1] + .11); msg(q - .04, "yo", "Se fue del Inter…<br>y <b>la ganó el Inter</b>"); f = di("n7a", r) + .2
     msg(f - .04, "yo", "Se fue del Barça…<br>y <b>la ganó el Barça</b>"); f = di("n7b", f)
     tab.append(dict(t=f - .10, i=2, q="fuera")); s(f - .10, "fuera"); msg(f + .35, "Marta", "NOOO 😭😂"); t = f + .8
     # desenlace
     calla = t - .1; tit.append(dict(t=t, id="uno")); tab.append(dict(t=t, i=3, q="foco")); t = di("n8", t) + .25
-    escribe(t, t + .6); escribe(t + .95, t + 1.45); t += 1.48; msg(t, "Rubén", "¿Anelka?"); t = di("r4", t + .08) + .42
+    escribe(t, t + .6); escribe(t + .95, t + 1.45); t += 1.48; msg(t, "Paco", "¿Anelka?"); t = di("r4", t + .08) + .42
     tit.append(dict(t=t, id="sol")); tab.append(dict(t=t + .02, i=3, q="gana")); s(t, "gana"); r = t + .08; vuelve = t
     q = r + M["n9"](T["n9"][1][1] + .11); msg(q, "yo", "Con el Madrid, en el <b>2000</b>"); t = di("n9", r) + .55
-    msg(t, "sis", "Rubén ha salido del grupo"); s(t, "fin"); c2 = (t - .15, t + 1.25); msg(t + .80, "Marta", "💀💀💀"); t += 1.2
+    msg(t, "sis", "Paco ha salido del grupo"); s(t, "fin"); c2 = (t - .15, t + 1.25); msg(t + .80, "Marta", "💀💀💀"); t += 1.2
     tit.append(dict(t=t, id="manda", w=[t + q for q in pal("n11")])); t = di("n11", t) + .30
     msg(t, "yo", "", web=1); t = di("n12", t + .05) + .28
-    msg(t, "sis", "Rubén ha vuelto a entrar"); s(t, "entra"); t += .55; msg(t, "Rubén", "Venga, otra 🙄"); r = t + .06
+    msg(t, "sis", "Paco ha vuelto a entrar"); s(t, "entra"); t += .55; msg(t, "Paco", "Venga, otra 🙄"); r = t + .06
     t = di("r5", r) + .75
     dur = round(t * FPS) / FPS
     datos = dict(dur=dur, chat=chat, tit=tit, tab=tab, tablero=tablero, crono=crono, vuelve=vuelve, **J)

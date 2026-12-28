@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tráiler en 3D «Este es Rubén». Uso: python3 trailer.py guion.json voces salida.mp4 [--fotos 0,1,2]   (necesita three.module.min.js: npm i three)"""
+"""Tráiler en 3D «Este es Paco». Uso: python3 trailer.py guion.json voces salida.mp4 [--fotos 0,1,2]   (necesita three.module.min.js: npm i three)"""
 import json, os, sys, subprocess, time, numpy as np, amigo as A
 from amigo import SR, FPS, SON, tono, ruido, suma
 from concurrent.futures import ProcessPoolExecutor
@@ -43,7 +43,7 @@ def monta(guion, voces):
     def rot(k, t, fin, lineas, **o):
         """lineas: listas de (texto, índice de palabra en la voz, dorado)"""
         txt.append(dict(t=t - .02, fin=fin, l=[[(x, w(k, i, t) - .04, g) for x, i, g in l] for l in lineas], **o))
-    t = .12; h = t + D["a1"] + .22; rot("a1", t, w("a1", 3, t) - .03, [[("Este", 0, 0), ("es", 1, 0)], [("Rubén", 2, 1)]]); rot("a1", t, h, [[("Dice", 3, 0), ("que", 4, 0), ("lo sabe", 5, 0)], [("todo", 7, 1), ("de", 8, 1), ("fútbol", 9, 1)]]); txt[-1]["t"] = w("a1", 3, t) - .03
+    t = .12; h = t + D["a1"] + .22; rot("a1", t, w("a1", 3, t) - .03, [[("Este", 0, 0), ("es", 1, 0)], [("Paco", 2, 1)]]); rot("a1", t, h, [[("Dice", 3, 0), ("que", 4, 0), ("lo sabe", 5, 0)], [("todo", 7, 1), ("de", 8, 1), ("fútbol", 9, 1)]]); txt[-1]["t"] = w("a1", 3, t) - .03
     txt[0]["t"] = 0; txt[0]["l"][0] = [(x, -1, g) for x, _, g in txt[0]["l"][0]]
     di("a1", t); E["h1"] = h; s(h - .36, "vuela"); s(h, "pam"); s(h + .55, "mareo"); t = h + .42; rot("a2", t, t + D["a2"] + .2, [[("No", 0, 0), ("sabe", 1, 0)], [("nada", 2, 1)]]); t = di("a2", t) + .20
     E["b1"] = t; s(t, "vuela"); s(t + .32, "caida"); t += .16; rot("b1", t, t + D["b1"] + .06, [[("Con", 1, 0), ("esto", 2, 1)], [("lo vas a", 3, 0), ("demostrar", 6, 0)]], up=1, sm=1); t = di("b1", t) + .14
@@ -56,7 +56,7 @@ def monta(guion, voces):
     E["e1"] = t; s(t, "sale"); m = w("e1", 2, t); E["gr"] = w("e1", 11, t); rot("e1", t, m, [[("¿Con", 0, 0), ("amigos?", 1, 1)]], up=1); rot("e1", t, t + D["e1"] + .1, [[("Creas", 2, 0), ("una", 3, 0), ("sala", 4, 1)], [("y pasas", 6, 0), ("el", 7, 0), ("enlace", 8, 1)]], up=1); txt[-1]["t"] = m; s(E["gr"] - .75, "entra"); t = di("e1", t) + .14
     E["e2"] = t; [s(t + i * .09, "pop") for i in range(5)]; rot("e2", t, t + D["e2"] + .14, [[("Cada uno", 1, 0)], [("desde", 3, 0), ("su", 4, 0), ("móvil", 5, 1)]]); t = di("e2", t) + .16
     E["f1"] = t; s(t + .5, "elige"); s(t + .66, "elige"); s(t + .82, "elige"); s(t + .98, "elige"); s(t + 1.6, "mal"); s(t + .9, "publico"); s(t + 2.1, "risa"); rot("f1", t, w("f1", 5, t), [[("Y al final", 0, 0)], [("clasificación", 4, 1)]], low=1); rot("f1", t, t + D["f1"] + .2, [[("Para que", 5, 0), ("la vea", 7, 0)], [("todo", 9, 1), ("el mundo", 10, 1)]], low=1); txt[-1]["t"] = w("f1", 5, t); t = di("f1", t) + .24
-    E["g1"] = t; E["pa"] = w("g1", 4, t); s(E["pa"], "pop"); rot("g1", t, t + D["g1"] + .22, [[("Todos tenemos", 0, 0)], [("un", 2, 0), ("Rubén", 3, 1)], [("Pásaselo", 4, 1)]]); t = di("g1", t) + .24
+    E["g1"] = t; E["pa"] = w("g1", 4, t); s(E["pa"], "pop"); rot("g1", t, t + D["g1"] + .22, [[("Todos tenemos", 0, 0)], [("un", 2, 0), ("Paco", 3, 1)], [("Pásaselo", 4, 1)]]); t = di("g1", t) + .24
     E["g2"] = t; rot("g2", t, t + D["g2"] + .1, [[("¡Que yo", 1, 0)], [("sí que sé!", 3, 1)]]); t = di("g2", t); E["hit3"] = t + .06; s(t - .3, "vuela"); s(t + .06, "pam"); s(t + .12, "pam"); s(t + .2, "pam"); s(t + .25, "publico"); t += .72
     E["h1x"] = t; s(t, "caida", "gana"); r = t + .16; E["gra"] = w("h1", 3, r); t = di("h1", r) + .75; dur = round(t * FPS) / FPS
     hits = [E["h1"], E["hit2"], E["hr"], E["hit3"], E["h1x"]]; n = int(dur * SR); v = np.zeros(n + SR); e = np.zeros(n + SR)

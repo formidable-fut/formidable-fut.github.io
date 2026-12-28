@@ -1,6 +1,6 @@
 {"N":{"voz":"es-ES-AlvaroNeural","rate":"+13%"},"R":{"voz":"es-MX-JorgeNeural","rate":"+12%","pitch":"+6Hz"},
  "lineas":[
- ["a1","N","Este es Rubén. Dice que lo sabe todo de fútbol."],
+ ["a1","N","Este es Paco. Dice que lo sabe todo de fútbol."],
  ["a2","N","No sabe nada."],
  ["b1","N","Y con esto lo vas a demostrar."],
  ["b2","N","Cinco retos de fútbol al día. Los mismos para todos."],
@@ -11,6 +11,6 @@
  ["e1","N","¿Con amigos? Creas una sala y pasas el enlace por el grupo."],
  ["e2","N","Juega cada uno desde su móvil."],
  ["f1","N","Y al final, la clasificación. Para que la vea todo el mundo."],
- ["g1","N","Todos tenemos un Rubén. Pásaselo."],
+ ["g1","N","Todos tenemos un Paco. Pásaselo."],
  ["g2","R","¡Oye, que yo sí que sé!"],
  ["h1","N","Formidable fut. Gratis, y sin descargar nada."]]}

@@ -1,6 +1,6 @@
 {"N":{"voz": "es-ES-AlvaroNeural", "rate": "+13%"},"R":{"voz": "es-MX-JorgeNeural", "rate": "+12%", "pitch": "+6Hz"},"G":{"voz": "es-ES-ElviraNeural", "rate": "-4%", "pitch": "-14Hz"},
  "lineas":[
- ["a1", "N", "Rubén contra mi abuela. A tres rondas."],
+ ["a1", "N", "Paco contra mi abuela. A tres rondas."],
  ["a2", "R", "¡Esto está chupado!"],
  ["b1", "N", "Primera. ¿De quién es esta carrera?"],
  ["b2", "R", "¡Cristiano!"],

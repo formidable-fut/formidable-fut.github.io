@@ -38,11 +38,11 @@
 <script>
 const $=q=>document.querySelector(q),cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),out=x=>1-Math.pow(1-cl(x),3),back=x=>{x=cl(x);const c=1.55;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)},io=x=>{x=cl(x);return x*x*(3-2*x)};
 const BAL='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#e2a704"/><path d="M12 7l4.6 3.4-1.8 5.4H9.2L7.4 10.4zM12 7V1.5M16.6 10.4l5.4-1.6M14.8 15.8l3.3 4.6M9.2 15.8l-3.3 4.6M7.4 10.4L2 8.8" fill="#111214" stroke="#111214" stroke-width="1.5"/></svg>';
-const TIT={gancho:['g gg','Todos tenemos <br> un amigo que dice que <br> <em>de fútbol <br> no le gana nadie</em>'],preg:['','¿Quién ha ganado <em class="n">la Champions?</em><small>Solo uno de estos cuatro</small>'],tu:['','<em>Elige tú también</em><small>Antes de que conteste Rubén</small>'],preg2:['','¿Quién ha ganado <em class="n">la Champions?</em><small>Solo uno de estos cuatro</small>'],
+const TIT={gancho:['g gg','Todos tenemos <br> un amigo que dice que <br> <em>de fútbol <br> no le gana nadie</em>'],preg:['','¿Quién ha ganado <em class="n">la Champions?</em><small>Solo uno de estos cuatro</small>'],tu:['','<em>Elige tú también</em><small>Antes de que conteste Paco</small>'],preg2:['','¿Quién ha ganado <em class="n">la Champions?</em><small>Solo uno de estos cuatro</small>'],
 mejor:['','Peor <em>aún</em>'],uno:['g','Solo queda <em>uno</em>'],sol:['g','<em>¡Anelka!</em>'],manda:['g','Mándaselo al tuyo, <br> <em>a ver en cuál cae</em><small>¿Y tú, en cuál caíste?</small>']};
 const J=[['Ronaldo','Nazário','#ffd51f','#138a48',9,'Llegó tarde'],['Buffon','','#2f7fd0','#fff',1,'3 finales perdidas'],['Ibrahimović','','#ffd51f','#1e58a8',10,'La ganaron sin él'],['Anelka','','#2b4fb0','#fff',39,'Real Madrid, 2000']];
 const cam=(a,b,n)=>`<svg viewBox="0 0 100 100"><path d="M34 10L8 24l8 24 12-5v47h44V43l12 5 8-24-26-14c-3 8-29 8-32 0z" fill="${a}"/><path d="M34 10c3 8 29 8 32 0l5 3c-5 13-37 13-42 0z" fill="${b}"/><text x="50" y="70" text-anchor="middle" font-family="A" font-size="34" fill="${b}">${n}</text></svg>`;
-let D,M=[];const COL={'Rubén':'#6fc3ff','Marta':'#ff9d7a'};
+let D,M=[];const COL={'Paco':'#6fc3ff','Marta':'#ff9d7a'};
 function inicia(d){D=d;
  D.tit.forEach(x=>{const [c,h]=TIT[x.id],e=document.createElement('div');e.className='h '+c;e.innerHTML=x.w?'<div>'+h.replace(/<small.*/,'').replace(/(<\/?em[^>]*>|<br>)/g,'|$1|').split('|').map(s=>s[0]=='<'?s:s.split(' ').filter(Boolean).map(w=>`<span>${w}</span>`).join(' ')).join(' ')+'</div>'+(h.match(/<small.*/)||[''])[0]:'<div>'+h.replace('<small','</div><small');$('#tit').append(e);x.e=e;x.s=[...e.querySelectorAll('span')]});
  J.forEach(([n,s,a,b,k,f])=>{$('#tab').insertAdjacentHTML('beforeend',`<div class="c"><span class="o"></span>${cam(a,b,'')}<div><b${n.length>9?' style="font-size:41px"':''}>${n}</b><i data-a="${s}" data-f="${f}">${s}</i></div><span class="x"><svg viewBox="0 0 24 24" stroke="#fff" stroke-width="4" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></span><span class="r"></span></div>`)});
@@ -67,6 +67,6 @@ function pon(t){
  // mensajes: el último siempre abajo, los demás suben
  const alto=$('#ms').clientHeight-22;let y=0,es=0;M.forEach(m=>{const u=t-m.t;let g=m.t<0?1:out(u/.2);if(m.fin!=null){g=t<m.t?0:t<m.fin?g:0;if(t>=m.t&&t<m.fin)es=1}m.g=g;m.y=y;y+=m.h*g});
  const off=Math.max(0,y-alto);M.forEach(m=>{const u=t-m.t,e=m.e.style;e.display=m.g>0&&m.y-off>-m.h?'':'none';e.top=(m.y-off+14+(1-m.g)*30)+'px';e.opacity=cl(m.g*1.6);e.transform=`scale(${m.t<0?1:.75+.25*back(u/.26)})`;if(m.dots)m.e.querySelectorAll('.d i').forEach((q,i)=>{const s=Math.sin(t*9-i*.9);q.style.transform=`translateY(${-7*Math.max(0,s)}px)`;q.style.opacity=.5+.5*Math.max(0,s)});if(m.clave)m.e.querySelector('.t').style.boxShadow=`0 0 0 ${5*(1-cl((t-D.tablero)/.3))}px #e2a704`});
- const st=$('#st');st.className=es?'on':'';st.textContent=es?'Rubén está escribiendo…':'Rubén, Marta y tú';
+ const st=$('#st');st.className=es?'on':'';st.textContent=es?'Paco está escribiendo…':'Paco, Marta y tú';
 }
 </script>
