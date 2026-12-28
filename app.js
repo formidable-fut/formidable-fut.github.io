@@ -2388,6 +2388,12 @@ function bkBind(){
       try{ for(const k in r) localStorage.setItem("ffut:"+k, r[k]); }catch(e){}
       location.reload(); }, "liar"); },true);
 }
+/* copia foto + texto. Safari exige llamar a write() dentro del toque, con la foto como promesa. Devuelve "img", "txt" o "" */
+async function copyShare(img, t){
+  if(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write){
+    try{ await navigator.clipboard.write([new ClipboardItem({"image/png":img, "text/plain":new Blob([t],{type:"text/plain"})})]); return "img"; }catch(e){} }
+  try{ await navigator.clipboard.writeText(t); return "txt"; }catch(e){ return ""; }
+}
 function dailyPage(){
   dailyToday(); clearInterval(window.DTMR);
   const tabs=[["hoy","Hoy"],["arc","Anteriores"],["stats","Estadísticas"]];
@@ -2400,12 +2406,14 @@ function dailyPage(){
   on("dygo",()=>dailyGo(DAILY)); bkBind();
   on("arccont",()=>dailyGo(ARC));
   app.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>{ DLAST=null; ARC=makeDay(b.dataset.day); dailyGo(ARC); });
-  on("dyshare",async()=>{ stat("diario-compartido"); const t=dailyShareText();
-    try{ if(navigator.share){
-      if(IOS){ try{ navigator.clipboard.writeText(t).then(()=>onlToast(L("Texto copiado: pégalo si solo se envía la foto","Text copied: paste it if only the photo is sent"))).catch(()=>{}); }catch(e){} }
-      let files=null; try{ const b=await dailyImage(DAILY); const f=new File([b],`formidable-${DAILY.date}.png`,{type:"image/png"}); if(navigator.canShare&&navigator.canShare({files:[f]})) files=[f]; }catch(e){}
-      await navigator.share(files?{files, text:t}:{text:t}); return; } }catch(e){ if(e&&e.name==="AbortError") return; }
-    try{ await navigator.clipboard.writeText(t); onlToast(L("Resultado copiado","Result copied")); }catch(e){ onlToast(L("No se pudo copiar","Couldn't copy")); } });
+  on("dyshare",async()=>{ stat("diario-compartido"); const t=dailyShareText(), img=dailyImage(DAILY);
+    /* la foto y el texto van también al portapapeles, para quien prefiere pegarlo chat por chat */
+    const cop=await Promise.race([copyShare(img,t), new Promise(r=>setTimeout(()=>r(""),2000))]);
+    if(cop) onlToast(cop==="img"?L("Foto copiada: también puedes pegarla en tus chats","Picture copied: you can also paste it in your chats"):L("Resultado copiado","Result copied"));
+    if(navigator.share) try{
+      let files=null; try{ const b=await img; const f=new File([b],`formidable-${DAILY.date}.png`,{type:"image/png"}); if(navigator.canShare&&navigator.canShare({files:[f]})) files=[f]; }catch(e){}
+      await navigator.share(files?{files, text:t}:{text:t}); return; }catch(e){ if(e&&e.name==="AbortError") return; }
+    if(!cop) onlToast(L("No se pudo copiar","Couldn't copy")); });
   if(DTAB==="hoy") window.DTMR=setInterval(()=>{ const el=document.getElementById("dycd"); if(!el){ clearInterval(window.DTMR); return; } el.textContent=untilMidnight(); if(madridDate()!==DAILY.date){ clearInterval(window.DTMR); dailyPage(); } }, 1000);
   requestAnimationFrame(fitAll);
 }
@@ -2642,7 +2650,7 @@ const DATA_SIG = () => APP_V+"-"+(D.golf||[]).length+"-"+P.length+"-"+CK.length+
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.28-z";
+const APP_V="05.29-a";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
