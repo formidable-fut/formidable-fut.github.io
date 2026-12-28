@@ -85,7 +85,7 @@ def build(OUT,WEB,bugs,names_en,csp,ver):
 <link rel="canonical" href="{WEB}/{P["file"]}">
 <link rel="alternate" hreflang="{P["lang"]}" href="{WEB}/{P["file"]}">
 <link rel="alternate" hreflang="{o["lang"]}" href="{WEB}/{o["file"]}">
-<meta property="og:title" content="{P["title"]}"><meta property="og:description" content="{H.escape(P["desc"])}"><meta property="og:image" content="{WEB}/og.jpg">
+<meta property="og:title" content="{P["title"]}"><meta property="og:description" content="{H.escape(P["desc"])}"><meta property="og:image" content="{WEB}/portada.jpg">
 <link rel="icon" href="favicon.ico">
 <script src="theme.js{ver["theme.js"]}"></script>
 <link rel="stylesheet" href="style.css{ver["style.css"]}">

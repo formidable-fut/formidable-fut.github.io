@@ -57,7 +57,7 @@ def build(OUT,WEB,csp,ver,CSS0,ES):
 <title>{e(tit)} · Formidable.fut</title>
 <meta name="description" content="{e(desc)}">
 <link rel="canonical" href="{WEB}/{f}.html">
-<meta property="og:title" content="{e(tit)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{WEB}/{f}.html"><meta property="og:image" content="{WEB}/og.jpg">
+<meta property="og:title" content="{e(tit)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{WEB}/{f}.html"><meta property="og:image" content="{WEB}/portada.jpg">
 <link rel="icon" href="favicon.ico">
 <script type="application/ld+json">{ld}</script>
 <script src="theme.js{ver["theme.js"]}"></script>
