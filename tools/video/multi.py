@@ -7,7 +7,7 @@ import make as M
 from make import esc, LOGO, GCOL, pv, BYN, P, C, MOTES, cname, card, gold
 
 # Personajes fijos: (nombre, color avatar, acierto, velocidad s, género)
-PJ = [("Marta", "#e2a704", .92, (1.6, 3.2), "a"), ("Rubén", "#2f5fc4", .7, (2.8, 5.5), "o"),
+PJ = [("Marta", "#e2a704", .92, (1.6, 3.2), "a"), ("Paco", "#2f5fc4", .7, (2.8, 5.5), "o"),
       ("ElBicho_07", "#d0202f", .55, (1.1, 2.4), "o"), ("Paco", "#1f8a4c", .2, (4.5, 8.9), "o")]
 CSS = M.CSS + """
 .av{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font:400 34px A;color:#111214;flex:none}
