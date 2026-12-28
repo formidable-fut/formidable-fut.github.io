@@ -1,0 +1,16 @@
+{"N":{"voz":"es-ES-AlvaroNeural","rate":"+13%"},"R":{"voz":"es-MX-JorgeNeural","rate":"+12%","pitch":"+6Hz"},
+ "lineas":[
+ ["a1","N","Este es Rubén. Dice que lo sabe todo de fútbol."],
+ ["a2","N","No sabe nada."],
+ ["b1","N","Y con esto lo vas a demostrar."],
+ ["b2","N","Cinco retos de fútbol al día. Los mismos para todos."],
+ ["c1","N","¿Uno que haya jugado en el Pe Ese Ge y en el Madrid?"],
+ ["c2","N","Embapé. Fácil."],
+ ["c3","R","¡Pelé!"],
+ ["d1","N","Si fallas, adiós a tu racha."],
+ ["e1","N","¿Con amigos? Creas una sala y pasas el enlace por el grupo."],
+ ["e2","N","Juega cada uno desde su móvil."],
+ ["f1","N","Y al final, la clasificación. Para que la vea todo el mundo."],
+ ["g1","N","Todos tenemos un Rubén. Pásaselo."],
+ ["g2","R","¡Oye, que yo sí que sé!"],
+ ["h1","N","Formidable punto fut. Gratis, y sin descargar nada."]]}
