@@ -69,7 +69,7 @@ def build(OUT,WEB,csp,ver,CSS0,ES):
 <h1>{e(tit)}</h1>{cuerpo}
 <a class="go" href="./{href}">{e(btn)}</a><p style="text-align:center;color:var(--mute);font-size:14px">Gratis, sin registro y sin descargar nada</p>
 <h2>Sigue jugando</h2><ul>{links}</ul>
-<footer><a href="aviso-legal.html">Aviso legal</a> · <a href="privacidad.html">Privacidad</a> · <a href="cookies.html">Cookies</a> · © Formidable.fut · Juego no oficial</footer></main>
+<footer><a href="aviso-legal.html">Aviso legal</a> · <a href="privacidad.html">Privacidad</a> · <a href="cookies.html">Cookies</a> · © Formidable.fut · El juego original</footer></main>
 </body>
 </html>
 '''); files.append(f+'.html')
