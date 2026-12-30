@@ -2133,13 +2133,13 @@ function legalPage(kind){
   const en=LANG==="en", who=esc(SITE.owner||SITE.name), mail=esc(SITE.email||""), dom=esc(SITE.domain||location.host), ads=!!SITE.adsClient, don=!!SITE.kofi, mailLi=mail?`<li>${en?"Contact":"Contacto"}: <a href="mailto:${mail}">${mail}</a></li>`:"";
   const T={
     legal: en ? ["Legal notice", `<p>${who} is an independent personal project.</p><ul><li>Website: ${dom}</li>${mailLi}</ul>
-      <h3>Purpose</h3><p>${esc(SITE.name)} is a free, unofficial football trivia game.${adsOn()||don?` It is funded by ${[adsOn()&&"advertising",don&&"voluntary donations"].filter(Boolean).join(" and ")}.`:""}</p>
+      <h3>Purpose</h3><p>${esc(SITE.name)} is an original, free and independent football trivia game.${adsOn()||don?` It is funded by ${[adsOn()&&"advertising",don&&"voluntary donations"].filter(Boolean).join(" and ")}.`:""}</p>
       <h3>Intellectual property</h3><p>The code, design and texts of this website belong to its owner. Player and club names are used only as factual information. This site has no relationship with any club, league, federation or player, and uses no crests, logos or photos.</p>
       <h3>Card album</h3><p>The album cards and packs are free and are earned only through the website itself. They cannot be bought, sold or exchanged for money and have no economic value. Players appear with invented names that parody real ones.</p>
       <h3>Data sources</h3><p>Figures and careers come from Wikipedia (CC BY-SA 4.0 licence) and Wikidata (CC0), reviewed and updated weekly.</p>
       <h3>Liability</h3><p>Data may contain errors. The owner is not responsible for decisions taken based on it, nor for the content of external sites linked from here.</p>`]
     : ["Aviso legal", `<p>${who} es un proyecto personal independiente.</p><ul><li>Web: ${dom}</li>${mailLi}</ul>
-      <h3>Objeto</h3><p>${esc(SITE.name)} es un juego gratuito y no oficial de preguntas de fútbol.${adsOn()||don?` Se financia con ${[adsOn()&&"publicidad",don&&"donaciones voluntarias"].filter(Boolean).join(" y ")}.`:""}</p>
+      <h3>Objeto</h3><p>${esc(SITE.name)} es un juego original, gratuito e independiente de preguntas de fútbol.${adsOn()||don?` Se financia con ${[adsOn()&&"publicidad",don&&"donaciones voluntarias"].filter(Boolean).join(" y ")}.`:""}</p>
       <h3>Propiedad intelectual</h3><p>El código, el diseño y los textos de esta web pertenecen a su titular. Los nombres de futbolistas y clubes se usan solo como datos informativos. Esta web no tiene relación con ningún club, liga, federación ni jugador, y no usa escudos, logotipos ni fotos.</p>
       <h3>Álbum de cartas</h3><p>Las cartas y los sobres del álbum son gratuitos y solo se consiguen en la propia web. No se pueden comprar, vender ni cambiar por dinero, y no tienen valor económico. Los jugadores aparecen con nombres inventados que parodian a los reales.</p>
       <h3>Fuentes de los datos</h3><p>Las cifras y trayectorias proceden de Wikipedia (licencia CC BY-SA 4.0) y Wikidata (CC0), revisadas y actualizadas cada semana.</p>
@@ -2672,7 +2672,7 @@ const DATA_SIG = () => APP_V+"-"+(D.golf||[]).length+"-"+P.length+"-"+CK.length+
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.29-c";
+const APP_V="05.29-d";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
