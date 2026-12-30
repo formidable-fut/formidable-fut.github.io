@@ -2194,10 +2194,30 @@ if(DAILY && (DAILY.rev||1)!==(DAILY_REV[DAILY.date]||1)){ try{
   const h=store.get("daily-hist", {}); delete h[DAILY.date]; store.set("daily-hist", h);
   DAILY=null; store.set("daily", null);
 }catch(e){ DAILY=null; } }
+/* reparación: un fallo ya corregido podía apuntar más resultados que minijuegos (valen los primeros) */
+for(const S of [DAILY, ARC]) if(S && Array.isArray(S.res) && Array.isArray(S.order) && S.res.length>S.order.length){ S.res=S.res.slice(0,S.order.length); S.r=Math.min(S.r,S.order.length);
+  if(S.done) try{ S.ph=null; const h=store.get("daily-hist",{}); h[S.date]=S.res.filter(Boolean).length; store.set("daily-hist",h); const a=store.get("daily-arcres",{}); if(a[S.date]){ a[S.date]=S.res; store.set("daily-arcres",a); } }catch(e){} store.set("daily",DAILY); store.set("daily-arc",ARC); }
 const saveDaily = () => { store.set("daily", DAILY); store.set("daily-arc", ARC); };
 const dailyToday = () => { const d=madridDate(); if(!DAILY||DAILY.date!==d){ DAILY=makeDay(d); saveDaily(); } return DAILY; };
 const curSess = () => (ARC && ARC.playing && !ARC.done) ? ARC : DAILY;
 const dailyOnFor = h => { const S=curSess(); return !!(S && S.playing && !S.done && h===S.order[S.r] && (S!==DAILY || S.date===madridDate())); };
+const enReto = () => { const S=curSess(); return !!(S && S.playing && !S.done && app.dataset.game===S.order[S.r]); };   /* hay un minijuego del reto a medias en pantalla */
+/* si se sale de un minijuego ya resuelto sin pulsar «Siguiente», ese minijuego queda hecho: no se puede repetir */
+const alDia = h => {
+  for(const S of [DAILY, ARC]){ if(!S || S.done || !S.res || S.res.length<=S.r) continue;
+    const prev=S.order[S.r]; S.playing=false; S.r=S.res.length;
+    if(S.r>=S.order.length && (S===ARC || S.date===madridDate())){ dailyFinish(S); return true; }
+    saveDaily(); if(h===prev){ history.replaceState(null,"","#diario"); route(); return true; } }
+  if(typeof MIX!=="undefined" && mixOn() && MIX.res && MIX.res.length>MIX.r && MIX.r<MIX.rounds){ const prev=mixHash(mixCur()); MIX.playing=false; MIX.r=MIX.res.length; saveMix();
+    if(MIX.r>=MIX.rounds){ location.hash="mezcla-fin"; return true; } if(h===prev){ history.replaceState(null,"","#mezcla"); route(); return true; } }
+  if(partyOn() && !PARTY.playing && PARTY.players[0] && (PARTY.players[0].h||[]).length>PARTY.r && PARTY.r<PARTY.rounds){ clearInterval(window.LNX); const prev=PARTY.order[PARTY.r]; PARTY.r=PARTY.players[0].h.length; saveParty();
+    if(PARTY.r>=PARTY.rounds){ location.hash="fiesta-fin"; return true; } if(h===prev){ history.replaceState(null,"","#fiesta-turno"); route(); return true; } }
+  return false; };
+/* salir con un minijuego a medias: se pregunta y la partida sigue intacta debajo */
+const retoSalir = dest => askSheet(L("¿Salir del reto? Este minijuego contará como fallado.","Leave the challenge? This minigame will count as failed."), L("Salir","Leave"), () => {
+  const S=curSess(); if(!enReto()) return; if(S===DAILY){ stat("paso:"+(S.r+1)); stat("juego:"+S.order[S.r]+":no"); }
+  S.playing=false; S.res.push(false); S.r=S.res.length; sheetOff();
+  if(S.r>=S.order.length) dailyFinish(S); else { saveDaily(); location.hash=dest; } }, "liar");
 const dailySeed = () => { const S=curSess(); return strHash(`ffut-dia-${S.date}-${S.r}-${S.order[S.r]}`); };
 const emojiOf = res => res.map(x=>x?"🟩":"🟥").join("");
 const dailyHist = () => store.get("daily-hist", {});
@@ -2233,8 +2253,9 @@ const dailyResult = (id, win) => {
   if(S===DAILY){ stat("paso:"+(S.r+1)); stat("juego:"+S.order[S.r]+(win?":si":":no")); }
   S.playing=false; S.res.push(!!win); saveDaily();
   const last=S.r>=S.order.length-1, tag=S===DAILY?L("Reto diario","Daily challenge"):`#${dayNum(S.date)}`;
-  setTimeout(()=>{ showSheet(win?"ok":"bad", `<span class="sh-ic">${win?"✓":"✕"}</span><div class="sh-tx"><b>${win?"¡Superado!":"Fallado"}</b><small>${tag} ${S.r+1}/${S.order.length} · ${emojiOf(S.res)}</small></div><button class="btn" id="shgo">${last?"Ver resultado":"Siguiente"}</button>`);
-    document.getElementById("shgo").onclick=()=>{ sheetOff(); S.r++; if(S.r>=S.order.length) dailyFinish(S); else { saveDaily(); dailyGo(S); } }; }, 600);
+  const ronda=S.r;
+  setTimeout(()=>{ if(S.r!==ronda||S.done) return; showSheet(win?"ok":"bad", `<span class="sh-ic">${win?"✓":"✕"}</span><div class="sh-tx"><b>${win?"¡Superado!":"Fallado"}</b><small>${tag} ${S.r+1}/${S.order.length} · ${emojiOf(S.res)}</small></div><button class="btn" id="shgo">${last?"Ver resultado":"Siguiente"}</button>`);
+    document.getElementById("shgo").onclick=()=>{ sheetOff(); if(S.done) return; S.r=S.res.length; if(S.r>=S.order.length) dailyFinish(S); else { saveDaily(); dailyGo(S); } }; }, 600);
   return true;
 };
 const untilMidnight = () => { const p=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Madrid",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date()).split(":").map(Number);
@@ -2430,8 +2451,9 @@ const mixResult = (id, win) => {
   const cur=mixCur(); if(id!==cur && !(LRETO.includes(cur) && /^reto-/.test(id))) return;
   MIX.playing=false; MIX.res.push(!!win); saveMix();
   const last=MIX.r>=MIX.rounds-1, ok=MIX.res.filter(Boolean).length;
-  setTimeout(()=>{ showSheet(win?"ok":"bad", `<span class="sh-ic">${win?"✓":"✕"}</span><div class="sh-tx"><b>${win?"¡Superado!":"Fallado"}</b><small>Ronda ${MIX.r+1}/${MIX.rounds} · llevas ${ok}</small></div><button class="btn" id="shgo">${last?"Ver resultado":"Siguiente ronda"}</button>`);
-    document.getElementById("shgo").onclick=()=>{ sheetOff(); MIX.r++; saveMix(); if(MIX.r>=MIX.rounds) location.hash="mezcla-fin"; else mixGo(); }; }, 600);
+  const ronda=MIX.r;
+  setTimeout(()=>{ if(!mixOn()||MIX.r!==ronda) return; showSheet(win?"ok":"bad", `<span class="sh-ic">${win?"✓":"✕"}</span><div class="sh-tx"><b>${win?"¡Superado!":"Fallado"}</b><small>Ronda ${MIX.r+1}/${MIX.rounds} · llevas ${ok}</small></div><button class="btn" id="shgo">${last?"Ver resultado":"Siguiente ronda"}</button>`);
+    document.getElementById("shgo").onclick=()=>{ sheetOff(); MIX.r=MIX.res.length; saveMix(); if(MIX.r>=MIX.rounds) location.hash="mezcla-fin"; else mixGo(); }; }, 600);
 };
 function mixSetup(){
   const prev = store.get("mix-cfg", {games:MIXG(), rounds:10});
@@ -2650,7 +2672,7 @@ const DATA_SIG = () => APP_V+"-"+(D.golf||[]).length+"-"+P.length+"-"+CK.length+
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.29-a";
+const APP_V="05.29-b";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */
@@ -2662,7 +2684,7 @@ const verCheck = () => fetch("version.json",{cache:"no-store"}).then(r=>r.ok?r.j
   if(DATA_TAG) return fetch("data.json",{method:"HEAD",cache:"no-store"}).then(r=>{ const t=r.ok&&(r.headers.get("etag")||r.headers.get("last-modified")); if(t&&t!==DATA_TAG){ verNew="d:"+t; verGo(); } }); }).catch(()=>{});
 function verWatch(){ verCheck(); let hid=0;
   document.addEventListener("visibilitychange",()=>{ if(document.hidden) hid=Date.now(); else if(Date.now()-hid>60000) verCheck(); });
-  window.addEventListener("hashchange",()=>{ if(verNew) verGo(); else if((location.hash||"#").slice(1)==="diario") verCheck(); });
+  window.addEventListener("hashchange",()=>{ if(typeof enReto==="function"&&enReto()) return; if(verNew) verGo(); else if((location.hash||"#").slice(1)==="diario") verCheck(); });
   setInterval(verCheck, 30*60000); }
 if("serviceWorker" in navigator && /\.github\.io$|^(www\.)?formidablefut\.com$/.test(location.hostname)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const BROKERS = window.FFUT_BROKERS || ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
@@ -3379,6 +3401,7 @@ const onlSalir = () => askSheet("¿Salir de la sala?", "Salir", ()=>onlLeave(), 
 const onHash = () => {
   const h=location.hash.slice(1);
   if(ONL && ONL.r>=0 && ONL.game && ONL.kind && !ONL.retired && app.dataset.game===ONL.game && h!==ONL.game && !/^online-fin$/.test(h)){ history.pushState(null,"","#"+ONL.game); return onlSalir(); }
+  if(enReto() && h!==app.dataset.game){ history.pushState(null,"","#"+app.dataset.game); return retoSalir(h); }
   route();
 };
 function onlQuit(){
@@ -3681,7 +3704,7 @@ function onlineEnd(){
 
 /*ALBUM*/
 const ROUTES = {"pistas-nicho":()=>pistas(true), cartas, "online-cartas":onlineCartas, mote, "online-chain":onlineChain, pingpong:()=>chainGame("pingpong"), letra:()=>chainGame("letra"), mina:()=>chainGame("mina"), mm, "online-qdm":onlineQdm, qdm, minigol, top5, "online-coop":onlineCoop, online:onlineHome, "online-sala":onlineLobby, "online-duelo":onlineDuel, "online-fin":onlineEnd, fiesta:partySetup, mezcla:mixSetup, diario:dailyPage, album:()=>albumPage(), legal:()=>legalPage("legal"), privacidad:()=>legalPage("privacidad"), cookies:()=>legalPage("cookies"), "mezcla-fin":mixEnd, "fiesta-turno":partyTurn, "fiesta-duelo":partyDuel, "fiesta-reto":partyReto, "fiesta-fin":partyEnd, compatriota:()=>pairGame("compatriota"), conexion:()=>pairGame("conexion"), conexion3:()=>pairGame("conexion3"), trayectoria, companeros, "reto-1000":reto, exacto, pistas, impostor, comparador, oculto, cuadricula, colores};
-const route = () => { const h=location.hash.slice(1); GAME={}; document.body.classList.remove("onlw"); if(typeof adVignette==="function") adVignette(); if(typeof albOnVisit==="function") try{ albOnVisit(h); }catch(e){}
+const route = () => { const h=location.hash.slice(1); if(typeof alDia==="function"&&alDia(h)) return; GAME={}; document.body.classList.remove("onlw"); if(typeof adVignette==="function") adVignette(); if(typeof albOnVisit==="function") try{ albOnVisit(h); }catch(e){}
   if(typeof curSess==="function"){ const S=curSess(); if(S&&S.playing&&!S.done&&h!==S.order[S.r]){ S.playing=false; saveDaily(); } }
   if(typeof mixOn==="function"&&mixOn()&&MIX.playing&&h!==mixHash(mixCur())){ MIX.playing=false; saveMix(); }
   if(!h) for(const k in NOREP) delete NOREP[k]; document.body.classList.remove("chainon"); const inP=(partyOn()&&PARTY.playing&&h===PARTY.order[PARTY.r]) || (ONL&&ONL.game===h&&(ONL.playing||ONL.over)); if(!inP) sheetOff(); document.body.classList.toggle("inparty", !!inP); const inD=typeof dailyOnFor==="function"&&dailyOnFor(h)&&!inP; document.body.classList.toggle("inmix", inD || (typeof mixOn==="function"&&mixOn()&&MIX.playing&&MIX.r<MIX.rounds&&h===mixHash(mixCur())&&!inP)); const inO=!!(ONL&&((h===ONL.game&&(ONL.playing||ONL.over))||h==="online-duelo"||h==="online-coop")); document.body.classList.toggle("inonl", inO); if(!inO&&typeof onlBarOff==="function") onlBarOff(); if(typeof onlGaveBadge==="function") setTimeout(onlGaveBadge,0); window.scrollTo(0,0); app.className = ROUTES[h] ? "wrap game" : "wrap home"; const g=GAMES.find(x=>x.id===(h==="pistas-nicho"?"pistas":h));  app.dataset.game = h||"home"; { /* color del juego; en salas, menús y demás se quita para que no se quede el del último juego visto */
