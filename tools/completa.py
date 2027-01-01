@@ -37,7 +37,10 @@ for o in D["players"]:
     for c in (PP.get(art(o)) or {}).get("clubs") or []:
         for t in o["tr"]:
             if t[0] in CL and c["a"] and abs(t[1] - c["a"]) <= 1 and legit(t[0], c): _vis[norm(c["link"])][t[0]] += 1
+_m = json.load(open(os.path.join(os.path.dirname(os.path.abspath(sync.__file__)), "manual.json"))).get("_clubes", {})
 for o in D["players"]:
+    for t in o["tr"]:
+        if t[0] in _m.get(o["n"], {}): MAL.append((o["n"], t[0], _m[o["n"]][t[0]], t[1])); t[0] = MAL[-1][2]; o["c"] = [k for k in dict.fromkeys(x[0] for x in o["tr"]) if k in CL]
     st = [c for c in (PP.get(art(o)) or {}).get("clubs") or [] if c["a"] and not c["res"]]
     for t in o["tr"]:
         if not st or t[0] not in CL or any(legit(t[0], c) for c in st): continue

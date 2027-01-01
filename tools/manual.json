@@ -207,5 +207,22 @@
   "lg": {
    "ITA": 19
   }
+ },
+ "_clubes": {
+  "Daizen Maeda": {
+   "mll": "Yokohama F. Marinos"
+  },
+  "Jun Amano": {
+   "mll": "Yokohama F. Marinos"
+  },
+  "Masahiro Endo": {
+   "por": "Tokyo Verdy"
+  },
+  "Aziz Behich": {
+   "nyc": "Melbourne City"
+  },
+  "Tim Cahill": {
+   "nyc": "Melbourne City"
+  }
  }
 }
