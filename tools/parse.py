@@ -93,7 +93,7 @@ def club_table(stats):
             return None
         tA, tG = col("total", "app"), col("total", "goal")
         eA, eG = col("europe", "app") or col("continental", "app"), col("europe", "goal") or col("continental", "goal")
-        dI = col("league", "division")
+        dI = col("league", "division"); lG = next((i for i in range(W) if "league" in groups[i] and "cup" not in groups[i] and "goal" in subs[i]), None)
         if tA is None or tG is None: continue
         rows = []
         for r in T[2:]:
@@ -103,6 +103,8 @@ def club_table(stats):
             if re.search(r"career total|total$", s0, re.I) or re.search(r"^total", s1, re.I) or r[1].get("h"): continue
             ys = re.findall(r"(\d{4})", s1)
             if not ys: continue
+            # filas con una celda de más (la temporada repetida donde iría la división): se quita para que las cifras cuadren con su columna
+            if dI is not None and dI < len(r) and len(r) > 2 and re.match(r"(19|20)\d\d[–-]\d\d", strip_markup(r[dI]["t"])) and len(r) > W - 1 and dI > 1: r = r[:dI] + r[dI+1:] + [{"t": ""}]
             ucl = None; eg = num(r[eG]["t"]) if eG is not None and eG < len(r) else None
             if eg is not None:
                 nt = note_text(r[eG]["t"] + " " + r[eA]["t"], nm) if eA is not None else note_text(r[eG]["t"], nm)
@@ -112,7 +114,8 @@ def club_table(stats):
                 elif eg == 0: ucl = 0
                 else: ucl = ("?", eg)
             rows.append({"club": s0, "link": link_target(c0), "y": int(ys[0]), "div": strip_markup(r[dI]["t"]) if dI is not None and dI < len(r) else "",
-                         "apps": num(r[tA]["t"]), "goals": num(r[tG]["t"]), "ucl": ucl})
+                         "apps": num(r[tA]["t"]), "goals": num(r[tG]["t"]), "ucl": ucl,
+                         "lg": num(r[lG]["t"]) if lG is not None and lG < len(r) else None})
         if rows: return rows
     return None
 

@@ -29,7 +29,7 @@ ES={"file":"como-se-juega.html","lang":"es","title":"Cómo se juega · Formidabl
 ("mina","Mina","Como el Ping Pong, pero con trampa: algunos nombres correctos esconden una mina. Si dices uno de esos, ¡boom!"),
 ("qdm","¿Quién da más?","Un tema y una apuesta: ¿cuántos jugadores eres capaz de decir en treinta segundos? Sube la puja o suelta un «¡Mientes!» al anterior, que tendrá que demostrarlo."),
 ("exacto","Goles exactos","Una cifra de goles. Ve sumando futbolistas hasta clavarla, con los menos posibles y sin pasarte."),
-("reto-1000","Reto 1000","Doce casillas con condiciones distintas (liga, Champions, selección…) y un objetivo de goles, de 1000 a 4000. Coloca a cada jugador donde más te sume."),
+("reto-1000","Reto 1000","Doce casillas con condiciones distintas (liga, Champions, selección…) y un objetivo de goles, de 1000 a 4000. Coloca a cada jugador donde más te sume. En las casillas de liga solo cuentan los goles de liga en primera división."),
 ("minigol","Minigol","Sale un ranking y un puesto concreto. Di quién crees que lo ocupa: cuanto más cerca te quedes, mejor. Se juega a tres hoyos, como en el minigolf, y gana quien menos sume.")]}
 EN={"file":"how-to-play.html","lang":"en","title":"How to play · Formidable.fut","h1":"How to play","back":"Back to the games","play":"Play","other":("como-se-juega.html","🇪🇸 Español"),
 "desc":"How to play Formidable.fut: the rules of all 21 football minigames, the daily challenge, matches with friends and the card album.",
@@ -60,7 +60,7 @@ EN={"file":"how-to-play.html","lang":"en","title":"How to play · Formidable.fut
 ("mina","","Like Ping Pong, but with a catch: some correct names hide a mine. Say one of those and… boom!"),
 ("qdm","","A topic and a bet: how many players can you name in thirty seconds? Raise the bid or call the last bidder a liar, and they'll have to prove it."),
 ("exacto","","A number of goals. Add up footballers until you hit it exactly, using as few as you can and without going over."),
-("reto-1000","","Twelve slots with different conditions (league, Champions League, national team…) and a goals target from 1000 to 4000. Put each player where he scores you the most."),
+("reto-1000","","Twelve slots with different conditions (league, Champions League, national team…) and a goals target from 1000 to 4000. Put each player where he scores you the most. League slots only count top-flight league goals."),
 ("minigol","","You get a ranking and a specific position. Say who you think holds it: the closer you land, the better. It's played over three holes, like minigolf, and the lowest score wins.")]}
 CSS="""<style>.ay{max-width:752px;margin:0 auto;padding:22px 16px 40px;line-height:1.6;font-size:16px}.ay .nv{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px;font-weight:700}.ay a{color:var(--ink)}
 .ay h1{font:400 clamp(44px,13vw,72px)/1 var(--hf);text-transform:uppercase;margin:0 0 14px}.ay h2{font:400 28px/1.1 var(--hf);text-transform:uppercase;margin:34px 0 10px}.ay p{margin:0 0 12px}
