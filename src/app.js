@@ -1509,7 +1509,7 @@ function reto(){
   const dly = !onl && typeof dailyOnFor==="function" && dailyOnFor("reto-1000");
   let st, lv = onl ? ONL.retoLv : dly ? Math.floor(Math.random()*LEVELS_1000.length) : store.get("reto:lv", 0);
   const fresh = () => { const L=LEVELS_1000[lv], base=retoBase(L); let pool;
-    for(let t=0;t<150;t++){ pool=shuffle(base); if(retoBest(pool, L.k)>=L.t*L.m) break; }
+    let mx=-1; for(let t=0;t<800;t++){ const q=shuffle(base), v=retoBest(q, L.k); if(v>mx){ mx=v; pool=q; } if(v>=L.t*L.m) break; }
     return {L, pool, k:0, fill:SLOTS.map(()=>null), total:0, cand:null, sel:null}; };
   const deal = () => { st.cand = st.pool.splice(0, st.L.k); st.sel = st.L.k===1 ? st.cand[0] : null; };
   const render = anim => {
