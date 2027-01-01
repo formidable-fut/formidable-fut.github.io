@@ -26,3 +26,10 @@ if raw:
         if r["date"] >= "2025-07-01":
             a = A[r["player_id"]]; a[0] += int(r["red_cards"] or 0); a[1] += 1; a[2] += int(r["goals"] or 0) if r["competition_id"] == "CL" else 0; a[3] = max(a[3], r["date"])
 json.dump(A, open("out/tm2526.json", "w")); print("2526", len(A), max((a[3] for a in A.values()), default=None))
+Q = json.load(open("tools/qids.json")); ids = sorted(set(Q.values())); T = {}
+for i in range(0, len(ids), 50):
+    d = json.loads(get("https://www.wikidata.org/w/api.php?" + urllib.parse.urlencode({"action": "wbgetentities", "ids": "|".join(ids[i:i+50]), "props": "claims", "format": "json"})) or b"{}")
+    for k, e in d.get("entities", {}).items():
+        c = [x["mainsnak"]["datavalue"]["value"] for x in e.get("claims", {}).get("P2446", []) if x["mainsnak"].get("datavalue")]
+        if c: T[k] = c
+json.dump({n: T.get(q) for n, q in Q.items()}, open("out/tmid.json", "w"), ensure_ascii=False); print("tm", len(T), len(ids))
