@@ -13,6 +13,40 @@ from parse import strip_markup
 import unicodedata
 norm = lambda s: "".join(c for c in unicodedata.normalize("NFD", s.lower()) if c.isalnum())
 F = sys.argv[1]; D = json.load(open(F)); CL = D["clubs"]; B5 = ("ESP", "ENG", "ITA", "FRA", "GER")
+# ---- artículo de cada jugador ----
+byname = collections.defaultdict(list)
+for v in list(CAND):
+    w = WD["players"].get(v["qid"])
+    if w and w.get("enwiki"): byname[norm(w["enwiki"].split(" (")[0])].append((w["enwiki"], w.get("b")))
+def art(o):
+    m = M.get(o["n"])
+    if m: return m["title"]
+    c = [t for t, b in byname.get(norm(o["n"]), []) if b in (None, o.get("b"))]
+    return c[0] if len(c) == 1 else None
+# ---- clubes mal emparejados: el club de la ficha no aparece en la trayectoria de Wikipedia y en esas mismas fechas hay otro ----
+import re
+LEG = {"ath": "athletic bilbao", "aug": "fc augsburg", "bor": "fc girondins de bordeaux", "ham": "hamburger sv", "kol": "1. fc köln", "nic": "ogc nice", "ren": "stade rennais", "sal": "red bull salzburg", "stb": "strasbourg", "wob": "vfl wolfsburg", "psg": "paris saint", "dep": "coruña", "scp": "sporting clube de portugal"}
+_t = lambda x: {w for w in re.split(r"[^a-z0-9]+", "".join(c for c in unicodedata.normalize("NFD", (x or "").lower()) if not unicodedata.combining(c))) if len(w) > 2 and w not in ("club", "football", "futbol", "calcio", "sporting", "real", "city", "united", "the", "racing", "athletic", "atletico", "deportivo", "sport")}
+def legit(k, c):
+    if k in LEG and LEG[k] in c["link"].lower(): return True
+    n = CL[k]
+    return bool((_t(n["n"]) | _t(n.get("en"))) & (_t(c["link"]) | _t(c["name"]))) or any(norm(x) in (norm(c["link"]), norm(c["name"])) for x in (n["n"], n.get("en")) if x)
+_id = {norm(x): k for k, c in CL.items() for x in (c["n"], c.get("en")) if x}
+_vis = collections.defaultdict(collections.Counter); MAL = []
+for o in D["players"]:
+    for c in (PP.get(art(o)) or {}).get("clubs") or []:
+        for t in o["tr"]:
+            if t[0] in CL and c["a"] and abs(t[1] - c["a"]) <= 1 and legit(t[0], c): _vis[norm(c["link"])][t[0]] += 1
+for o in D["players"]:
+    st = [c for c in (PP.get(art(o)) or {}).get("clubs") or [] if c["a"] and not c["res"]]
+    for t in o["tr"]:
+        if not st or t[0] not in CL or any(legit(t[0], c) for c in st): continue
+        z = [c for c in st if c["a"] == t[1] and (c["b"] or 2099) == (t[2] or 2099)]
+        if len({c["link"] for c in z}) != 1: continue
+        v = _vis.get(norm(z[0]["link"])); nuevo = v.most_common(1)[0][0] if v else _id.get(norm(z[0]["name"])) or _id.get(norm(z[0]["link"])) or z[0]["name"]
+        MAL.append((o["n"], t[0], nuevo, t[1])); t[0] = nuevo
+        if o.get("cx"): o["cx"] = [k for k in o["cx"] if k not in (MAL[-1][1], nuevo)]
+        o["c"] = [k for k in dict.fromkeys(x[0] for x in o["tr"]) if k in CL]
 # ---- país de cada club: manda nuestra ficha; si no la tiene, por votos de las divisiones con nombre inequívoco ----
 import re
 AMBIGUA = re.compile(r"^((First|Second|Third|Fourth|1st|2nd) Division( (North|South|A|B))?|Division (One|Two|1|2)|National Division|Seconde Division|Championship|League (One|Two)|Football League.*|Premier Division|Premier League|Bundesliga|2\. Bundesliga|Serie [ABC].*|Primera División|Segunda División|—|)$", re.I)
@@ -45,16 +79,6 @@ for k, c in CL.items():
 for k in ("fcbaku", "baku", "svmattersburg", "mattersburg"): CN[k] = "otro"
 ENT = lambda r: next((CN[k] for k in keys(r) if k in CN), None)
 UEFA = set("ESP ENG ITA FRA GER POR NED BEL SCO TUR RUS UKR GRE AUT SUI CRO SRB POL CZE ROU BUL HUN DEN SWE NOR ISR CYP SVK SVN FIN IRL WAL NIR BLR KAZ AZE".split())
-# ---- artículo de cada jugador ----
-byname = collections.defaultdict(list)
-for v in list(CAND):
-    w = WD["players"].get(v["qid"])
-    if w and w.get("enwiki"): byname[norm(w["enwiki"].split(" (")[0])].append((w["enwiki"], w.get("b")))
-def art(o):
-    m = M.get(o["n"])
-    if m: return m["title"]
-    c = [t for t, b in byname.get(norm(o["n"]), []) if b in (None, o.get("b"))]
-    return c[0] if len(c) == 1 else None
 # ---- primera división: por el nombre y el año; si la fila no lo dice, por lo que dicen las demás fichas de ese club y año ----
 PRIMERA = {"ESP": re.compile(r"^(Spanish )?(La ?Liga|Primera Divisi[oó]n|First Division|La Liga \(Spain\)|Liga)( de España| \(Spain\))?$", re.I),
   "ITA": re.compile(r"^(Italian )?Serie A(1)?( \(Italy\))?$|^Divisione Nazionale$", re.I),
@@ -124,7 +148,10 @@ for G in D.get("golf", []):
         for n, g in G["l"]: TOPL[norm(n)][k] = g
 # ---- goles en Champions / Copa de Europa, temporada a temporada ----
 # tools/tm.json: Transfermarkt (hasta jun. 2026) por jugador; tools/europa.json: clubes que jugaron cada competición europea cada año (Wikipedia)
-_d = os.path.dirname(os.path.abspath(sync.__file__)); TMK = json.load(open(_d + "/tm.json")); _e = json.load(open(_d + "/europa.json"))["S"]
+_d = os.path.dirname(os.path.abspath(sync.__file__)); TMK = json.load(open(_d + "/tm.json")); MANO = json.load(open(_d + "/manual.json"))
+for _n, _v in MANO.items():
+    if isinstance(_v, dict) and "c" in _v: TMK.setdefault(_n, {}).setdefault("c", {}).update(_v["c"])
+_e = json.load(open(_d + "/europa.json"))["S"]
 EU = {k: set(v) for k, v in _e.items()}; EVER = set().union(*EU.values()); REV = {k: c.most_common(1)[0][0] for k, c in LK.items() if c.most_common(1)[0][1] >= 2 and c.most_common(1)[0][1] >= .7 * sum(c.values())}
 ALIAS = collections.defaultdict(set)
 for k, x in REV.items(): ALIAS[x].add(k)
@@ -154,6 +181,7 @@ def champions(o, rows):
             if isinstance(x, int): tot += x; continue
             if not x[1]: continue
             K = eqs(r); e = K & EU.get(f"{y}ec", set()); ot = K & (EU.get(f"{y}uc", set()) | EU.get(f"{y}cw", set()))
+            if y >= 2024 and x[0] == "mix": continue      # desde 2024 nadie cae de la fase liga a la Europa League: lo de Champions era previa
             if str(y) in tm.get("c", {}): tot += tm["c"][str(y)]      # contados partido a partido en los artículos de esa edición
             elif e and (not ot or 1971 <= y < 1992): tot += x[1]      # hasta 1992 nadie jugaba dos competiciones europeas a la vez
             elif not e and (ot or f"{y}ec" in EU): pass
@@ -201,9 +229,11 @@ for o in D["players"]:
     for k, v in RK.items():
         if lg.get(k) != v: dif.append((o["n"], k, lg.get(k), v, k in no)); lg[k] = v
         no.discard(k)
+    mano = MANO.get(o["n"]) or {}
+    if "lg" in mano: o["lg"] = dict(mano["lg"]); no = set()
     if no: o["incl"] = 1; cam["incl"] += 1
     else: o.pop("incl", None)
-    u = champions(o, rows); viejo = o["ucl"]
+    u = mano["ucl"] if "ucl" in mano else champions(o, rows); viejo = o["ucl"]
     if u is None and viejo is not None and not o.get("src"): u = viejo if not rows else None
     if u != viejo: o["ucl"] = u; cam["ucl"] += 1; log.append((o["g"], o["n"], "ucl", viejo, u))
     if u is None: cam["ucl_null"] += 1
@@ -212,6 +242,7 @@ for o in D["players"]:
 json.dump(D, open(F, "w"), ensure_ascii=False, separators=(",", ":"))
 print(dict(cam))
 if os.environ.get("VER"):
+        print("MAL", len(MAL), MAL)
         print("DUDA", [(o["g"], o["n"], DUDA[o["n"]]) for o in sorted(D["players"], key=lambda o: -o["g"]) if o["n"] in DUDA or (o["ucl"] is None and not o.get("ap"))])
         print("DIF", len(dif), sum(map(len, TOPL.values())), dif)
     

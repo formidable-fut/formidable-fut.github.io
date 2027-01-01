@@ -1,0 +1,211 @@
+{
+ "_nota": "Datos mirados a mano (ene. 2027) donde la tabla de Wikipedia no basta. lg = goles de liga en primera; ucl = Copa de Europa/Champions sin previas; c = goles de Champions por temporada",
+ "Karl-Heinz Rummenigge": {
+  "lg": {
+   "GER": 162,
+   "ITA": 24
+  },
+  "ucl": 16
+ },
+ "Bebeto": {
+  "lg": {
+   "ESP": 86
+  },
+  "ucl": 0
+ },
+ "John Charles": {
+  "lg": {
+   "ENG": 38,
+   "ITA": 97
+  }
+ },
+ "Sócrates": {
+  "lg": {
+   "ITA": 6
+  },
+  "ucl": 0
+ },
+ "Enzo Francescoli": {
+  "lg": {
+   "FRA": 43,
+   "ITA": 20
+  }
+ },
+ "Raymond Kopa": {
+  "lg": {
+   "FRA": 75,
+   "ESP": 24
+  },
+  "ucl": 8
+ },
+ "George Weah": {
+  "ucl": 13
+ },
+ "Maciej Żurawski": {
+  "lg": {},
+  "ucl": 0
+ },
+ "Jay Bothroyd": {
+  "lg": {
+   "ENG": 6,
+   "ITA": 4
+  },
+  "ucl": 0
+ },
+ "Helmut Rahn": {
+  "lg": {
+   "GER": 8
+  },
+  "ucl": 0
+ },
+ "Javad Nekounam": {
+  "lg": {
+   "ESP": 24
+  },
+  "ucl": 0
+ },
+ "Marcell Jansen": {
+  "lg": {
+   "GER": 25
+  },
+  "ucl": 0
+ },
+ "Antônio Carlos Zago": {
+  "lg": {
+   "ITA": 2,
+   "ESP": 1
+  },
+  "ucl": 0
+ },
+ "Nick Woltemade": {
+  "lg": {
+   "GER": 14,
+   "ENG": 8,
+   "ITA": 5
+  },
+  "ucl": 1
+ },
+ "Dmitri Radchenko": {
+  "ucl": 2
+ },
+ "Sepp Maier": {
+  "lg": {},
+  "ucl": 0
+ },
+ "Antonios Nikopolidis": {
+  "lg": {},
+  "ucl": 0
+ },
+ "Marco Parolo": {
+  "lg": {
+   "ITA": 44
+  }
+ },
+ "Ramires": {
+  "lg": {
+   "ENG": 17
+  }
+ },
+ "Antonio Valencia": {
+  "lg": {
+   "ENG": 24
+  }
+ },
+ "Takayuki Morimoto": {
+  "lg": {
+   "ITA": 19
+  }
+ },
+ "Marcos Senna": {
+  "lg": {
+   "ESP": 20
+  }
+ },
+ "Sebastian Kehl": {
+  "lg": {
+   "GER": 24
+  }
+ },
+ "José Antonio Camacho": {
+  "lg": {
+   "ESP": 9
+  }
+ },
+ "Harry Redknapp": {
+  "lg": {
+   "ENG": 7
+  }
+ },
+ "Luis Enrique": {
+  "c": {
+   "1998": 1,
+   "2000": 2
+  }
+ },
+ "Frank de Boer": {
+  "c": {
+   "2000": 1
+  }
+ },
+ "Mahamadou Diarra": {
+  "c": {
+   "2006": 1
+  }
+ },
+ "Seydou Doumbia": {
+  "c": {
+   "2017": 1
+  }
+ },
+ "Aleksandr Samedov": {
+  "c": {
+   "2017": 1
+  }
+ },
+ "Simon Kjær": {
+  "c": {
+   "2016": 0
+  }
+ },
+ "Goce Sedloski": {
+  "c": {
+   "1997": 0
+  }
+ },
+ "Matías Fernández": {
+  "c": {
+   "2016": 0
+  }
+ },
+ "Frode Johnsen": {
+  "c": {
+   "2003": 0
+  }
+ },
+ "Boban Babunski": {
+  "c": {
+   "1992": 0
+  }
+ },
+ "Artem Dzyuba": {
+  "c": {
+   "2021": 0
+  }
+ },
+ "Giuseppe Bergomi": {
+  "lg": {
+   "ITA": 23
+  }
+ },
+ "Dino Baggio": {
+  "lg": {
+   "ITA": 24,
+   "ENG": 1
+  }
+ },
+ "Eldor Shomurodov": {
+  "lg": {
+   "ITA": 19
+  }
+ }
+}
