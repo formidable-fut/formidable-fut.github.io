@@ -1060,9 +1060,9 @@ const XT = {
   med150:{w:1, t:["Centrocampistas con 150 goles o más","Midfielders with 150+ goals"], i:["Todos son centrocampistas con 150 goles o más","All are midfielders with 150+ goals"], f:p=>p.pos==="MED"&&p.g>=150, o:p=>p.pos==="MED"&&p.g<80, v:p=>[`${p.g} goles`,`${p.g} goals`]},
   porE: {w:1, t:["Porteros que hayan jugado en España","Goalkeepers who have played in Spain"], i:["Todos son porteros que han jugado en España","All are goalkeepers who have played in Spain"], f:p=>p.pos==="POR"&&enLiga("ESP")(p), o:p=>p.pos==="POR", v:p=>enLiga("ESP")(p)?["En España","In Spain"]:["Nunca en España","Never in Spain"]},
   porI: {w:1, t:["Porteros que hayan jugado en Inglaterra","Goalkeepers who have played in England"], i:["Todos son porteros que han jugado en Inglaterra","All are goalkeepers who have played in England"], f:p=>p.pos==="POR"&&enLiga("ENG")(p), o:p=>p.pos==="POR", v:p=>enLiga("ENG")(p)?["En Inglaterra","In England"]:["Nunca en Inglaterra","Never in England"]},
-  glE:  {w:1, t:["Jugadores con 100 goles o más en clubes españoles","Players with 100+ goals for Spanish clubs"], i:["Todos tienen 100 goles o más en clubes españoles","All have 100+ goals for Spanish clubs"], f:p=>((p.gl||{}).ESP||0)>=100, o:p=>enLiga("ESP")(p)&&((p.gl||{}).ESP||0)<50, v:p=>[`${(p.gl||{}).ESP||0} en España`,`${(p.gl||{}).ESP||0} in Spain`]},
-  glI:  {w:1, t:["Jugadores con 100 goles o más en clubes ingleses","Players with 100+ goals for English clubs"], i:["Todos tienen 100 goles o más en clubes ingleses","All have 100+ goals for English clubs"], f:p=>((p.gl||{}).ENG||0)>=100, o:p=>enLiga("ENG")(p)&&((p.gl||{}).ENG||0)<50, v:p=>[`${(p.gl||{}).ENG||0} en Inglaterra`,`${(p.gl||{}).ENG||0} in England`]},
-  glIt: {w:1, t:["Jugadores con 100 goles o más en clubes italianos","Players with 100+ goals for Italian clubs"], i:["Todos tienen 100 goles o más en clubes italianos","All have 100+ goals for Italian clubs"], f:p=>((p.gl||{}).ITA||0)>=100, o:p=>enLiga("ITA")(p)&&((p.gl||{}).ITA||0)<50, v:p=>[`${(p.gl||{}).ITA||0} en Italia`,`${(p.gl||{}).ITA||0} in Italy`]},
+  glE:  {w:1, t:["Jugadores con 100 goles o más en clubes españoles","Players with 100+ goals for Spanish clubs"], i:["Todos tienen 100 goles o más en clubes españoles","All have 100+ goals for Spanish clubs"], f:p=>((p.gl||{}).ESP||0)>=100, o:p=>!p.inc&&enLiga("ESP")(p)&&((p.gl||{}).ESP||0)<50, v:p=>[`${(p.gl||{}).ESP||0} en España`,`${(p.gl||{}).ESP||0} in Spain`]},
+  glI:  {w:1, t:["Jugadores con 100 goles o más en clubes ingleses","Players with 100+ goals for English clubs"], i:["Todos tienen 100 goles o más en clubes ingleses","All have 100+ goals for English clubs"], f:p=>((p.gl||{}).ENG||0)>=100, o:p=>!p.inc&&enLiga("ENG")(p)&&((p.gl||{}).ENG||0)<50, v:p=>[`${(p.gl||{}).ENG||0} en Inglaterra`,`${(p.gl||{}).ENG||0} in England`]},
+  glIt: {w:1, t:["Jugadores con 100 goles o más en clubes italianos","Players with 100+ goals for Italian clubs"], i:["Todos tienen 100 goles o más en clubes italianos","All have 100+ goals for Italian clubs"], f:p=>((p.gl||{}).ITA||0)>=100, o:p=>!p.inc&&enLiga("ITA")(p)&&((p.gl||{}).ITA||0)<50, v:p=>[`${(p.gl||{}).ITA||0} en Italia`,`${(p.gl||{}).ITA||0} in Italy`]},
   t25:  {w:1, t:["Jugadores con 25 títulos o más","Players with 25+ titles"], i:["Todos tienen 25 títulos o más","All have 25+ titles"], f:p=>p.t!=null&&p.t>=25, o:p=>p.t!=null&&p.t<=10, v:p=>p.t==null?["sin dato","no data"]:[`${p.t} títulos`,`${p.t} titles`]},
   y2k:  {w:2, t:["Jugadores nacidos en 2000 o después","Players born in 2000 or later"], i:["Todos nacieron en 2000 o después","All were born in 2000 or later"], f:p=>p.b>=2000, o:p=>p.b<=1996&&isActive(p), v:p=>[`Nacido en ${p.b}`,`Born in ${p.b}`]},
   vet:  {w:2, t:["Nacidos en 1990 o antes que siguen en activo","Still active and born in 1990 or earlier"], i:["Todos nacieron en 1990 o antes y siguen en activo","All were born in 1990 or earlier and are still active"], f:p=>p.b<=1990&&trOf(p).length>0&&isActive(p), o:p=>p.b<=1990&&p.b>=1980&&trOf(p).length>0&&!isActive(p), v:p=>isActive(p)?["En activo","Active"]:[`Retirado en ${lastY(p)}`,`Retired in ${lastY(p)}`]},
@@ -1483,6 +1483,8 @@ const SLOT_SVG = {
 };
 const slotSym = k => SLOT_SYM[k] ? `<span class="sy flag" aria-hidden="true">${SLOT_SYM[k]}</span>` : `<svg class="sy" viewBox="0 0 48 48" aria-hidden="true">${SLOT_SVG[k]}</svg>`;
 const slotVal = (p,k) => k==="UCL"?p.ucl : k==="NT"?p.nt : k==="CLUB"?p.g-p.nt : k==="TOT"?p.g : (p.gl[k]||0);
+/* sin dato no es cero: quien tenga algún país o la Champions sin dato (inc / ucl null) no sale en este juego */
+const retoBase = L => P.map((p,i)=>i).filter(i=>P[i].g>=L.min&&!P[i].ap&&!P[i].inc&&P[i].ucl!=null);
 const LEVELS_1000 = [
   {t:1000, min:0, k:1, d:"Cualquier jugador de la base, uno por turno."},
   {t:2000, min:150, k:1, d:"Solo jugadores con 150+ goles, uno por turno."},
@@ -1506,7 +1508,7 @@ function reto(){
   const onl = typeof ONL!=="undefined" && !!ONL && ONL.kind==="reto" && ONL.game==="reto-1000" && (ONL.playing||!ONL.over);
   const dly = !onl && typeof dailyOnFor==="function" && dailyOnFor("reto-1000");
   let st, lv = onl ? ONL.retoLv : dly ? Math.floor(Math.random()*LEVELS_1000.length) : store.get("reto:lv", 0);
-  const fresh = () => { const L=LEVELS_1000[lv], base=P.map((p,i)=>i).filter(i=>P[i].g>=L.min&&!P[i].ap); let pool;
+  const fresh = () => { const L=LEVELS_1000[lv], base=retoBase(L); let pool;
     for(let t=0;t<60;t++){ pool=shuffle(base); if(retoBest(pool, L.k)>=L.t*1.05) break; }
     return {L, pool, k:0, fill:SLOTS.map(()=>null), total:0, cand:null, sel:null}; };
   const deal = () => { st.cand = st.pool.splice(0, st.L.k); st.sel = st.L.k===1 ? st.cand[0] : null; };
@@ -2604,7 +2606,7 @@ function partyReto(){
   sheetOff();
   const id=partyOn()&&PARTY.order[PARTY.r]; if(!id||!LRETO.includes(id)){ location.hash=partyOn()?"fiesta-turno":"fiesta"; return; }
   const L=LEVELS_1000[LRETO.indexOf(id)], n=PARTY.players.length, [cb,cf]=CARD_KIT["reto-1000"];
-  const ps=PARTY.players.map(()=>({pool:shuffle(P.map((p,i)=>i).filter(i=>P[i].g>=L.min)), fill:SLOTS.map(()=>null), total:0, k:0, cand:null, sel:null}));
+  const ps=PARTY.players.map(()=>({pool:shuffle(retoBase(L)), fill:SLOTS.map(()=>null), total:0, k:0, cand:null, sel:null}));
   let turn=0, over=false, lock="";
   const deal = p => { if(!p.cand){ p.cand=p.pool.splice(0,L.k); p.sel=L.k===1?p.cand[0]:null; } };
   const finish = () => {
@@ -2672,7 +2674,7 @@ const DATA_SIG = () => APP_V+"-"+(D.golf||[]).length+"-"+P.length+"-"+CK.length+
 /* ---- transporte: relé MQTT por WebSocket seguro (funciona en cualquier red, sin cuentas) + cifrado AES-GCM extremo a extremo ----
    El tema de la sala es un hash del código y cada mensaje va cifrado con una clave derivada del código (PBKDF2), así que el
    servidor público solo ve datos ilegibles. El anfitrión sigue siendo la autoridad. */
-const APP_V="05.29-e";
+const APP_V="05.29-f";
 /* todos con la misma versión: el reto diario depende del código y de los datos, así que una pestaña o app de inicio
    que lleva días abierta generaría otro reto. Si hay versión nueva, se recarga en un momento tranquilo
    (portada, lobby del diario o álbum); en mitad de una partida espera a que vuelvas a uno de esos sitios. */

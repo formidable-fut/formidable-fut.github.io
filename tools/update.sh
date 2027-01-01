@@ -12,6 +12,7 @@ cp "$WORK/data_new.json" "$WORK/data.json"
 python3 "$HERE/fixmap.py" > "$WORK/fixmap.log"                 # clubes mal asignados
 python3 "$HERE/extra.py" > "$WORK/extra.log"                  # cesiones y etapas cortas que valen como respuesta
 python3 "$HERE/loans.py"                             # un solo club actual
+python3 "$HERE/completa.py" "$WORK/data.json"           # goles por país según el club; lo que no se sabe, marcado
 python3 "$HERE/fama_apply.py" "$WORK/data.json"          # fama por visitas en Wikipedia (es/en)
 if [ -f "$DATOS/rk/index.json" ]; then python3 "$HERE/rankings_build.py" "$DATOS/rk" "$DATOS/map.json" "$WORK/data.json" || echo "Minigol: se quedan los rankings anteriores"; fi
 python3 "$HERE/clubs_mas.py" poner "$WORK/data.json"      # y de vuelta (tools/clubs_mas.txt)

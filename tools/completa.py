@@ -1,0 +1,92 @@
+"""Completa los goles por país y marca lo que no se sabe (en vez de contarlo como 0).
+- El país de cada temporada sale de la división o, si su nombre es antiguo («First Division», «Division 1»), del club:
+  se sabe por las demás filas de ese mismo club en todos los artículos.
+- gl[PAIS]=0 solo se guarda como ausencia; si falta el dato de un país donde jugó, el jugador lleva inc=1.
+- Goles en Champions/Copa de Europa sin nota que los separe de otras copas: ucl=null (salvo que estén en la lista de máximos goleadores).
+Uso: BASE=data.json python3 completa.py data.json [carpeta rk]"""
+import sys, json, collections, io, contextlib, os
+with contextlib.redirect_stdout(io.StringIO()): import sync
+from sync import PP, W, WD, M, C as CAND, div_country, RESERVE
+from parse import strip_markup
+import unicodedata
+norm = lambda s: "".join(c for c in unicodedata.normalize("NFD", s.lower()) if c.isalnum())
+F = sys.argv[1]; D = json.load(open(F)); CL = D["clubs"]; B5 = ("ESP", "ENG", "ITA", "FRA", "GER")
+# ---- país de cada club: manda nuestra ficha; si no la tiene, por votos de las divisiones con nombre inequívoco ----
+import re
+AMBIGUA = re.compile(r"^((First|Second|Third|Fourth|1st|2nd) Division( (North|South|A|B))?|Division (One|Two|1|2)|National Division|Seconde Division|Championship|League (One|Two)|Football League.*|Premier Division|Premier League|Bundesliga|2\. Bundesliga|Serie [ABC].*|Primera División|Segunda División|—|)$", re.I)
+CLARA = [(re.compile(r"^(La Liga|Segunda División B|Segunda División \(Spain\))$", re.I), "ESP"), (re.compile(r"^(English )?(FA )?Premier League$|^EFL |^Football League|^Championship$|^Conference (North|South|Premier|National)|^NPL |^Northern Premier|^Isthmian|^Southern League|^Football Conference|^League (One|Two)$", re.I), "ENG"), (re.compile(r"^Ligue [12]$|^Championnat National|^CFA( 2)?$|^(French )?Division [12] \(France|^French Division", re.I), "FRA"), (re.compile(r"^(2\. )?Bundesliga$|^3\. Liga$|^Regionalliga|^Oberliga", re.I), "GER"), (re.compile(r"^Serie ([AB]|C[12]?)$", re.I), "ITA")]
+V = collections.defaultdict(collections.Counter)
+_s = lambda k: re.sub(r"\s*\((loan|on loan|res\.?)\)\s*$", "", k or "", flags=re.I)
+keys = lambda r: [norm(k) for k in dict.fromkeys((_s(r["link"]), _s(r["club"]).split(" (")[0])) if k and len(k) > 2]
+for p in PP.values():
+    for r in (p or {}).get("rows") or []:
+        dv = r["div"] or ""; c = next((c for rx, c in CLARA if rx.search(dv)), None)
+        if c is None and AMBIGUA.match(dv): continue
+        for k in keys(r): V[k][c or "otro"] += 1
+CN = {}
+for k, c in V.items():
+    x, n = c.most_common(1)[0]
+    if n >= .7 * sum(c.values()) and (n >= 2 or x == "otro"): CN[k] = x
+LK = collections.defaultdict(collections.Counter)      # enlace de Wikipedia -> nuestro club, aprendido de las trayectorias
+for o in D["players"]:
+    m = M.get(o["n"]); p = PP.get(m["title"]) if m else None
+    for c in (p or {}).get("clubs") or []:
+        if c["res"] or not c["a"]: continue
+        h = [t[0] for t in o["tr"] if t[0] in CL and abs((t[1] or 0) - c["a"]) <= 1]
+        if len(set(h)) == 1: LK[norm(c["link"])][h[0]] += 1
+for k, c in LK.items():
+    x, n = c.most_common(1)[0]
+    if n >= 2 and n >= .7 * sum(c.values()) and not (V[k].get("otro", 0) >= 5 and (CL[x].get("l") in ("ESP","ENG","ITA","GER","FRA")) and not V[k].get(CL[x]["l"])): CN[k] = CL[x].get("l") or "otro"
+for k, c in CL.items():
+    for n in [c["n"], c.get("en")]:
+        if n and c.get("l"): CN[norm(n)] = c["l"]
+ENT = lambda r: next((CN[k] for k in keys(r) if k in CN), None)
+UEFA = set("ESP ENG ITA FRA GER POR NED BEL SCO TUR RUS UKR GRE AUT SUI CRO SRB POL CZE ROU BUL HUN DEN SWE NOR ISR CYP SVK SVN FIN IRL WAL NIR BLR KAZ AZE".split())
+# ---- artículo de cada jugador ----
+byname = collections.defaultdict(list)
+for v in list(CAND):
+    w = WD["players"].get(v["qid"])
+    if w and w.get("enwiki"): byname[norm(w["enwiki"].split(" (")[0])].append((w["enwiki"], w.get("b")))
+def art(o):
+    m = M.get(o["n"])
+    if m: return m["title"]
+    c = [t for t, b in byname.get(norm(o["n"]), []) if b in (None, o.get("b"))]
+    return c[0] if len(c) == 1 else None
+# ---- lista de máximos goleadores en Champions / Copa de Europa ----
+TOP = {}
+try: TOP = {norm(n): g for G in D.get("golf", []) if G["id"] == "ucl-g" for n, g in G["l"]}
+except Exception: pass
+cam = collections.Counter(); log = []
+for o in D["players"]:
+    if o.get("ap"): continue
+    t = art(o); p = PP.get(t) if t else None
+    rows = [r for r in ((p or {}).get("rows") or []) if not (RESERVE.search(r["club"]) or RESERVE.search(r["link"]))]
+    gl, sin = collections.Counter(), not rows or any(r["goals"] is None for r in rows)
+    clubes = o["g"] - (o["nt"] or 0); vistos = set()
+    jugo = {CL[x[0]]["l"] for x in o["tr"] if x[0] in CL and CL[x[0]].get("l") in B5}
+    if not sin:
+        for r in rows:
+            c = ENT(r) or next((c for rx, c in CLARA if rx.search(r["div"] or "")), None)
+            if c == "ENG" and not ENT(r) and "ENG" not in jugo and o.get("src"): c = "otro"      # «Football League» de Japón
+            if c is None and r["goals"]: sin = sin or not AMBIGUA.match(r["div"] or "") is None
+            if c in B5: gl[c] += r["goals"]; vistos.add(c)
+        tot = sum(r["goals"] for r in rows)
+        if abs(tot - clubes) > max(6, .06 * clubes): sin = True      # la tabla no cuadra con nuestro total: no se toca
+    viejo = dict(o["gl"])
+    if not sin:
+        nuevo = {k: v for k, v in gl.items() if v}
+        if nuevo != viejo: o["gl"] = nuevo; cam["gl"] += 1; log.append((o["g"], o["n"], o.get("src"), viejo, nuevo))
+    else: vistos = set()
+    if o.get("src") and "ENG" in o["gl"] and "ENG" not in jugo: del o["gl"]["ENG"]      # «Premier League» de otro país
+    falta = [k for k in jugo if k not in o["gl"] and k not in vistos]
+    if falta or sum(o["gl"].values()) > clubes: o["inc"] = 1; cam["inc"] += 1
+    else: o.pop("inc", None)
+    if norm(o["n"]) in TOP and (o["ucl"] or 0) != TOP[norm(o["n"])] and (o.get("src") or not o["ucl"]): log.append((o["g"], o["n"], "ucl", o["ucl"], TOP[norm(o["n"])])); o["ucl"] = TOP[norm(o["n"])]; cam["ucl"] += 1
+    elif o.get("src") and norm(o["n"]) not in TOP and any(isinstance(r["ucl"], tuple) and r["ucl"][1] and r["y"] >= 1955 and (ENT(r) in UEFA or ENT(r) in (None, "otro")) for r in rows):
+        if o["ucl"] is not None: o["ucl"] = None
+        cam["ucl_null"] += 1
+json.dump(D, open(F, "w"), ensure_ascii=False, separators=(",", ":"))
+print(dict(cam))
+if os.environ.get("VER"):
+    
+        for x in [x for x in sorted(log, key=lambda x: -x[0]) if len(x) == 5 and x[2] is None][:45]: print(x[:2], x[3:])

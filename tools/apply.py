@@ -113,8 +113,8 @@ for o in P:
             lim = 0 if k == "nt" else .75
             if c[k] >= o[k] * lim and c[k] != o[k]: ch[k] = (o[k], c[k]); o[k] = c[k]
             elif c[k] < o[k] * lim: ch[k + "?"] = (o[k], c[k])
-        nu = c["ucl"] if c["ucl_ok"] else max(o["ucl"], c["ucl"])
-        if nu >= o["ucl"] - 1 and nu != o["ucl"]: ch["ucl"] = (o["ucl"], nu); o["ucl"] = nu
+        nu = c["ucl"] if c["ucl_ok"] else None if o["ucl"] is None else max(o["ucl"], c["ucl"])
+        if nu is not None and nu >= (o["ucl"] or 0) - 1 and nu != o["ucl"]: ch["ucl"] = (o["ucl"], nu); o["ucl"] = nu
         for k, v in c["gl"].items():
             if v and v >= o["gl"].get(k, 0) * 0.9 and v != o["gl"].get(k, 0): ch.setdefault("gl", {})[k] = (o["gl"].get(k, 0), v); o["gl"][k] = v
         if is_active and o.get("a") is not None and "g" in ch: o["a"] = None; ch["a"] = "sin dato (desactualizado)"
