@@ -10,15 +10,13 @@ def wiki(t):
     d = get("https://en.wikipedia.org/w/api.php?" + urllib.parse.urlencode({"action": "parse", "page": t, "prop": "links|wikitext", "redirects": 1, "format": "json", "formatversion": 2}))
     d = json.loads(d or b"{}").get("parse")
     return d and {"links": [l["title"] for l in d["links"] if l["ns"] == 0], "wt": d["wikitext"]}
-os.makedirs("out", exist_ok=True)
-B = "https://pub-e682421888d945d684bcae8890b0ec20.r2.dev/data/"
-def rows(n): return csv.DictReader(io.TextIOWrapper(gzip.GzipFile(fileobj=io.BytesIO(get(B + n))), encoding="utf8"))
-comp = {r["game_id"]: (r["competition_id"], r["season"], r["date"]) for r in rows("games.csv.gz") if r["date"] >= "2025-07-01"}
-print(len(comp), collections.Counter(c[0] for c in comp.values()).most_common(60))
-ev = [(r["player_id"], r["description"], *comp[r["game_id"]]) for r in rows("game_events.csv.gz") if r["game_id"] in comp and r["type"] == "Cards"]
-print(len(ev), collections.Counter(re.sub(r"[^A-Za-z ]", "", e[1]).strip()[:30] for e in ev).most_common(40))
-json.dump([e for e in ev if re.search("red|second", e[1], re.I)], open("out/rojas.json", "w"), ensure_ascii=False)
-ap = collections.Counter()
-for r in rows("appearances.csv.gz"):
-    if r["game_id"] in comp and comp[r["game_id"]][0] == "CL": ap[r["player_id"]] += int(r["goals"] or 0)
-json.dump(ap, open("out/cl2526.json", "w"))
+os.makedirs("out", exist_ok=True); R = {}
+for y in range(1991, 2018):
+    s = f"{y}–{'2000' if y == 1999 else str(y + 1)[2:]}"
+    for t in ("second group stage", "knockout stage", "knockout phase", "group stage", "first group stage"):
+        w = wiki(f"{s} UEFA Champions League {t}")
+        if w: R.setdefault(y, {})[t] = w["wt"]
+    w = wiki(f"{y+1} UEFA Champions League {'f' if 0 else 'F'}inal" if 0 else f"{y+1} UEFA Champions League final")
+    if w: R.setdefault(y, {})["final"] = w["wt"][:60000]
+    print(y, {k: (len(v), v.count("{{goal")) for k, v in R.get(y, {}).items()}, flush=True)
+json.dump(R, gzip.open("out/cajas.json.gz", "wt"), ensure_ascii=False)
