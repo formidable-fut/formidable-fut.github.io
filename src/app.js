@@ -65,7 +65,7 @@ function adsFill(){
     try{ (window.adsbygoogle=window.adsbygoogle||[]).push({}); }catch(e){} });
 }
 const srcTx = () => { const v=/^\d{4}-\d\d-\d\d/.exec((D&&D.version)||""), u=v?fmdDay(v[0]):"";
-  return L(`Goles, partidos, selección, Champions y trayectorias: Wikipedia y Wikidata, actualizados cada semana${u?` (última: ${u})`:""}. Asistencias y rojas: Transfermarkt (oct. 2025), solo retirados; títulos, solo en parte de la base.`,`Goals, appearances, caps, Champions League and careers: Wikipedia and Wikidata, updated weekly${u?` (last: ${u})`:""}. Assists and red cards: Transfermarkt (Oct 2025), retired players only; titles, part of the database only.`); };
+  return L(`Goles, partidos, selección, Champions y trayectorias: Wikipedia y Wikidata, actualizados cada semana${u?` (última: ${u})`:""}. Rojas: Transfermarkt (jun. 2026). Asistencias: Transfermarkt (oct. 2025), solo retirados; títulos, solo en parte de la base.`,`Goals, appearances, caps, Champions League and careers: Wikipedia and Wikidata, updated weekly${u?` (last: ${u})`:""}. Red cards: Transfermarkt (Jun 2026). Assists: Transfermarkt (Oct 2025), retired players only; titles, part of the database only.`); };
 function gFoot(){ let f=document.getElementById("gfoot"); if(!f){ f=document.createElement("footer"); f.id="gfoot"; f.className="sfoot gfoot"; app.after(f); }
   f.innerHTML=`<nav><a href="#legal">Aviso legal</a><a href="#privacidad">Privacidad</a><a href="#cookies">Cookies</a><span class="fbtns">${fmodeBtn()}${langBtn()}</span></nav>${adSlot("game")}${bugLink()}<p>© ${new Date().getFullYear()} ${esc(SITE.name)} · El juego original</p><p class="src">${srcTx()}</p>`; }
 /* aviso de errores: abre el correo con la versión y la pantalla ya escritas */
